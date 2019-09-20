@@ -1,0 +1,143 @@
+import dash_core_components as dcc
+import dash_html_components as html
+import dash_bootstrap_components as dbc
+from dash.dependencies import Input, Output, State
+import dash_daq as daq
+import ook
+import dash_common
+
+from pathlib import Path
+from graphydb import Graph
+
+from dash_app import app
+
+PAGE_SIZE = 15
+
+g = Graph((ook.db_path/"graph.db").as_posix())
+
+layout = [
+        dbc.Row([
+        dbc.Col([
+            dbc.Select(
+                id="type-select",
+                options=[
+                    {"label": "Documents", "value": "d"},
+                    {"label": "Authors", "value": "a"},
+                    {"label": "Files", "value": "f", "disabled": True},
+                ]),
+        ], width=2),
+        dbc.Col([
+            dbc.Input(id='main-input', value='', placeholder='Search...', type='search', debounce=True),
+        ]),
+        dbc.Col([
+            dbc.Select(
+                id="sort-select",
+                options=[
+                    {"label": "Creation date ↑", "value": "cdr"},
+                    {"label": "Creation date ↓", "value": "cd"},
+                    {"label": "Publication date ↑", "value": "pdr"},
+                    {"label": "Publication date ↓", "value": "pd"},
+                ]),
+        ],width=2),
+    ],no_gutters=True),
+
+    dbc.Row([
+        dbc.Col([
+            html.Span(['Page:',
+            daq.NumericInput(id='current-page',value=1, min=1, max=1)]),
+        ]),
+    ]),
+
+    dbc.Row([
+        dbc.Col([
+            dbc.ListGroup(id='result-list'),
+        ]),
+    ]),
+
+]
+
+
+
+def format_item(n):
+
+    html_title = dbc.ListGroupItemHeading(html.A(n.get('title',''), href="/view/{}".format(n['uid']), target="_blank"))
+    #html_abstract = html.P(n.get('abstract',''))
+
+    author_list = []
+    ans = n.outN('e.kind=="Author"', ORDER='e.data.order')
+    for an in ans:
+        author_text = ' '.join(an['given'])+' '+an['family']
+        paper_count = an.inE('e.kind="Author"', COUNT=True)
+        author_list.append(html.Span([html.A(author_text, href="/view/{}".format(an['uid']), target="_blank"),
+                                      " ",
+                                      dbc.Badge(paper_count, color="info", className="mr-1")]))
+    html_authors = html.P(author_list)
+
+    source = n.outN('n.kind=="Source"').one
+    html_ref = ""
+
+    files = n.outN('n.kind=="File"', ORDER='e.data.order')
+    if len(files)>0:
+        path = '/file/'+files[0]['path']
+    else:
+        path = ''
+
+    groups = n.outN('n.kind="Group"')
+    group_list = []
+    for group in groups:
+        group_count =  group.inE(COUNT=True)
+        group_list.append(html.Span([dbc.Badge(group['name'], color="success", pill=True, href="/view/{}".format(group['uid'])),
+                                     " ",
+                                     dbc.Badge(group_count, color="info"), " "]) )
+    groups_html = html.P([
+        html.A(["[View ", html.I(className='fa fa-file'),"]"], href=path, target="_blank"),
+        " ",
+        dash_common.format_reference(n),
+        " ",
+        html.I(className='fa fa-tags'),' ',
+    ] + group_list)
+
+    return dbc.ListGroupItem([
+        html_title,
+        dbc.ListGroupItemText([
+            html_authors,
+            #html_abstract,
+            groups_html,
+        ])
+    ])
+
+
+@app.callback(
+    [Output('result-list', 'children'),
+    Output('current-page', 'max')],
+    [Input('main-input', 'value'),
+     Input('current-page', 'value'),
+     Input('sort-select','value'),
+     Input('type-select','value')]
+)
+def update_results(input_value, current_page, sortvalue, typevalue):
+    if current_page is None:
+        current_page = 1
+
+    if sortvalue == 'cd':
+        order = 'n.data.mdate ASC'
+    elif sortvalue == 'cdr':
+        order = 'n.data.mdate DESC'
+    elif sortvalue == 'pd':
+        order = 'n.data.year ASC'
+    elif sortvalue == 'pdr':
+        order = 'n.data.year DESC'
+    else:
+        order = 'n.data.mdate'
+
+    N = g.fetch('(n:Document)', COUNT=True)
+    documents = g.fetch('(n:Document)',LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
+    children = []
+    for n in documents:
+        item=format_item(n)
+        children.append(item)
+
+    pages = round(N/PAGE_SIZE)
+    return children, pages
+
+
