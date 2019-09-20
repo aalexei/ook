@@ -1,15 +1,16 @@
+from pathlib import Path
+
 import dash_core_components as dcc
 import dash_html_components as html
 import dash_bootstrap_components as dbc
 from dash.dependencies import Input, Output, State
 import dash_daq as daq
-import ook
-import dash_common
 
-from pathlib import Path
-from graphydb import Graph
+from ook_core import ook
+from ook_core.graphydb import Graph
 
-from dash_app import app
+import common
+from app import app
 
 PAGE_SIZE = 15
 

@@ -3,12 +3,12 @@ import dash_html_components as html
 import dash_bootstrap_components as dbc
 from dash.dependencies import Input, Output
 import dash_cytoscape as cyto
-import dash_common
 
-import ook
+from ook_core import ook
+from ook_core.graphydb import Graph
 
-from graphydb import Graph
-from dash_app import app
+import common
+from app import app
 
 g = Graph((ook.db_path/"graph.db").as_posix())
 

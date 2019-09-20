@@ -40,8 +40,6 @@ def get_file(path):
     return flask.send_from_directory(ook.files_path, path)
 
 
-
-
 @app.callback(
     [Output('page-content', 'children'),
      Output('context-menu', 'children')],

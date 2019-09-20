@@ -14,7 +14,8 @@ schemas = {
         'ctime':{'type':'float', 'required': True},
     },
     'Document':{
-        'type':{'type':'string', 'required': True}, # XXX limited
+        'type':{'type':'string', 'required': True,
+                'allowed':['preprint', 'inproceedings', 'article', 'book', 'pdfthesis', 'techreport']}, # XXX limited
         'year':{'type':'integer'},
         'address':{'type':'string'},
         'doi':{'type':'string'},

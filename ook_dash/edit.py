@@ -2,10 +2,11 @@ import dash_core_components as dcc
 import dash_html_components as html
 import dash_bootstrap_components as dbc
 from dash.dependencies import Input, Output, State
-import ook
 
+from ook_core import ook
 from graphydb import Graph
-from dash_app import app
+
+from app import app
 
 layout = [
     dbc.Row([
