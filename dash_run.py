@@ -5,12 +5,12 @@ from dash.dependencies import Input, Output
 import flask
 
 from pathlib import Path
-from graphydb import Graph
+from ook_core.graphydb import Graph
 
-import ook
+from ook_core import ook
 
-from dash_app import app
-import dash_search, dash_view, dash_edit
+from ook_dash.app import app
+from ook_dash import search, view, edit
 
 navbar = dbc.NavbarSimple(
     children=[
@@ -48,15 +48,15 @@ def get_file(path):
     [Input('url', 'pathname')])
 def display_page(pathname):
     if pathname is None or pathname == '/':
-        return dash_search.layout, []
+        return search.layout, []
 
     elif pathname.startswith('/view'):
         uid = pathname[len('/view/'):]
-        return dash_view.layout, [dbc.DropdownMenuItem("Edit Item", href='/edit/{}'.format(uid))]
+        return view.layout, [dbc.DropdownMenuItem("Edit Item", href='/edit/{}'.format(uid))]
 
     elif pathname.startswith('/edit'):
         uid = pathname[len('/edit/'):]
-        return dash_edit.layout, [dbc.DropdownMenuItem("View Item", href='/view/{}'.format(uid))]
+        return edit.layout, [dbc.DropdownMenuItem("View Item", href='/view/{}'.format(uid))]
 
     else:
         return '404'
