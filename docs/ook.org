@@ -35,10 +35,6 @@ https://ipfs.io/#how
 **** address
      string
      e.g. New York, NY
-**** xxx_author_string
-     string 
-     bibtex formatted?
-     e.g. Shang Liu, Liang-Zhu Mu, and Heng Fan
 **** endpage
      string
 **** rating
@@ -79,9 +75,6 @@ https://ipfs.io/#how
      string
     e.g. ISI:000189441500019
     e.g. 00kwiat498
-**** xxx_editor_string
-     string
-     e.g. Edited by: Chris Heunen, Peter Selinger, and Jamie Vicary
 **** papersuuid
      string
      e.g. C982DBB1-E12A-410B-A680-56101D67C632
@@ -187,59 +180,6 @@ pipenv run python setup.py fetch --missing-checksum-ok --all build --enable-all-
 
 error for test
 
-* Testing arango
-
-#+BEGIN_SRC python :session :dir ./ :results output
-  import os, sys, shutil
-  from pathlib import Path
-
-  #print(sys.executable)
-  from arango import ArangoClient
-
-  db_name = "Alexandria"
-
-  files_path = (Path("~/Library/Ook/")/db_name/"Files").expanduser()
-
-  if not files_path.exists():
-      files_path.mkdir(parents=True)
-
-  client = ArangoClient(hosts='http://localhost:8529')
-  db = client.db(db_name, username='librarian', password='ookookook!')
-
-  if db.has_graph('Library'):
-      lib = db.graph('Library')
-  else:
-      lib = db.create_graph('Library')
-
-  def neighbourhood(doc, direction='OUTBOUND', filter='', sort='', out='v'):
-     if len(filter)>0:
-         filter = 'FILTER '+filter
-     if len(sort)>0:
-         sort = 'SORT '+sort
-     query = 'FOR v,e IN 1..1 OUTBOUND @start GRAPH "Library" {} {} RETURN {}'.format(filter,sort,out)
-
-     cursor = db.aql.execute(query,
-        bind_vars={'start': doc['_id']}
-     )
-     return cursor
-
-  documents = db.collection('Document')
-  doc = list(documents)[0]
-  for d in documents:
-      print(d)
-
-  for v in neighbourhood(doc, filter='IS_SAME_COLLECTION("File", v._id)', sort='e.order', out='v'):
-      print(v)
-#+END_SRC
-
-#+RESULTS:
-: {'_key': '2OJ7Z7YKZ1AOE3K3Y6EBU3UOB', '_id': 'Document/2OJ7Z7YKZ1AOE3K3Y6EBU3UOB', '_rev': '_ZMy19ty---', 'mtime': 1445640932.131164, 'urls': ['http://arxiv.org/abs/1505.06686v1', 'http://arxiv.org/abs/1505.06686v1', 'http://arxiv.org/pdf/1505.06686v1'], 'year': 2015, 'eprint': '1505.06686v1', 'volume': 'quant-ph', 'times_read': 0, 'type': 'preprint', 'title': 'Demonstration of Robust Quantum Gate Tomography via Randomized Benchmarking', 'papersuuid': '910E569E-CA12-4A11-A053-B616FAAA2C6F', 'ctime': 1445639153.246787, 'xxx_author_string': 'Blake R Johnson, Marcus P da Silva, Colm A Ryan, Shelby Kimmel, Jerry M Chow, and Thomas A Ohki', 'abstract': "Typical quantum gate tomography protocols struggle with a self-consistency problem: the gate operation cannot be reconstructed without knowledge of the initial state and final measurement, but such knowledge cannot be obtained without well-characterized gates. A recently proposed technique, known as randomized benchmarking tomography (RBT), sidesteps this self-consistency problem by designing experiments to be insensitive to preparation and measurement imperfections. We implement this proposal in a superconducting qubit system, using a number of experimental improvements including implementing each of the elements of the Clifford group in single `atomic' pulses and custom control hardware to enable large overhead protocols. We show a robust reconstruction of several single-qubit quantum gates, including a unitary outside the Clifford group. We demonstrate that RBT yields physical gate reconstructions that are consistent with fidelities obtained by randomized benchmarking.", 'eprinttype': 'arxiv'}
-: {'_key': 'Y4GBB4W9NMHZYA38QSI9S61NA', '_id': 'Document/Y4GBB4W9NMHZYA38QSI9S61NA', '_rev': '_ZMy192q---', 'mtime': 1494224378.926647, 'urls': ['http://journals.aps.org/pra/pdf/10.1103/PhysRevA.91.042133', 'http://link.aps.org/doi/10.1103/PhysRevA.91.042133'], 'year': 2015, 'startpage': '042133', 'rating': 1, 'endpage': '5', 'volume': '91', 'times_read': 3, 'papersuuid': '316683D4-ED8C-4BCD-99DB-3099F7510E67', 'type': 'article', 'title': 'Entropic uncertainty relations for multiple measurements', 'number': '4', 'doi': '10.1103/PhysRevA.91.042133', 'ctime': 1450847963.5544071, 'xxx_author_string': 'Shang Liu, Liang-Zhu Mu, and Heng Fan', 'abstract': 'We present the entropic uncertainty relations for multiple measurement settings which demonstrate the uncertainty principle of quantum mechanics. Those uncertainty relations are obtained for both cases with and without the presence of quantum memory, and can be proven by a unified method. Our results recover some well known entropic uncertainty relations for two observables, which show the uncertainties about the outcomes of two incompatible measurements. The bounds of those relations which quantify the extent of the uncertainty take concise forms and are easy to calculate. Those uncertainty relations might play important roles in the foundations of quantum theory. Potential experimental demonstration of those entropic uncertainty relations is discussed.'}
-: {'_key': 'MCSMR4BWU5GPGDTDB9SYIICGZ', '_id': 'Document/MCSMR4BWU5GPGDTDB9SYIICGZ', '_rev': '_ZMy2--u---', 'mtime': 1494224377.239318, 'urls': ['http://arxiv.org/abs/1601.06796v1', 'http://arxiv.org/abs/1601.06796v1', 'http://arxiv.org/pdf/1601.06796v1'], 'year': 2016, 'eprint': '1601.06796v1', 'volume': 'quant-ph', 'times_read': 1, 'type': 'preprint', 'title': "Experimental entanglement-enhanced work extraction based on a Maxwell's demon", 'papersuuid': '4DC71F07-4212-4367-A5CD-9401435802F0', 'ctime': 1453952880.764828, 'xxx_author_string': 'Mario A Ciampini, Luca Mancino, Adeline Orieux, Caterina Vigliar, Paolo Mataloni, Mauro Paternostro, and Marco Barbieri', 'abstract': 'The relation between the theory of entanglement and thermodynamics is very tight: a thermodynamic theory of quantum entanglement, as well as the establishment of rigorous formal connections between the laws of thermodynamics and the phenomenology of entanglement are currently open areas of investigation. In this quest, an interesting problem is embodied by the role played by entanglement in processes of work extraction from a working medium embodied by quantum information carriers. In this work, we experimentally address the question "Is there any intrinsic advantage for work extraction given by the use of an entangled working medium?". By addressing work-extraction protocols based on a mechanism intimately linked to the paradigm of Maxwell\'s daemon, and implementing suitably designed multi-photon optical interferometers, we demonstrate experimentally the intrinsic advantages for such tasks provided by bipartite and genuine multipartite entanglement. We highlight the unique nature of such tests by comparing their performance to standard tests for the inseparability of multi-photon state resources. Our work contributes strongly to the ongoing efforts in establishing photonic systems as a platform for experiments for information thermodynamics.', 'eprinttype': 'arxiv'}
-: {'_key': 'K8NCMD17ONDJRJ0BEC3RXLJ8K', '_id': 'Document/K8NCMD17ONDJRJ0BEC3RXLJ8K', '_rev': '_ZMy2-Ka---', 'mtime': 1445640758.350093, 'urls': ['http://arxiv.org/abs/1507.08482v1', 'http://arxiv.org/abs/1507.08482v1', 'http://arxiv.org/pdf/1507.08482v1'], 'year': 2015, 'eprint': '1507.08482v1', 'volume': 'quant-ph', 'times_read': 2, 'type': 'preprint', 'title': 'Framework for learning agents in quantum environments', 'papersuuid': 'C982DBB1-E12A-410B-A680-56101D67C632', 'ctime': 1445639659.632225, 'xxx_author_string': 'Vedran Dunjko, Jacob M Taylor, and Hans J Briegel', 'abstract': 'In this paper we provide a broad framework for describing learning agents in general quantum environments. We analyze the types of classically specified environments which allow for quantum enhancements in learning, by contrasting environments to quantum oracles. We show that whether or not quantum improvements are at all possible depends on the internal structure of the quantum environment. If the environments are constructed and the internal structure is appropriately chosen, or if the agent has limited capacities to influence the internal states of the environment, we show that improvements in learning times are possible in a broad range of scenarios. Such scenarios we call luck-favoring settings. The case of constructed environments is particularly relevant for the class of model-based learning agents, where our results imply a near-generic improvement.', 'eprinttype': 'arxiv'}
-: {'_key': '600ZGAK8EXFN4KC61NIC3Q2LX', '_id': 'Document/600ZGAK8EXFN4KC61NIC3Q2LX', '_rev': '_ZMy2-QG---', 'mtime': 1529890794.591165, 'urls': ['https://www.scopus.com/inward/record.uri?partnerID=HzOxMe3b&scp=18844402460&origin=inward', 'http://www.springerlink.com/index/pdf/10.1007/BF01008729', 'http://link.springer.com/10.1007/BF01008729', 'https://link.springer.com/article/10.1007/BF01008729'], 'year': 1973, 'startpage': '215', 'title': 'Nonlinear Generalized Langevin Equations', 'volume': '9', 'times_read': 0, 'papersuuid': 'B38F5B9B-DB43-4C52-BA50-170C9E283978', 'type': 'article', 'endpage': '220', 'number': '3', 'doi': '10.1007/BF01008729', 'ctime': 1449456441.17453, 'xxx_author_string': 'Robert Zwanzig', 'abstract': 'Exact generalized Langevin equations are derived for arbitrarily nonlinear systems interacting with specially chosen heat baths. An example is displayed in which the Langevin equation is nonlinear but approximately Markovian. © 1973 Plenum Publishing Corporation.', 'publisher': 'Kluwer Academic Publishers-Plenum Publishers'}
-: {'_key': 'K9QHB8USCKGGLGXZ2PKVHJ8UV', '_id': 'File/K9QHB8USCKGGLGXZ2PKVHJ8UV', '_rev': '_ZMy191m---', 'mtime': 1531094332.103086, 'paperspath': '/Users/alexei/Dropbox/Papers3-small/Library.papers3/Files/AF/AF593CBD-0C0E-496F-9EDC-23F728266FB2.pdf', 'size': 935731, 'papersuuid': 'AF593CBD-0C0E-496F-9EDC-23F728266FB2', 'ctime': 1445639153.3297591, 'pages': 9, 'md5': 'faa75f5eac5c2bb8368dccb8a9c5120a', 'mime_type': 'application/pdf', 'path': 'K9/K9QHB8USCKGGLGXZ2PKVHJ8UV.pdf'}
-
 * schema
 
 #+BEGIN_SRC python :session :dir ./ :results output
@@ -248,7 +188,7 @@ error for test
   g = Graph("../alexandria.ook/graph.db")
   source_path = Path("../alexandria.ook/Files")
 
-  items = g.fetch('-(e:Attached)>')
+  items = g.fetch('(n:Document)')
 
   schema_keys = set()
   for item in items:
@@ -258,7 +198,7 @@ error for test
 #+END_SRC
 
 #+RESULTS:
-: {'startuid', 'uid', 'mtime', 'order', 'ctime', 'kind', 'enduid'}
+: {'startuid', 'uid', 'mtime', 'ctime', 'kind', 'enduid'}
 
 #+BEGIN_SRC python :session :dir ./ :results output
   for key in schema_keys:
@@ -273,6 +213,32 @@ error for test
 : 'ctime':{'type':'string'},
 : 'kind':{'type':'string'},
 : 'enduid':{'type':'string'},
+
+* cleanup
+
+#+BEGIN_SRC python :session :dir ./ :results output
+  from graphydb import Graph
+
+  g = Graph("../alexandria.ook/graph.db")
+  source_path = Path("../alexandria.ook/Files")
+
+  items = g.fetch('(n:Document)')
+  print(g.stats)
+
+  # for item in items:
+  #   authors = item.outN('e.kind="Editor"', SORT='e.data.order')
+  #   if 'xxx_editor_string' in item:
+  #     del item['xxx_editor_string']
+  #     item.save(setchange=False) 
+  #     #print(item['xxx_editor_string'])
+  #     #print([' '.join(a['given'])+' '+a['family'] for a in authors])
+  #     #print()
+
+#+END_SRC
+
+#+RESULTS:
+: {'Total nodes': 11762, 'Total edges': 21848, 'Node kinds': {'Document': 3350, 'File': 3399, 'Group': 133, 'Person': 4629, 'Source': 251}, 'Edge kinds': {'Attached': 3399, 'Author': 10370, 'Editor': 58, 'From': 3242, 'In': 4779}, 'File size': '32M', 'SQLite version': '3.27.2', 'GraphyDB version': 0.42, 'Changes': 33610}
+
 
 * Todos
 
