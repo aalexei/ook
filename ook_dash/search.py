@@ -9,12 +9,12 @@ import dash_daq as daq
 from ook_core import ook
 from ook_core.graphydb import Graph
 
-import common
-from app import app
+from . import common
+from .app import app
 
 PAGE_SIZE = 15
 
-g = Graph((ook.db_path/"graph.db").as_posix())
+g = Graph((ook.DB_PATH/"graph.db").as_posix())
 
 layout = [
         dbc.Row([
@@ -93,7 +93,7 @@ def format_item(n):
     groups_html = html.P([
         html.A(["[View ", html.I(className='fa fa-file'),"]"], href=path, target="_blank"),
         " ",
-        dash_common.format_reference(n),
+        common.format_reference(n),
         " ",
         html.I(className='fa fa-tags'),' ',
     ] + group_list)

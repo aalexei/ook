@@ -2,8 +2,8 @@ from pathlib import Path
 import re, ast
 
 # Hard code this initially
-db_path = Path("~/projects/ook/sample50.ook").expanduser()
-files_path = db_path/"Files"
+DB_PATH = Path("~/projects/ook/sample50.ook").expanduser()
+FILES_PATH = DB_PATH/"Files"
 
 schemas = {
     'NODE':{

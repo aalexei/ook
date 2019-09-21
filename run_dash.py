@@ -5,12 +5,13 @@ from dash.dependencies import Input, Output
 import flask
 
 from pathlib import Path
-from ook_core.graphydb import Graph
 
 from ook_core import ook
+from ook_core.graphydb import Graph
 
 from ook_dash.app import app
 from ook_dash import search, view, edit
+
 
 navbar = dbc.NavbarSimple(
     children=[
@@ -34,15 +35,19 @@ app.layout = html.Div([
     dbc.Container(id='page-content', className="mt-4")
 ])
 
-
+#
+# Serve files directly
+#
 @app.server.route("/file/<path:path>")
 def get_file(path):
-    return flask.send_from_directory(ook.files_path, path)
+    return flask.send_from_directory(ook.FILES_PATH, path)
 
-
+#
+# Routing to different apps
+#
 @app.callback(
     [Output('page-content', 'children'),
-     Output('context-menu', 'children')],
+    Output('context-menu', 'children')],
     [Input('url', 'pathname')])
 def display_page(pathname):
     if pathname is None or pathname == '/':

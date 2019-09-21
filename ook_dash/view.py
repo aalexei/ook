@@ -7,10 +7,10 @@ import dash_cytoscape as cyto
 from ook_core import ook
 from ook_core.graphydb import Graph
 
-import common
-from app import app
+from . import common
+from .app import app
 
-g = Graph((ook.db_path/"graph.db").as_posix())
+g = Graph((ook.DB_PATH/"graph.db").as_posix())
 
 layout = [
     dbc.Row([
@@ -61,7 +61,7 @@ def format_document(n):
     edges = n.outE()
     for edge in edges:
         item = edge.end
-        elements.append({'data':{'id':item['uid'], 'label':dash_common.default_label(item)}, 'classes':item['kind']})
+        elements.append({'data':{'id':item['uid'], 'label':common.default_label(item)}, 'classes':item['kind']})
         if edge['kind'] in ['Author', 'File']:
             label = "{kind}\n\n {order}".format(**edge)
         else:
@@ -72,7 +72,7 @@ def format_document(n):
         id='cytoscape-group',
         elements=elements,
         style={'width': '100%', 'height': '500px'},
-        stylesheet = dash_common.graph_stylesheet,
+        stylesheet = common.graph_stylesheet,
         layout={
             'name': 'cose'
         }
@@ -82,7 +82,7 @@ def format_document(n):
     return [
         html_title,
         html_authors,
-        html.Div([dash_common.format_reference(n)," ", html_file]),
+        html.Div([common.format_reference(n)," ", html_file]),
         html_abstract,
         graph,
     ]
@@ -109,7 +109,7 @@ def format_group(n):
         id='cytoscape-group',
         elements=elements,
         style={'width': '100%', 'height': '500px'},
-        stylesheet = dash_common.graph_stylesheet,
+        stylesheet = common.graph_stylesheet,
         layout={
             'name': 'cose'
         }

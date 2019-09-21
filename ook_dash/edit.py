@@ -4,9 +4,9 @@ import dash_bootstrap_components as dbc
 from dash.dependencies import Input, Output, State
 
 from ook_core import ook
-from graphydb import Graph
+from ook_core.graphydb import Graph
 
-from app import app
+from .app import app
 
 layout = [
     dbc.Row([
@@ -16,7 +16,7 @@ layout = [
     ]),
 ]
 
-g = Graph((ook.db_path/"graph.db").as_posix())
+g = Graph((ook.DB_PATH/"graph.db").as_posix())
 
 def format_for_edit(n):
 
