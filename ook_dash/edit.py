@@ -11,7 +11,6 @@ from .app import app
 layout = [
     dbc.Row([
         dbc.Col([
-            
             html.Div(id='item-edit-content'),
         ]),
     ]),
@@ -27,7 +26,7 @@ def format_for_edit(n):
         html.H3('Editing: {uid} ({kind})'.format(**n)),
         dbc.Textarea(id='edit-area', value=content, rows=20),
         html.Div([
-            dbc.Button("Save", id="edit-save", color="success", className="mr-1"),
+            dbc.Button("Save", id="edit-save", color="info", className="mr-1"),
         ]),
         html.Div(id='item-edit-feedback'),
     ])
