@@ -1,39 +1,41 @@
 from pathlib import Path
 import re, ast
+import cerberus
 
 # Hard code this initially
 DB_PATH = Path("~/projects/ook/sample50.ook").expanduser()
 FILES_PATH = DB_PATH/"Files"
 
-schemas = {
-    'NODE':{
+NODE_SCHEMAS = {
+    '_BASE':{
         'uid':{'type':'string', 'required': True},
         'kind':{'type':'string', 'required': True,
                 'allowed':['Document','Person','Group','File','Source']},
-        'mtime':{'type':'float', 'required': True},
-        'ctime':{'type':'float', 'required': True},
+        'mtime':{'type':'float', 'required': True, 'coerce': float},
+        'ctime':{'type':'float', 'required': True, 'coerce': float},
     },
     'Document':{
         'type':{'type':'string', 'required': True,
                 'allowed':['preprint', 'inproceedings', 'article', 'book', 'pdfthesis', 'techreport']}, # XXX limited
-        'year':{'type':'integer'},
+        'year':{'type':'integer', 'coerce': int},
         'address':{'type':'string'},
         'doi':{'type':'string'},
-        'times_read':{'type':'integer'},
+        'times_read':{'type':'integer', 'coerce': int},
         'citekey':{'type':'string'},
         'publisher':{'type':'string'},
         'eprinttype':{'type':'string'},
-        'volume':{'type':'string'},
-        'eprint':{'type':'string'},
-        'urls':{'type':'string'},
+        'volume':{'type':'string', 'coerce': str},
+        'eprint':{'type':'string', 'coerce': str},
+        'urls':{'type':'list', 'schema': {'type': 'string'}},
         'notes':{'type':'string'},
         'title':{'type':'string'},
         'abstract':{'type':'string'},
-        'number':{'type':'string'},
-        'rating':{'type':'integer', 'min':0, 'max':5}, # XXX check current range
-        'startpage':{'type':'string'},
-        'issn':{'type':'string'},
-        'endpage':{'type':'string'},
+        'number':{'type':'string', 'coerce': str},
+        'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int}, # XXX check current range
+        'startpage':{'type':'string', 'coerce': str},
+        'issn':{'type':'string', 'coerce': str},
+        'isbn':{'type':'string', 'coerce': str},
+        'endpage':{'type':'string', 'coerce': str},
         'papersuuid':{'type':'string'},
         'xxx_editor_string':{'type':'string'},
         'xxx_author_string':{'type':'string'},
@@ -56,21 +58,24 @@ schemas = {
         'name':{'type':'string'},
     },
     'File':{
-        'size':{'type':'float'}, # XXX check
+        'size':{'type':'float', 'coerce': float}, # XXX check
         'mime_type':{'type':'string'},
         'md5':{'type':'string'},
         'path':{'type':'string'},
-        'pages':{'type':'integer'},
+        'pages':{'type':'integer', 'coerce': int},
         'paperspath':{'type':'string'},
         'papersuuid':{'type':'string'},
     },
+}
 
-    'EDGE':{
+EDGE_SCHEMAS = {
+
+    '_BASE':{
         'uid':{'type':'string', 'required': True},
         'kind':{'type':'string', 'required': True,
                 'allowed':['In','Author','Editor','From','Attached']},
-        'mtime':{'type':'float', 'required': True},
-        'ctime':{'type':'float', 'required': True},
+        'mtime':{'type':'float', 'required': True, 'coerce': float},
+        'ctime':{'type':'float', 'required': True, 'coerce': float},
         'startuid':{'type':'string', 'required': True},
         'enduid':{'type':'string', 'required': True},
     },
@@ -79,13 +84,13 @@ schemas = {
    'From':{
    },
     'Author':{
-        'order':{'type':'integer', 'min':1},
+        'order':{'type':'integer', 'min':1, 'coerce': int},
     },
     'Editor':{
-        'order':{'type':'integer', 'min':1},
+        'order':{'type':'integer', 'min':1, 'coerce': int},
     },
     'Attached':{
-        'order':{'type':'integer', 'min':1},
+        'order':{'type':'integer', 'min':1, 'coerce': int},
     }
 }
 
@@ -109,8 +114,18 @@ def parse(text):
             pass
         except ValueError:
             pass
-        parsed[key] = value
-    return parsed
+
+        parsed[key]=value
+
+    kind = parsed['kind']
+    if kind in NODE_SCHEMAS:
+        schema = NODE_SCHEMAS[kind]
+    else:
+        schema = EDGE_SCHEMAS[kind]
+
+    v = cerberus.Validator(schema)
+    v.validate(parsed)
+    return v.document
 
 def unparse(data):
     out=[]

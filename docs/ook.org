@@ -192,13 +192,13 @@ error for test
 
   schema_keys = set()
   for item in items:
-    schema_keys.update(item.keys())
+    schema_keys.add(item.get('rating','?'))
 
   print(schema_keys)
 #+END_SRC
 
 #+RESULTS:
-: {'startuid', 'uid', 'mtime', 'ctime', 'kind', 'enduid'}
+: {1, 2, 3, 4, 5, '?'}
 
 #+BEGIN_SRC python :session :dir ./ :results output
   for key in schema_keys:
