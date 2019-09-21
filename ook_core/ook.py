@@ -26,7 +26,7 @@ NODE_SCHEMAS = {
         'eprinttype':{'type':'string'},
         'volume':{'type':'string', 'coerce': str},
         'eprint':{'type':'string', 'coerce': str},
-        'urls':{'type':'list', 'schema': {'type': 'string'}},
+        'urls':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
         'notes':{'type':'string'},
         'title':{'type':'string'},
         'abstract':{'type':'string'},
@@ -41,7 +41,7 @@ NODE_SCHEMAS = {
         'xxx_author_string':{'type':'string'},
     },
     'Person':{
-        'given':{'type':'list', 'schema': {'type': 'string'} },
+        'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
         'family':{'type':'string'},
         'papersuuid':{'type':'string'},
     },
@@ -98,6 +98,9 @@ EDGE_SCHEMAS = {
 # these fields do not show up as editable
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
 
+class EditValidateError(Exception):
+    pass
+
 def parse(text):
     parsed={}
     pieces=re.split(r'(@@\S+)', text)
@@ -117,14 +120,26 @@ def parse(text):
 
         parsed[key]=value
 
+    if 'kind' not in parsed:
+        raise EditValidateError({'kind':['field "kind" must be present']})
     kind = parsed['kind']
+
     if kind in NODE_SCHEMAS:
         schema = NODE_SCHEMAS[kind]
-    else:
+    elif kind in EDGE_SCHEMAS:
         schema = EDGE_SCHEMAS[kind]
+    else:
+        raise EditValidateError({'kind': ['value "{}" not recognised'.format(kind)]})
+
+    # Add the schema requirement for 'kind' so validator passes
+    schema['kind'] = {'type':'string'}
 
     v = cerberus.Validator(schema)
-    v.validate(parsed)
+
+    passed = v.validate(parsed)
+    if not passed:
+        raise EditValidateError(v.errors)
+
     return v.document
 
 def unparse(data):

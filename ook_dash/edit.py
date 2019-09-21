@@ -11,6 +11,7 @@ from .app import app
 layout = [
     dbc.Row([
         dbc.Col([
+            
             html.Div(id='item-edit-content'),
         ]),
     ]),
@@ -28,7 +29,7 @@ def format_for_edit(n):
         html.Div([
             dbc.Button("Save", id="edit-save", color="success", className="mr-1"),
         ]),
-        dbc.Alert(id='edit-feedback')
+        html.Div(id='item-edit-feedback'),
     ])
 
 
@@ -47,8 +48,15 @@ def update_node(pathname):
         out = format_for_edit(n)
     return out
 
+def format_error(error):
+    out = []
+    for k,v in error.items():
+        out.append(html.Div([k,': ','; '.join(v)]))
+    return out
+
+
 @app.callback(
-    Output('edit-feedback', 'children'),
+    Output('item-edit-feedback', 'children'),
     [Input('edit-save', 'n_clicks')],
     [State('edit-area', 'value'),
      State('url', 'pathname')]
@@ -58,26 +66,41 @@ def edited_values(clicks, value, pathname):
     uid = pathname[len('/edit/'):]
     n = g.getuid(uid)
 
-    params = ook.parse(value)
+    try:
+        params = ook.parse(value)
+    except ook.EditValidateError as error:
+        return dbc.Alert(format_error(error.args[0]), color="danger")
 
-    # XXX Save to database
-    # remove deleted parameters
-    keys = params.keys()
     datakeys = list(n.data.keys())
-    changes = []
+    added = []
+    changed = []
+    deleted = []
     for key in datakeys:
         if key in ook.skipfields:
             continue
         elif key not in params:
-            changes.append(key)
+            deleted.append(key)
             del n.data[key]
         elif n[key]!=params[key]:
-            changes.append(key)
+            changed.append(key)
             n[key]=params[key]
 
-    if len(changes)==0:
+    for key in params.keys():
+        if key not in datakeys:
+            n['key'] = params[key]
+            added.append(key)
+
+    summary = []
+    if len(added)>0:
+        summary.append(html.Span(['Added: [', ', '.join(added),'] ']))
+    if len(changed)>0:
+        summary.append(html.Span(['Changed: [', ', '.join(changed),'] ']))
+    if len(deleted)>0:
+        summary.append(html.Span(['Deleted: [', ', '.join(deleted),'] ']))
+
+    if len(summary)==0 :
         return ''
     else:
         #n.data.save()
-        return 'Changed '+', '.join(changes)
+        return  dbc.Alert(summary)
 
