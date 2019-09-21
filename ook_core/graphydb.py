@@ -1282,7 +1282,7 @@ class Node(GraphyDBItem):
             raise GraphyDBException("Must supply Node kind")        
         super().__init__(data, graph=graph, changed=changed)
         
-    def save(self, force=False, batch=None, setchange=True):
+    def save(self, force=False, batch=None, setchange=False):
         '''
         Save the data to the database. Any keys that begin with "_" will *not* be saved.
         
@@ -1453,7 +1453,7 @@ class Edge(GraphyDBItem):
 
         super().__init__(data, graph=graph, changed=changed)
         
-    def save(self, force=False, batch=None, setchange=True):
+    def save(self, force=False, batch=None, setchange=False):
         '''
         Save the data to the database. Any keys that begin with "_" will *not* be saved.
         
@@ -1534,7 +1534,7 @@ class GraphyDBItemSet(IndexedSet):
             item.setGraph(graph, changed)
         return self
     
-    def save(self, force=False, batch=None, setchange=True):
+    def save(self, force=False, batch=None, setchange=False):
         '''
         Save all items to the database.
         
