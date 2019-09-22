@@ -239,6 +239,98 @@ error for test
 #+RESULTS:
 : {'Total nodes': 11762, 'Total edges': 21848, 'Node kinds': {'Document': 3350, 'File': 3399, 'Group': 133, 'Person': 4629, 'Source': 251}, 'Edge kinds': {'Attached': 3399, 'Author': 10370, 'Editor': 58, 'From': 3242, 'In': 4779}, 'File size': '32M', 'SQLite version': '3.27.2', 'GraphyDB version': 0.42, 'Changes': 33610}
 
+* check schemas
+
+#+BEGIN_SRC elisp :session ook
+(pyvenv-workon "ook-git-tq9wNNsS")
+#+END_SRC
+
+#+RESULTS:
+
+Used pyvenv-activate
+
+#+BEGIN_SRC sh :session ook 
+  echo $VIRTUAL_ENV
+  which python
+  pwd
+  python --version
+  
+#+END_SRC
+
+#+RESULTS:
+| /Users/alexei/.pyenv/versions/3.7.4       |        |
+| /usr/local/bin/python                   |        |
+| /Users/alexei/projects/ook/ook-git/docs |        |
+| Python                                  | 2.7.16 |
+
+
+checking how dir works
+
+#+BEGIN_SRC python :session ook :results output
+  import sys, os
+  print('\n'.join(sys.path))
+  print(os.getcwd())
+#+END_SRC
+
+#+RESULTS:
+: /Users/alexei/.pyenv/versions/3.7.4/lib/python37.zip
+: /Users/alexei/.pyenv/versions/3.7.4/lib/python3.7
+: /Users/alexei/.pyenv/versions/3.7.4/lib/python3.7/lib-dynload
+: /Users/alexei/.local/lib/python3.7/site-packages
+: /Users/alexei/.pyenv/versions/3.7.4/lib/python3.7/site-packages
+: /Users/alexei/projects/ook/ook-git/docs
+
+#+BEGIN_SRC python :session ook :results output 
+  import apsw
+  import cerberus 
+#+END_SRC
+
+#+RESULTS:
+: Traceback (most recent call last):
+:   File "<stdin>", line 1, in <module>
+:   File "/var/folders/8q/dvcb035j71nb6ht_555xrydh0000gn/T/babel-79fmqT/python-ZJl05T", line 2, in <module>
+:     import cerberus 
+: ModuleNotFoundError: No module named 'cerberus'
+
+
+#+BEGIN_SRC sh :dir ../
+  ls ook_core
+#+END_SRC
+
+#+RESULTS:
+| __init__.py   |
+| __pycache__   |
+| graphydb.py |
+| ook.py      |
+
+
+#+BEGIN_SRC python :session ook :dir ../ :results output
+  from ook_core.graphydb import Graph
+  from ook_core import ook
+
+  g = Graph("../alexandria.ook/graph.db")
+  source_path = Path("../alexandria.ook/Files")
+
+  items = g.fetch('(n:Document)')
+  print(g.stats)
+
+  # for item in items:
+  #   authors = item.outN('e.kind="Editor"', SORT='e.data.order')
+  #   if 'xxx_editor_string' in item:
+  #     del item['xxx_editor_string']
+  #     item.save(setchange=False) 
+  #     #print(item['xxx_editor_string'])
+  #     #print([' '.join(a['given'])+' '+a['family'] for a in authors])
+  #     #print()
+
+#+END_SRC
+
+#+RESULTS:
+: Traceback (most recent call last):
+:   File "<stdin>", line 1, in <module>
+:   File "/var/folders/8q/dvcb035j71nb6ht_555xrydh0000gn/T/babel-79fmqT/python-tfhqN0", line 1, in <module>
+:     from ook_core.graphydb import Graph
+: ModuleNotFoundError: No module named 'ook_core'
 
 * Todos
 

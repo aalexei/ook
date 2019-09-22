@@ -1,4 +1,6 @@
 from pathlib import Path
+import sys, os, configparser
+import importlib.util
 import re, ast
 import cerberus
 
@@ -94,6 +96,74 @@ EDGE_SCHEMAS = {
     }
 }
 
+#
+# General
+#
+class Config:
+    '''
+    Object to hold application wide config and paths
+    '''
+
+    def __init__(self, reset=False):
+        if sys.platform in ['darwin']:
+            self.ookdir = Path("~/Library/Application Support/Ook")
+            self.cachedir = Path("~/Library/Caches/Ook")
+        else:
+            self.ookdir = Path("~/.ook")
+            self.cachedir = Path("~/.ook/cache")
+
+        self.initialiseApp(reset)
+
+        #configpath = self.ookdirfull/"config.cfg"
+        #config = configparser.ConfigParser(allow_no_value=True)
+        #config.read(configpath.as_posix())
+        #self.seteekdirs(config['Paths']['eekdirs'])
+
+    def initialiseApp(self, reset=False):
+        '''
+        Initialise the structures to hold ook application preferences and caches
+
+        :param reset: delete existing preferences and set to factory
+        :return:
+        '''
+
+        if not self.ookdirfull.exists():
+            self.ookdirfull.mkdir(parents=True)
+        if not self.cachedirfull.exists():
+            self.cachedirfull.mkdir(parents=True)
+
+        # keep unexpanded to add to config
+        eekdir = self.ookdir/"eeks"
+        eekdirfull = eekdir.expanduser()
+        if not eekdirfull.exists():
+            eekdirfull.mkdir(parents=True)
+
+        base = self.ookdirfull/"config.cfg"
+        if not base.exists() or reset:
+            config = configparser.ConfigParser()
+
+            # XXX add comment to config that paths are separated by semicolons
+            config['Paths'] = {
+                'eekdirs': str(eekdir)
+            }
+            with open(base.as_posix(), 'w') as configfile:
+                config.write(configfile)
+
+    def seteekdirs(self, text):
+        self.eekdirs = []
+        for p in text.split(';'):
+            path = Path(p).expanduser()
+            if path.exists():
+                self.eekdirs.append(path)
+
+
+    @property
+    def ookdirfull(self):
+        return self.ookdir.expanduser()
+
+    @property
+    def cachedirfull(self):
+        return self.cachedir.expanduser()
 
 # these fields do not show up as editable
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
