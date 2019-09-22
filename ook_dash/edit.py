@@ -16,8 +16,6 @@ layout = [
     ]),
 ]
 
-g = Graph((ook.DB_PATH/"graph.db").as_posix())
-
 def format_for_edit(n):
 
     content = ook.unparse(n)
@@ -39,7 +37,7 @@ def format_for_edit(n):
 def update_node(pathname):
     uid = pathname[len('/edit/'):]
 
-    n = g.getuid(uid)
+    n = app.g.getuid(uid)
 
     if n is None:
         out = html.Div('Item is None')
@@ -63,7 +61,7 @@ def format_error(error):
 def edited_values(clicks, value, pathname):
 
     uid = pathname[len('/edit/'):]
-    n = g.getuid(uid)
+    n = app.g.getuid(uid)
 
     try:
         params = ook.parse(value)

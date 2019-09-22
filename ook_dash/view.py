@@ -10,7 +10,6 @@ from ook_core.graphydb import Graph
 from . import common
 from .app import app
 
-g = Graph((ook.DB_PATH/"graph.db").as_posix())
 
 layout = [
     dbc.Row([
@@ -85,6 +84,7 @@ def format_document(n):
         html.Div([common.format_reference(n)," ", html_file]),
         html_abstract,
         graph,
+        repr(app.ookconfig.filesdir),
     ]
 
 
@@ -133,7 +133,7 @@ def update_node(pathname):
 
     uid = pathname[len('/view/'):]
 
-    n = g.getuid(uid)
+    n = app.g.getuid(uid)
 
     if n is None:
         out = html.Div('Item empty')

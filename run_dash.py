@@ -1,11 +1,12 @@
+import sys
+from pathlib import Path
+
 import dash
 import dash_core_components as dcc
 import dash_html_components as html
 import dash_bootstrap_components as dbc
 from dash.dependencies import Input, Output
 import flask
-
-from pathlib import Path
 
 from ook_core import ook
 from ook_core.graphydb import Graph
@@ -43,7 +44,7 @@ app.layout = html.Div([
 #
 @app.server.route("/file/<path:path>")
 def get_file(path):
-    return flask.send_from_directory(ook.FILES_PATH, path)
+    return flask.send_from_directory(app.ookconfig.filesdir, path)
 
 #
 # Routing to different apps
@@ -70,4 +71,10 @@ def display_page(pathname):
 
 
 if __name__ == '__main__':
+    dbdirpath = Path(sys.argv[1])
+    if not dbdirpath.exists:
+        raise Exception('db does not exit')
+    app.ookconfig = ook.Config(dbdirpath)
+    app.ookconfig.initialiseApp()
+    app.g = Graph((app.ookconfig.dbpath).as_posix())
     app.run_server(debug=True)

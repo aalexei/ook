@@ -1,12 +1,8 @@
 from pathlib import Path
 import sys, os, configparser
 import importlib.util
-import re, ast
+import re, ast, inspect
 import cerberus
-
-# Hard code this initially
-DB_PATH = Path("~/projects/ook/sample50.ook").expanduser()
-FILES_PATH = DB_PATH/"Files"
 
 NODE_SCHEMAS = {
     '_BASE':{
@@ -104,66 +100,40 @@ class Config:
     Object to hold application wide config and paths
     '''
 
-    def __init__(self, reset=False):
+    def __init__(self, dbdirpath):
         if sys.platform in ['darwin']:
-            self.ookdir = Path("~/Library/Application Support/Ook")
-            self.cachedir = Path("~/Library/Caches/Ook")
+            self.ookdir = Path("~/Library/Application Support/Ook").expanduser()
         else:
-            self.ookdir = Path("~/.ook")
-            self.cachedir = Path("~/.ook/cache")
+            self.ookdir = Path("~/.ook").expanduser()
 
-        self.initialiseApp(reset)
+        appdir = Path(inspect.stack()[-1][1]).parent
+        self.eekdir = Path(self.ookdir/"Eeks")
 
-        #configpath = self.ookdirfull/"config.cfg"
-        #config = configparser.ConfigParser(allow_no_value=True)
-        #config.read(configpath.as_posix())
-        #self.seteekdirs(config['Paths']['eekdirs'])
+        # Assumed to exist:
+        self.ookeekdir = appdir/"eeks"
 
-    def initialiseApp(self, reset=False):
+        self.dbdirpath = Path(dbdirpath).resolve()
+
+    def initialiseApp(self):
         '''
         Initialise the structures to hold ook application preferences and caches
-
-        :param reset: delete existing preferences and set to factory
-        :return:
         '''
 
-        if not self.ookdirfull.exists():
-            self.ookdirfull.mkdir(parents=True)
-        if not self.cachedirfull.exists():
-            self.cachedirfull.mkdir(parents=True)
-
-        # keep unexpanded to add to config
-        eekdir = self.ookdir/"eeks"
-        eekdirfull = eekdir.expanduser()
-        if not eekdirfull.exists():
-            eekdirfull.mkdir(parents=True)
-
-        base = self.ookdirfull/"config.cfg"
-        if not base.exists() or reset:
-            config = configparser.ConfigParser()
-
-            # XXX add comment to config that paths are separated by semicolons
-            config['Paths'] = {
-                'eekdirs': str(eekdir)
-            }
-            with open(base.as_posix(), 'w') as configfile:
-                config.write(configfile)
-
-    def seteekdirs(self, text):
-        self.eekdirs = []
-        for p in text.split(';'):
-            path = Path(p).expanduser()
-            if path.exists():
-                self.eekdirs.append(path)
-
+        if not self.ookdir.exists():
+            self.ookdir.mkdir(parents=True)
+        if not self.eekdir.exists():
+            self.eekdir.mkdir(parents=True)
 
     @property
-    def ookdirfull(self):
-        return self.ookdir.expanduser()
-
+    def dbpath(self):
+        return self.dbdirpath/"graph.db"
     @property
-    def cachedirfull(self):
-        return self.cachedir.expanduser()
+    def filesdir(self):
+        return self.dbdirpath/"Files"
+    @property
+    def cachedir(self):
+        return self.dbdirpath/"Cache"
+
 
 # these fields do not show up as editable
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']

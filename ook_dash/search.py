@@ -14,7 +14,7 @@ from .app import app
 
 PAGE_SIZE = 15
 
-g = Graph((ook.DB_PATH/"graph.db").as_posix())
+#g = Graph((app.server.ookconfig.dbpath).as_posix())
 
 layout = [
         dbc.Row([
@@ -117,6 +117,8 @@ def format_item(n):
      Input('type-select','value')]
 )
 def update_results(input_value, current_page, sortvalue, typevalue):
+    g = app.g
+
     if current_page is None:
         current_page = 1
 
