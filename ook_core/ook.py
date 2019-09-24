@@ -352,5 +352,58 @@ def addFile(source, paths=None):
 
     logging.info("Created item %s for file %s", item['_id'], filehash)
 
+def parse_citations(data):
+
+    cite2ref={}
+    local2cite={}
+    citations={}
+
+    pieces = re.split('==', data)
+
+    # parse the labels and references
+    for p in pieces[1:]:
+        so=re.search(r'(?P<citekey>[^[]+)\[(?P<localkey>[^\]]+)\](?P<ref>.+)', p)
+        if so:
+            citekey=so.group('citekey').strip()
+            localkey=so.group('localkey').strip()
+            ref=so.group('ref').strip()
+            cite2ref[citekey]=ref
+            local2cite[localkey]=citekey
+
+    # parse the snippets
+    chunks = []
+    for chunk in re.split(r'(?m)^\s*-{2,}\s*$', pieces[0]):
+        chunk = chunk.strip()
+        bits = re.split(r'(\[[^\]]+\])', chunk)
+        context = []
+        cites = []
+        for b in bits:
+            if '[' in b:
+                localkeys = re.split('\s*,\s*', b[1:-1])
+                convertedkeys = []
+                for k in localkeys:
+                    if k in local2cite:
+                        c = local2cite[k]
+                        convertedkeys.append(c)
+                        cites.append(c)
+                    else:
+                        convertedkeys.append(k+'?')
+                context.append('['+','.join(convertedkeys)+']')
+
+            elif b.strip()=='':
+                pass
+
+            else:
+                context.append(b)
+
+        context = ''.join(context)
+
+        for c in cites:
+            if c in citations:
+                citations[c]['context'].append(context)
+            else:
+                citations[c]={'context':[context], 'reference':cite2ref[c]}
+
+    return citations
 
 
