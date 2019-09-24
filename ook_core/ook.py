@@ -3,6 +3,7 @@ import sys, os, configparser
 import importlib.util
 import re, ast, inspect
 import cerberus
+import hashlib, base64
 
 NODE_SCHEMAS = {
     '_BASE':{
@@ -136,18 +137,18 @@ class Config:
 
 def hashFile(path, blocksize=1024 * 512):
     '''
-    Block size directly depends on the block size of your filesystem
-    to avoid performances issues
+    Compute BLAKE2b hash of file
     '''
-    filehash = hashlib.sha1()
+    # Block size directly depends on the block size of your filesystem
+    # to avoid performances issues
+    filehash = hashlib.blake2b(digest_size=20)
     with open(path, 'rb') as f:
         for chunk in iter(lambda: f.read(blocksize), b''):
             filehash.update(chunk)
 
-    hexhash = filehash.hexdigest()
-
     # compress by encoding in more characters
-    comp = base64.b32encode(base64.b16decode(hexhash, casefold=True)).decode()
+    # final .decode() converts to ascii from bytes
+    comp = base64.b32encode(filehash.digest()).decode()
 
     return comp
 
@@ -211,7 +212,7 @@ def unparse(data):
     return '\n'.join(out)
 
 
-def get_author_list(n):
+def getAuthorList(n):
     author_list = []
     authors = n.outN('e.kind=="Author"', ORDER='e.data.order')
     for author in authors:
@@ -352,7 +353,7 @@ def addFile(source, paths=None):
 
     logging.info("Created item %s for file %s", item['_id'], filehash)
 
-def parse_citations(data):
+def parseCitations(data):
 
     cite2ref={}
     local2cite={}

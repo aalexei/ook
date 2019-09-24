@@ -44,7 +44,7 @@ def format_document(n):
 
     html_author_bits = [
         html.Span([html.A(a['full'], href='/view/{}'.format(a['uid'])),' ', dbc.Badge(a['count']), ' '])
-        for a in ook.get_author_list(n)
+        for a in ook.getAuthorList(n)
     ]
     html_authors = html.Span(html_author_bits)
 
