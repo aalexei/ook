@@ -134,6 +134,22 @@ class Config:
     def cachedir(self):
         return self.dbdirpath/"Cache"
 
+def hashFile(path, blocksize=1024 * 512):
+    '''
+    Block size directly depends on the block size of your filesystem
+    to avoid performances issues
+    '''
+    filehash = hashlib.sha1()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(blocksize), b''):
+            filehash.update(chunk)
+
+    hexhash = filehash.hexdigest()
+
+    # compress by encoding in more characters
+    comp = base64.b32encode(base64.b16decode(hexhash, casefold=True)).decode()
+
+    return comp
 
 # these fields do not show up as editable
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
@@ -208,4 +224,133 @@ def get_author_list(n):
         }
         author_list.append(author_summary)
     return author_list
+
+# --------------------------------------------------------------------------
+class Eeks(type):
+    '''
+    Add the parameter metaclass = Eek in any class to make it a plugin
+    '''
+
+
+    def __init__(cls, name, bases, attrs):
+        if not hasattr(cls, 'eeks'):
+            # Called when the metaclass is first instantiated
+            cls.eeks = []
+        else:
+            # Called when a plugin class is imported
+            cls.eeks.append(cls())
+
+    def getEeks(eektype=None):
+
+        matchingeeks = []
+        for eek in Eek.eeks:
+            if eektype is None or (eek.type == eektype):
+                matchingeeks.append(eek)
+
+
+        ## plugins get executed in alphabetical order, first by filename then by internal class
+        matchingeeks.sort(key=lambda x: x.priority, reverse=True)
+
+        return matchingeeks
+
+# --------------------------------------------------------------------------
+class Eek(object, metaclass=Eeks):
+
+    type = "Default"
+    priority = 1
+
+# --------------------------------------------------------------------------
+def collectEeks(basename, basepath):
+
+    # TODO use config to find eeks
+
+    p = Path(basepath).expanduser()
+    files = p.glob('**/*.py')
+    for f in files:
+        name = '.'.join( [basename]+ list(f.relative_to(p).parent.parts) )
+        spec = importlib.util.spec_from_file_location(name, f.as_posix())
+        foo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(foo)
+
+
+# TODO write eek summary logging that gives what is loaded and the order
+
+# --------------------------------------------------------------------------
+def addFile(source, paths=None):
+    '''
+
+    :param source:
+    :param paths:
+    :return:
+    '''
+
+    if not os.path.isfile(source):
+        logging.warning("Ignoring non-file object: %s", source)
+        return None
+
+    if paths is None:
+        paths = Paths()
+
+    filehash = hashFile(source)
+    filedir = paths.file(filehash)
+
+    if os.path.exists(filedir):
+        logging.warning("File '%s' already in DB as %s", source, filehash)
+        return None
+
+    dirs, sourcename, ext = paths.split(source)
+    ext = ext.lower()
+    if len(ext) > 0:
+        ext = ext[1:]
+
+    # this will make the intermediate directories too
+    cachedir = paths.cache(filehash)
+    os.makedirs(cachedir)
+
+    filename = "%s.%s" % (filehash, ext)
+    # XXX the filename can be anything we want: make it meaningfull after metadata discovery, race conditions if rename?
+
+    filepath = os.path.join(filedir, filename)
+    shutil.copy2(source, filepath)
+
+    logging.info("Added file '%s' with hash %s", source, filehash)
+
+    stat = os.stat(filepath)
+    item = {
+        'title': sourcename,  # take the filename as the initial title
+        'class': 'misc',  # until we know better, everything is a misc
+        '_filehash': filehash,
+        '_filepath': paths.relpath(filepath),
+        '_filetype': ext,  # take the filetype from the extension for the moment
+        '_filesize': stat.st_size,
+    }
+
+    # XXX better filetype discovery ... use 'file' ?
+
+    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
+    for plugin in eek.FileInspectionEek.getPlugins():
+        try:
+            out = plugin.run(item, paths)
+            item.update(out)
+        except:
+            logging.error("Failed to run Eek plugin '%s': %s", repr(plugin), sys.exc_info()[1])
+    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
+
+    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
+    for plugin in eek.MetaDiscoveryEek.getPlugins():
+        try:
+            result = plugin.run(item)
+            item.update(result)
+        except:
+            logging.error("Failed to run Eek plugin '%s': %s", repr(plugin), sys.exc_info()[1])
+    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
+
+    item['_id'] = generateUUID()
+    os.makedirs(paths.item(item['_id']))
+
+    saveRevision(item, item['_id'])
+
+    logging.info("Created item %s for file %s", item['_id'], filehash)
+
+
 
