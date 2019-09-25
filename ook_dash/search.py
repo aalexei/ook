@@ -21,9 +21,11 @@ layout = [
             dbc.Select(
                 id="type-select",
                 options=[
-                    {"label": "Documents", "value": "d"},
-                    {"label": "Authors", "value": "a"},
-                    {"label": "Files", "value": "f", "disabled": True},
+                    {"label": "Documents", "value": "D"},
+                    {"label": "People", "value": "P"},
+                    {"label": "Groups", "value": "G"},
+                    {"label": "Sources", "value": "S"},
+                    {"label": "Files", "value": "F", "disabled": True},
                 ]),
         ], width=2),
         dbc.Col([
@@ -56,13 +58,53 @@ layout = [
 
 ]
 
+def formatSource(n):
 
+    title = n.get('title','???')
 
-def format_item(n):
+    paper_count = n.inE('e.kind="From"', COUNT=True)
+
+    return dbc.ListGroupItem([
+        dbc.ListGroupItemHeading([
+            html.A(title, href="/view/{}".format(n['uid']), target="_blank"),
+            ' ',
+            dbc.Badge(paper_count, color="info", className="mr-1"),
+                                 ]),
+    ])
+
+def formatGroup(n):
+
+    title = n.get('name','???')
+
+    paper_count = n.inE('e.kind="In"', COUNT=True)
+
+    return dbc.ListGroupItem([
+        dbc.ListGroupItemHeading([
+            html.A(title, href="/view/{}".format(n['uid']), target="_blank"),
+            ' ',
+            dbc.Badge(paper_count, color="info", className="mr-1"),
+                                 ]),
+    ])
+
+def formatPerson(n):
+
+    given = ' '.join(n['given'])
+
+    title = "{} {}".format(given, n['family'])
+
+    paper_count = n.inE('e.kind="Author"', COUNT=True)
+
+    return dbc.ListGroupItem([
+        dbc.ListGroupItemHeading([
+            html.A(title, href="/view/{}".format(n['uid']), target="_blank"),
+            ' ',
+            dbc.Badge(paper_count, color="info", className="mr-1"),
+                                 ]),
+    ])
+
+def formatDocument(n):
 
     html_title = dbc.ListGroupItemHeading(html.A(n.get('title',''), href="/view/{}".format(n['uid']), target="_blank"))
-    #html_abstract = html.P(n.get('abstract',''))
-
     author_list = []
     ans = n.outN('e.kind=="Author"', ORDER='e.data.order')
     for an in ans:
@@ -132,25 +174,37 @@ def update_results(input_value, current_page, sortvalue, typevalue):
     else:
         order = 'n.data.mtime'
 
+    if typevalue == 'P':
+        searchkind = '(n:Person)'
+    elif typevalue == 'G':
+        searchkind = '(n:Group)'
+    elif typevalue == 'S':
+        searchkind = '(n:Source)'
+    else:
+        searchkind = '(n:Document)'
+
     search = input_value.strip()
     try:
         if len(search)>0:
-            # Get count of results
-            N = g.fetch('(n:Document)', n_fts=search, COUNT=True)
-            # Fetch documents
-            documents = g.fetch('[n:Document]', n_fts=search,
+            N = g.fetch(searchkind, n_fts=search, COUNT=True)
+            documents = g.fetch(searchkind, n_fts=search,
                                 LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
         else:
-            # Get count of results
-            N = g.fetch('(n:Document)', COUNT=True)
-            # Fetch documents
-            documents = g.fetch('(n:Document)',
+            N = g.fetch(searchkind, COUNT=True)
+            documents = g.fetch(searchkind,
                                 LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
     except Exception as msg:
         return dbc.Alert(repr(msg.args), color="danger"), 0
     children = []
     for n in documents:
-        item=format_item(n)
+        if typevalue == 'P':
+            item=formatPerson(n)
+        elif typevalue == 'G':
+            item=formatGroup(n)
+        elif typevalue == 'S':
+            item=formatSource(n)
+        else:
+            item=formatDocument(n)
         children.append(item)
 
     pages = ceil(N/PAGE_SIZE)
