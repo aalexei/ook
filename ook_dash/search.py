@@ -1,4 +1,5 @@
 from pathlib import Path
+from math import ceil
 
 import dash_core_components as dcc
 import dash_html_components as html
@@ -13,8 +14,6 @@ from . import common
 from .app import app
 
 PAGE_SIZE = 15
-
-#g = Graph((app.server.ookconfig.dbpath).as_posix())
 
 layout = [
         dbc.Row([
@@ -34,10 +33,10 @@ layout = [
             dbc.Select(
                 id="sort-select",
                 options=[
-                    {"label": "Creation date ↑", "value": "cdr"},
-                    {"label": "Creation date ↓", "value": "cd"},
-                    {"label": "Publication date ↑", "value": "pdr"},
-                    {"label": "Publication date ↓", "value": "pd"},
+                    {"label": "Creation date ↑", "value": "CDR"},
+                    {"label": "Creation date ↓", "value": "CD"},
+                    {"label": "Publication date ↑", "value": "PDR"},
+                    {"label": "Publication date ↓", "value": "PD"},
                 ]),
         ],width=2),
     ],no_gutters=True),
@@ -122,28 +121,30 @@ def update_results(input_value, current_page, sortvalue, typevalue):
     if current_page is None:
         current_page = 1
 
-    if sortvalue == 'cd':
-        order = 'n.data.mdate ASC'
-    elif sortvalue == 'cdr':
-        order = 'n.data.mdate DESC'
-    elif sortvalue == 'pd':
+    if sortvalue == 'CD':
+        order = 'n.data.mtime ASC'
+    elif sortvalue == 'CDR':
+        order = 'n.data.mtime DESC'
+    elif sortvalue == 'PD':
         order = 'n.data.year ASC'
-    elif sortvalue == 'pdr':
+    elif sortvalue == 'PDR':
         order = 'n.data.year DESC'
     else:
-        order = 'n.data.mdate'
+        order = 'n.data.mtime'
 
     search = input_value.strip()
     try:
         if len(search)>0:
             # Get count of results
             N = g.fetch('(n:Document)', n_fts=search, COUNT=True)
-            documents = g.fetch('(n:Document)', n_fts=search,
+            # Fetch documents
+            documents = g.fetch('[n:Document]', n_fts=search,
                                 LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
         else:
             # Get count of results
             N = g.fetch('(n:Document)', COUNT=True)
-            documents = g.fetch('(n:Document)', 
+            # Fetch documents
+            documents = g.fetch('(n:Document)',
                                 LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
     except Exception as msg:
         return dbc.Alert(repr(msg.args), color="danger"), 0
@@ -152,7 +153,7 @@ def update_results(input_value, current_page, sortvalue, typevalue):
         item=format_item(n)
         children.append(item)
 
-    pages = round(N/PAGE_SIZE)
+    pages = ceil(N/PAGE_SIZE)
     return children, pages
 
 
