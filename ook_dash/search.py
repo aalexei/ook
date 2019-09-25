@@ -110,7 +110,7 @@ def format_item(n):
 
 @app.callback(
     [Output('result-list', 'children'),
-    Output('current-page', 'max')],
+     Output('current-page', 'max')],
     [Input('main-input', 'value'),
      Input('current-page', 'value'),
      Input('sort-select','value'),
@@ -133,8 +133,20 @@ def update_results(input_value, current_page, sortvalue, typevalue):
     else:
         order = 'n.data.mdate'
 
-    N = g.fetch('(n:Document)', COUNT=True)
-    documents = g.fetch('(n:Document)',LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
+    search = input_value.strip()
+    try:
+        if len(search)>0:
+            # Get count of results
+            N = g.fetch('(n:Document)', n_fts=search, COUNT=True)
+            documents = g.fetch('(n:Document)', n_fts=search,
+                                LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
+        else:
+            # Get count of results
+            N = g.fetch('(n:Document)', COUNT=True)
+            documents = g.fetch('(n:Document)', 
+                                LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
+    except Exception as msg:
+        return dbc.Alert(repr(msg.args), color="danger"), 0
     children = []
     for n in documents:
         item=format_item(n)
