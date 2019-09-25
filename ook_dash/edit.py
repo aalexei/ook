@@ -16,7 +16,7 @@ layout = [
     ]),
 ]
 
-def format_for_edit(n):
+def formatForEdit(n):
 
     content = ook.unparse(n)
 
@@ -34,7 +34,7 @@ def format_for_edit(n):
     Output('item-edit-content', 'children'),
     [Input('url', 'pathname')]
 )
-def update_node(pathname):
+def updateNode(pathname):
     uid = pathname[len('/edit/'):]
 
     n = app.g.getuid(uid)
@@ -42,10 +42,10 @@ def update_node(pathname):
     if n is None:
         out = html.Div('Item is None')
     else:
-        out = format_for_edit(n)
+        out = formatForEdit(n)
     return out
 
-def format_error(error):
+def formatError(error):
     out = []
     for k,v in error.items():
         out.append(html.Div([k,': ','; '.join(v)]))
@@ -58,7 +58,7 @@ def format_error(error):
     [State('edit-area', 'value'),
      State('url', 'pathname')]
 )
-def edited_values(clicks, value, pathname):
+def editedValues(clicks, value, pathname):
 
     uid = pathname[len('/edit/'):]
     n = app.g.getuid(uid)
@@ -66,7 +66,7 @@ def edited_values(clicks, value, pathname):
     try:
         params = ook.parse(value)
     except ook.EditValidateError as error:
-        return dbc.Alert(format_error(error.args[0]), color="danger")
+        return dbc.Alert(formatError(error.args[0]), color="danger")
 
     datakeys = list(n.data.keys())
     added = []

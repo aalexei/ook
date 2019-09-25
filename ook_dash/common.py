@@ -4,7 +4,7 @@ import dash_bootstrap_components as dbc
 import dash_daq as daq
 
 
-def format_reference(doc):
+def formatReference(doc):
     if doc['type']=='preprint':
         page = doc.get('eprint','???')
         volume = doc.get('eprinttype','???')
@@ -65,7 +65,7 @@ graph_stylesheet=[
 
 ]
 
-def default_label(n):
+def defaultLabel(n):
     if n['kind']=='Document':
         label = n.get('title','???')
     elif n['kind']=='Person':

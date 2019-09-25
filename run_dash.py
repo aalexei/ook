@@ -57,7 +57,7 @@ def get_file(path):
     [Output('page-content', 'children'),
     Output('context-menu', 'children')],
     [Input('url', 'pathname')])
-def display_page(pathname):
+def displayPage(pathname):
     if pathname is None or pathname == '/':
         return search.layout, []
 

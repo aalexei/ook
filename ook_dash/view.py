@@ -20,7 +20,7 @@ layout = [
 #
 # Generic
 #
-def format_generic(n):
+def formatGeneric(n):
     table = [html.Thead(html.Tr([html.Th('key'),html.Th('value')]))]
     body_content = []
     for key, value in n.items():
@@ -38,7 +38,7 @@ def format_generic(n):
 #
 # Document
 #
-def format_document(n):
+def formatDocument(n):
     html_title = html.H3(n.get('title',''))
     html_abstract = html.Blockquote(n.get('abstract',''))
 
@@ -60,7 +60,7 @@ def format_document(n):
     edges = n.outE()
     for edge in edges:
         item = edge.end
-        elements.append({'data':{'id':item['uid'], 'label':common.default_label(item)}, 'classes':item['kind']})
+        elements.append({'data':{'id':item['uid'], 'label':common.defaultLabel(item)}, 'classes':item['kind']})
         if edge['kind'] in ['Author', 'File']:
             label = "{kind}\n\n {order}".format(**edge)
         else:
@@ -81,7 +81,7 @@ def format_document(n):
     return [
         html_title,
         html_authors,
-        html.Div([common.format_reference(n)," ", html_file]),
+        html.Div([common.formatReference(n)," ", html_file]),
         html_abstract,
         graph,
         repr(app.ookconfig.filesdir),
@@ -91,7 +91,7 @@ def format_document(n):
 #
 # Group
 #
-def format_group(n):
+def formatGroup(n):
     html_title = html.H3(['Group: ', n.get('name','')])
 
     edges = n.inE()
@@ -129,7 +129,7 @@ def format_group(n):
     Output('item-view-content', 'children'),
     [Input('url', 'pathname')]
 )
-def update_node(pathname):
+def updateNode(pathname):
 
     uid = pathname[len('/view/'):]
 
@@ -139,13 +139,13 @@ def update_node(pathname):
         out = html.Div('Item empty')
 
     elif n['kind']=='Document':
-        out = format_document(n)
+        out = formatDocument(n)
 
     elif n['kind']=='Group':
-        out = format_group(n)
+        out = formatGroup(n)
 
     else:
-        out = format_generic(n)
+        out = formatGeneric(n)
     return out
 
 

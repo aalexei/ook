@@ -134,7 +134,7 @@ def formatDocument(n):
     groups_html = html.P([
         html.A(["[View ", html.I(className='fa fa-file'),"]"], href=path, target="_blank"),
         " ",
-        common.format_reference(n),
+        common.formatReference(n),
         " ",
         html.I(className='fa fa-tags'),' ',
     ] + group_list)
@@ -157,7 +157,7 @@ def formatDocument(n):
      Input('sort-select','value'),
      Input('type-select','value')]
 )
-def update_results(input_value, current_page, sortvalue, typevalue):
+def updateResults(input_value, current_page, sortvalue, typevalue):
     g = app.g
 
     if current_page is None:
