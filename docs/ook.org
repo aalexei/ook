@@ -1,34 +1,18 @@
-#+TITLE: Ook on Arangodb
+#+TITLE: Ook
 
-* Data
-** Initial import was from Papers database
-   
+* What is Ook
+
+* Why call it Ook?
+
+* Installation
+
+
+
 * Graph structure
   
-** General
-*** strings are unicode
-
-** Files
-*** uid vs md5 for files
-
-- md5 not so useful as it's easy to get 'same' files with different md5s: e.g. publishers that watermark pdfs with download info.
-- could have an index to track md5 to make searching efficient to avoid duplication
-- Legitimate copies of files? e.g. make a copy to hand to the user for potentially destructive annotation
-- May want to edit a pdf (e.g. remove advertising pages, annotate) but keep it in place in the DB
-*** webdav
-
-- Could create a virtual filesystem and expose the same objects under multiple keys (e.g. year/author/tag...) 
-- editing pdfs with external tools
-*** TODO Mode for filestore?
-*** Interesting filestores
-
-https://infinit.sh/pricing/
-https://ipfs.io/#how
-
-
 ** Nodes
 
-   nodes all have /uid/, /mtime/, /ctime/, /kind/
+   Nodes all have reserved fields /uid/, /mtime/, /ctime/, and /kind/. These fields should not be edited directly as it can easily break the graph. 
 
 *** Document
 
@@ -140,9 +124,9 @@ https://ipfs.io/#how
 **** pages
      int
      e.g. 14
-**** md5
-     string
-     e.g. 238d71f8cd3b21bfc3349443bc70e078
+**** blake2b
+     string of blake2b hash (32-bit encoding so more compact than hex)
+     e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
 **** mime_type
      e.g. application/pdf
 **** path
@@ -150,7 +134,7 @@ https://ipfs.io/#how
 
 ** Edges
 
-   edges all have /uid/, /startuid/, /enduid/, /mtime/, /ctime/, /kind/
+   Edges all have reserved fields /uid/, /startuid/, /enduid/, /mtime/, /ctime/, /kind/.
 
 *** Editor [Document -> Person]
 **** order
@@ -171,167 +155,3 @@ https://ipfs.io/#how
     e.g. 1
 
 
-* Installation
-** pipenv
-** dash
-** apsw
-Download latest apsw to subdirectory
-pipenv run python setup.py fetch --missing-checksum-ok --all build --enable-all-extensions install test
-
-error for test
-
-* schema
-
-#+BEGIN_SRC python :session :dir ./ :results output
-  from graphydb import Graph
-
-  g = Graph("../alexandria.ook/graph.db")
-  source_path = Path("../alexandria.ook/Files")
-
-  items = g.fetch('(n:Document)')
-
-  schema_keys = set()
-  for item in items:
-    schema_keys.add(item.get('rating','?'))
-
-  print(schema_keys)
-#+END_SRC
-
-#+RESULTS:
-: {1, 2, 3, 4, 5, '?'}
-
-#+BEGIN_SRC python :session :dir ./ :results output
-  for key in schema_keys:
-      print("'{}':{{'type':'string'}},".format(key))
-#+END_SRC
-
-#+RESULTS:
-: 'startuid':{'type':'string'},
-: 'uid':{'type':'string'},
-: 'mtime':{'type':'string'},
-: 'order':{'type':'string'},
-: 'ctime':{'type':'string'},
-: 'kind':{'type':'string'},
-: 'enduid':{'type':'string'},
-
-* cleanup
-
-#+BEGIN_SRC python :session :dir ./ :results output
-  from graphydb import Graph
-
-  g = Graph("../alexandria.ook/graph.db")
-  source_path = Path("../alexandria.ook/Files")
-
-  items = g.fetch('(n:Document)')
-  print(g.stats)
-
-  # for item in items:
-  #   authors = item.outN('e.kind="Editor"', SORT='e.data.order')
-  #   if 'xxx_editor_string' in item:
-  #     del item['xxx_editor_string']
-  #     item.save(setchange=False) 
-  #     #print(item['xxx_editor_string'])
-  #     #print([' '.join(a['given'])+' '+a['family'] for a in authors])
-  #     #print()
-
-#+END_SRC
-
-#+RESULTS:
-: {'Total nodes': 11762, 'Total edges': 21848, 'Node kinds': {'Document': 3350, 'File': 3399, 'Group': 133, 'Person': 4629, 'Source': 251}, 'Edge kinds': {'Attached': 3399, 'Author': 10370, 'Editor': 58, 'From': 3242, 'In': 4779}, 'File size': '32M', 'SQLite version': '3.27.2', 'GraphyDB version': 0.42, 'Changes': 33610}
-
-* check schemas
-
-#+BEGIN_SRC elisp :session ook
-(pyvenv-workon "ook-git-tq9wNNsS")
-#+END_SRC
-
-#+RESULTS:
-
-Used pyvenv-activate
-
-#+BEGIN_SRC sh :session ook 
-  echo $VIRTUAL_ENV
-  which python
-  pwd
-  python --version
-  
-#+END_SRC
-
-#+RESULTS:
-| /Users/alexei/.pyenv/versions/3.7.4       |        |
-| /usr/local/bin/python                   |        |
-| /Users/alexei/projects/ook/ook-git/docs |        |
-| Python                                  | 2.7.16 |
-
-
-checking how dir works
-
-#+BEGIN_SRC python :session ook :results output
-  import sys, os
-  print('\n'.join(sys.path))
-  print(os.getcwd())
-#+END_SRC
-
-#+RESULTS:
-: /Users/alexei/.pyenv/versions/3.7.4/lib/python37.zip
-: /Users/alexei/.pyenv/versions/3.7.4/lib/python3.7
-: /Users/alexei/.pyenv/versions/3.7.4/lib/python3.7/lib-dynload
-: /Users/alexei/.local/lib/python3.7/site-packages
-: /Users/alexei/.pyenv/versions/3.7.4/lib/python3.7/site-packages
-: /Users/alexei/projects/ook/ook-git/docs
-
-#+BEGIN_SRC python :session ook :results output 
-  import apsw
-  import cerberus 
-#+END_SRC
-
-#+RESULTS:
-: Traceback (most recent call last):
-:   File "<stdin>", line 1, in <module>
-:   File "/var/folders/8q/dvcb035j71nb6ht_555xrydh0000gn/T/babel-79fmqT/python-ZJl05T", line 2, in <module>
-:     import cerberus 
-: ModuleNotFoundError: No module named 'cerberus'
-
-
-#+BEGIN_SRC sh :dir ../
-  ls ook_core
-#+END_SRC
-
-#+RESULTS:
-| __init__.py   |
-| __pycache__   |
-| graphydb.py |
-| ook.py      |
-
-
-#+BEGIN_SRC python :session ook :dir ../ :results output
-  from ook_core.graphydb import Graph
-  from ook_core import ook
-
-  g = Graph("../alexandria.ook/graph.db")
-  source_path = Path("../alexandria.ook/Files")
-
-  items = g.fetch('(n:Document)')
-  print(g.stats)
-
-  # for item in items:
-  #   authors = item.outN('e.kind="Editor"', SORT='e.data.order')
-  #   if 'xxx_editor_string' in item:
-  #     del item['xxx_editor_string']
-  #     item.save(setchange=False) 
-  #     #print(item['xxx_editor_string'])
-  #     #print([' '.join(a['given'])+' '+a['family'] for a in authors])
-  #     #print()
-
-#+END_SRC
-
-#+RESULTS:
-: Traceback (most recent call last):
-:   File "<stdin>", line 1, in <module>
-:   File "/var/folders/8q/dvcb035j71nb6ht_555xrydh0000gn/T/babel-79fmqT/python-tfhqN0", line 1, in <module>
-:     from ook_core.graphydb import Graph
-: ModuleNotFoundError: No module named 'ook_core'
-
-* Todos
-
-** TODO make graphydb taks a Path object or string
