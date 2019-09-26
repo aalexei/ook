@@ -38,6 +38,7 @@ NODE_SCHEMAS = {
         'papersuuid':{'type':'string'},
         'xxx_editor_string':{'type':'string'},
         'xxx_author_string':{'type':'string'},
+        'citations':{'type':'string', 'coerce': str},
     },
     'Person':{
         'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
@@ -65,6 +66,9 @@ NODE_SCHEMAS = {
         'paperspath':{'type':'string'},
         'papersuuid':{'type':'string'},
     },
+    'Missing':{
+        'reference':{'type':'string', 'coerce': str},
+        },
 }
 
 EDGE_SCHEMAS = {
@@ -90,7 +94,10 @@ EDGE_SCHEMAS = {
     },
     'Attached':{
         'order':{'type':'integer', 'min':1, 'coerce': int},
-    }
+    },
+    'Cite':{
+        'context':{'type':'list',  'schema': {'type': 'string', 'coerce': str}},
+    },
 }
 
 #

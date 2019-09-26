@@ -89,8 +89,20 @@ def formatDocument(n):
         html.Div([common.formatReference(n)," ", html_file]),
         html_abstract,
         graph,
-        dbc.Input(value=n.get('citekey','')),
-        dcc.Dropdown(options=options, multi=True, value=current),
+        dbc.Form([
+            dbc.FormGroup([
+                dbc.Label("Citekey ", html_for='citekey-input'),
+                dbc.Input(id='citekey-input',value=n.get('citekey',''), placeholder='Citekey...',),
+                ]),
+            dbc.FormGroup([
+                dbc.Label("Groups ", html_for='group-input'),
+                dcc.Dropdown(id='group-input', options=options, multi=True, value=current, clearable=False),
+                ]),
+            dbc.FormGroup([
+                dbc.Label("Citations ", html_for='citations-input'),
+                dbc.Textarea(id='citations-input', value=n.get('citations',''), placeholder='Citations...'),
+            ]),
+        ]),
     ]
 
 
