@@ -55,6 +55,11 @@ def formatDocument(n):
         path = ''
     html_file = html.A(['📖 File'], href=path, target="_blank")
 
+    # groups
+    groups = n.graph.fetch('(n:Group)')
+    options = [{'label':g['name'], 'value':g['name']} for g in groups]
+    current = [g['name'] for g in n.outN('n.data.kind="Group"')]
+
     # graph
     elements = [{'data':{'id':n['uid'], 'label':n['title']}, 'classes':n['kind']}]
     edges = n.outE()
@@ -84,7 +89,8 @@ def formatDocument(n):
         html.Div([common.formatReference(n)," ", html_file]),
         html_abstract,
         graph,
-        repr(app.ookconfig.filesdir),
+        dbc.Input(value=n.get('citekey','')),
+        dcc.Dropdown(options=options, multi=True, value=current),
     ]
 
 
