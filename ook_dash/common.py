@@ -66,6 +66,12 @@ graph_stylesheet=[
         'style': {'shape': 'octagon',
                   'background-color':'#737492'}},
 
+    {'selector': 'node:selected',
+        'style': {'background-color':'#f0eaaf'}},
+
+    {'selector': 'edge:selected',
+        'style': {'line-color':'#f0eaaf',
+                  'target-arrow-color': '#f0eaaf'}},
 ]
 
 def defaultLabel(n):
