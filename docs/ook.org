@@ -1,32 +1,60 @@
 #+TITLE: Ook
 
-* What is Ook
+/Ook/ is a reference manager built on top of a graph database. It is written in /python/ and designed to be scriptable and easily modifiable.
 
 * Why call it Ook?
 
+[[https://en.wikipedia.org/wiki/File:Librarian_(Discworld).jpg]]
+
+Seriously, what else would the [[https://en.wikipedia.org/wiki/Unseen_University#Librarian][Librarian]] call it? Incidentally the plugins are called Eeks and the code execution sequence is an incantation only the Librarian understands.   
+
 * Installation
 
+/python3/ with the following packages
 
+1. [[https://github.com/rogerbinns/apsw][APSW]]
+1. /graphydb/
+1. /cerberus/
+1. /dash/
 
 * Graph structure
   
+  The underlying database is /SQLite/ together with a filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. 
+
+Changes can be recorded so the database has a primitive undo mechanism.
+
 ** Nodes
 
-   Nodes all have reserved fields /uid/, /mtime/, /ctime/, and /kind/. These fields should not be edited directly as it can easily break the graph. 
+   Nodes all have the reserved fields
+
+| Field | Value                                                     |
+|-------+-----------------------------------------------------------|
+| uid   | A random number almosr certainly unique                   |
+| kind  | One of /Document/, /Person/, /Source/, /Group/, /File/, and /Missing/ |
+| ctime | time stamp of when the node was created                   |
+| mtime | Time stamp of when the node was last modified             |
+
+These fields should not be edited directly as it can easily break the graph. 
+
+In addition, the node kinds have
 
 *** Document
 
-**** address
-     string
-     e.g. New York, NY
-**** endpage
-     string
-**** rating
-     int 
-    all: {1, 2, 3, 4, 5}
-**** title
-     string
-    e.g. Entropic uncertainty relations for multiple measurements
+| Field     | Type      | e.g.                     |
+|-----------+-----------+--------------------------|
+| address   | string    | "New York, NY"           |
+| startpage | string    | "203S"                   |
+| endpage   | string    | "207S"                   |
+| volume    | string    | "23"                     |
+| number    | string    | "2"                      |
+| year      | int       | 2019                     |
+| rating    | int [1-5] | 3                        |
+| title     | string    | "What I did last summer" |
+| type      | selection | "article"                |
+| abstract  | string    |                          |
+
+
+
 **** type
      string 
     all: {'techreport', 'pdfthesis', 'preprint', 'article', 'book', 'inproceedings'}
@@ -39,9 +67,6 @@
      string
      not very useful
      e.g. 12 pages
-**** year
-     int
-     e.g. 2019
 **** eprinttype
      string
      pointless
@@ -53,8 +78,6 @@
      string
 **** times_read
      int
-**** startpage
-     string
 **** citekey
      string
     e.g. ISI:000189441500019
@@ -65,13 +88,6 @@
 **** doi
      string
      e.g. 10.1103/PhysRevLett.88.097905
-**** volume
-     string
-    e.g. 91
-    e.g. quant-ph
-    e.g. cond-mat.stat-mech
-**** abstract
-     string
 **** issn
      string
      e.g. 978-3-642-18091-0
@@ -92,10 +108,6 @@
 *** Source
 **** title
     e.g. International Journal of Quantum Information
-**** papersuuid
-    e.g. CBCA4562-4B93-4E43-9C1F-9AE86D4BD9D5
-**** citekey_base
-    e.g. CONFERENCEONL
 **** abbreviation
     e.g. IBM Journal of Research and Development
     e.g. J. Phys. A
@@ -109,21 +121,28 @@
     e.g. San Jose, California (USA)
     e.g. Växjö (Sweden)
 
+**** citekey_base
+    e.g. CONFERENCEONL
+**** papersuuid
+    e.g. CBCA4562-4B93-4E43-9C1F-9AE86D4BD9D5
 *** Group
-**** name
-    e.g. amencoding
-    e.g. QThermoLaws
+
+    | Field | Type   | e.g.          |
+    |-------+--------+---------------|
+    | name  | string | "QThermoLaws" |
 
 *** Person
+     
+    | Field  | Type            | e.g.                   |
+    |--------+-----------------+------------------------|
+    | given  | list of strings | ["John", "J", "Eugene" |
+    | family | string          | "Smith"                |
+
 **** papersuuid
      string
      e.g. 01960B97-D236-46BC-8535-1CC903C10411
-**** given
-     List of strings
-     e.g. ['Massimiliano', 'Sassoli', 'De']
-**** family
-     string
-     e.g. Hayden
+
+
 *** File
 **** paperspath
      no longer exists?
@@ -171,23 +190,21 @@
 
 Ook uses SQLite's [[https://sqlite.org/fts5.html][FTS5]] for search. 
 
-** Phrases
+- Phrases
+  Use usual double quotes e.g. /"Mary has a lamb"/
 
-Use usual double quotes e.g. /"Mary has a lamb"/
+- Prefix
+  A '*' matches different endings e.g. /measure*/ matches /measurement/
 
-** Prefix
-
-A '*' matches different endings e.g. /measure*/ matches /measurement/
-
-** Boolean
+- Boolean
 
 /AND/, /OR/, and /NOT/. Parenthesis can be used to group expressions as usual e.g. /quantum AND (information OR science)/.
 
-** Near
+- Near
 
 /NEAR(phrase1 phrase2 phrase3 ..., n)/ would match if there are less than /n/ tokens between the end of the first phrase and the beginning of the last phrase. /NEAR/ defaults to a range of 10 if not specified.
 
-** Fields
+- Fields
 
 Various fields are indexed and these can be individually targeted as part of a search. e.g. /title:quantum/ matches documents with quantum in the title.
 Multiple fields may also be matched by enclosing them in braces and separating by spaces: /{title abstract}:quantum/.
