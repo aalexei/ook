@@ -187,6 +187,8 @@ def updateResults(input_value, current_page, sortvalue, typevalue):
     try:
         if len(search)>0:
             N = g.fetch(searchkind, n_fts=search, COUNT=True)
+            # documents, snippet = g.fetch('[n:Document,context]', n_fts=search, context='snippet()',
+            #                     LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
             documents = g.fetch(searchkind, n_fts=search,
                                 LIMIT=PAGE_SIZE, OFFSET=PAGE_SIZE*(current_page-1), ORDER=order)
         else:
