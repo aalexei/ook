@@ -4,7 +4,7 @@ import dash_bootstrap_components as dbc
 import dash_daq as daq
 
 
-def formatReference(doc):
+def formatReference(doc, textonly=False):
     if doc['type']=='preprint':
         page = doc.get('eprint','???')
         volume = doc.get('eprinttype','???')
@@ -22,11 +22,14 @@ def formatReference(doc):
         journal = source['title']
     year = doc.get('year','???')
 
-    formatted = html.Span([
-        html.A(html.I(journal), href="/view/{uid}".format(**source), target="_blank"), " ",
-        html.B(volume), " ,",
-        page," (", year, ")"
-    ])
+    if textonly:
+        formatted = "{} {}, {} ({})".format(journal, volume, page, year)
+    else:
+        formatted = html.Span([
+            html.A(html.I(journal), href="/view/{uid}".format(**source), target="_blank"), " ",
+            html.B(volume), " ,",
+            page," (", year, ")"
+        ])
 
     return formatted
 

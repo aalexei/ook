@@ -408,3 +408,31 @@ def parseCitations(data):
     return citations
 
 
+#
+# FTS
+#
+def ftsDocument(n):
+    data = {}
+    data['ti'] = n.get('title','')
+    data['ab'] = n.get('abstract','')
+    authors = n.outN('e.data.kind="Author"', SORT='e.data.order')
+    data['au'] = ' '.join(['{} {}'.format(' '.join(a['given']), a['family']) for a in authors])
+    data['gr'] = ' '.join([g['name'] for g in n.outN('n.data.kind="Group"')])
+    data['re'] = common.formatReference(n, textonly=True)
+    return data
+
+def ftsPerson(n):
+    data = {}
+    fullname = '{} {}'.format(' '.join(n['given']), n['family'])
+    data['na'] = fullname 
+    return data
+
+def ftsSource(n):
+    data = {}
+    data['ti'] = n.get('title','')
+    return data
+
+def ftsGroup(n):
+    data = {}
+    data['na'] = n.get('name','')
+    return data
