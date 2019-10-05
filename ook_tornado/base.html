@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-US">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Ook:{% block title %}Default title{% end %}</title>
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/bulma/0.7.5/css/bulma.min.css" rel="stylesheet">
+        <link href="/static/ookstyle.css" rel="stylesheet">
+    </head>
+    <body>
+        <nav class="navbar" role="navigation" aria-label="main navigation">
+            <div class="navbar-brand">
+                <h1>
+                    <a class="navbar-item title" href="/">
+                        Ook
+                    </a>
+                </h1>
+
+                <a role="button" class="navbar-burger burger" aria-label="menu" aria-expanded="false" data-target="ookmainnavbar">
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                </a>
+            </div>
+
+            <div id="ookmainnavbar" class="navbar-menu">
+                <div class="navbar-end">
+                    <div class="navbar-item has-dropdown is-hoverable">
+                        <a class="navbar-link">
+                            More
+                        </a>
+
+                        <div class="navbar-dropdown">
+                            <a class="navbar-item" href="/">
+                                Search
+                            </a>
+                            <a class="navbar-item" href="/info">
+                                Info
+                            </a>
+                            <a class="navbar-item" href="/help">
+                                Help
+                            </a>
+                            {% block context-menu %}{% end %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        {% block body %}{% end %}
+
+        <footer class="footer">
+            <div class="content has-text-centered">
+                <p>
+                    Footer
+                </p>
+            </div>
+        </footer>
+        {% block javascript %}{% end %}
+        <script defer src="https://use.fontawesome.com/releases/v5.3.1/js/all.js"></script>
+    </body>
+</html>

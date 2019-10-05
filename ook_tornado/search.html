@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}
+Search
+{% end %}
+
+{% block body %}
+<section class="section">
+    <div class="container">
+        <form name="searchform">
+        <div class="field is-horizontal">
+            <div class="field-body">
+                <div class="field">
+                    <span class="control has-icons-left">
+                        <span class="select">
+                            <select name="collections" onChange="updatesort(this.selectedIndex)">
+                                <option>Document</option>
+                                <option>Person</option>
+                                <option>Group</option>
+                                <option>Source</option>
+                            </select>
+                        </span>
+                        <span class="icon is-small is-left">
+                            <i class="fas fa-bars"></i>
+                        </span>
+                    </span>
+                </div>
+                <div class="field has-addons">
+                    <span class="control is-expanded has-icons-left">
+                        <input class="input" type="search" placeholder="Search" size="100" name="query">
+                        <span class="icon is-small is-left">
+                            <i class="fas fa-search"></i>
+                        </span>
+                    </span>
+                    <span class="control">
+                        <a class="button is-info">
+                            Search
+                        </a>
+                    </span>
+                </div>
+                <div class="field">
+                    <span class="control has-icons-left">
+                        <span class="select">
+                            <select name="sort">
+                                <option value="MDR">Modification date ↑</option>
+                                <option value="MD">Modification date ↓</option>
+                                <option value="PDR">Publication date ↑</option>
+                                <option value="PD">Publication date ↓</option>
+                            </select>
+                        </span>
+                        <span class="icon is-small is-left">
+                            <i class="fas fa-sort"></i>
+                        </span>
+                    </span>
+                </div>
+            </div>
+        </div>
+        </form>
+    </div>
+    {{ text }}
+</section>
+{% end %}
+
+
+{% block javascript %}
+<script type="text/javascript">
+
+ var collectionslist=document.searchform.collections
+ var orderslist=document.searchform.sort
+
+ var orders=new Array()
+ orders[0]=["MDR|Modification date ↑", "MD|Modification date ↓", "PDR|Publication date ↑", "PD|Publication date ↓"]
+ orders[1]=["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Publications ↑", "C|Publications ↓"]
+ orders[2]=["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"]
+ orders[3]=["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"]
+
+ function updatesort(s){
+     orderslist.options.length=0
+     for (i=0; i<orders[s].length; i++)
+         orderslist.options[orderslist.options.length]=new
+     Option(orders[s][i].split("|")[1], orders[s][i].split("|")[0])
+ }
+</script>
+{% end %}
