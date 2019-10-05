@@ -57,7 +57,13 @@ Search
         </div>
         </form>
     </div>
-    {{ text }}
+</section>
+<section>
+    <div class="container">
+        {% for item in items %}
+        {% include format_item.html %}
+        {% end %}
+    </div> 
 </section>
 {% end %}
 

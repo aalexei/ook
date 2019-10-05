@@ -1,0 +1,24 @@
+{% if item['kind']=='Document' %}
+
+<div class="box">
+    <article class="media">
+        <div class="media-left">
+            <figure class="image is-64x64">
+                <img src="https://bulma.io/images/placeholders/128x128.png" alt="Image">
+            </figure>
+        </div>
+        <div class="media-content">
+            <div class="content">
+                <p>
+                    <strong>{{ item['title']}}</strong><br> 
+                    {% for i,a in enumerate(item['authors']) %}
+                    {%  if i == 0 %}{% elif i == len(item['authors'])-1 %}, and{% else %}, {% end %}
+                    <a href="/view">{{ a['name'] }}</a>
+                    {% end %}<br>
+                    <small>{% raw item['ref'] %}</small>
+                </p>
+            </div>
+        </div>
+    </article>
+</div>
+{% end %}

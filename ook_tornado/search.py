@@ -16,7 +16,25 @@ class Handler(tornado.web.RequestHandler):
         # assume defaults for all controls
         g=self.settings['g']
 
-        self.render("search.html", title="this is search", items=[], text=g.path)
+        items = [
+            {'title':'This is a long meaningless title',
+             'authors':[{'name':'Bob C Jones'},{'name':'A. Smith'}],
+             'groups':[],
+             'kind':'Document',
+             'ref':'<i>Phys. Rev. A</i> <b>43</b>, 23455 (1978)'},
+            {'title':'What I did last summer',
+             'authors':[{'name':'Anne Coult'}],
+             'groups':['Quantum','Physics'],
+             'kind':'Document',
+             'ref':'<i>Phys. Rev. D</i> <b>43</b>, 23 (2005)'},
+            {'title':'Yay!',
+             'authors':[{'name':'K West'}, {'name':'B Somalle'}, {'name':'Rand Tooe'}, {'name':'J West'}],
+             'groups':['MyGroup'],
+             'kind':'Document',
+             'ref':'<i>New J. Phys</i> <b>12</b>, 25 (2001)'},
+        ]
+
+        self.render("search.html", title="this is search", items=items, text=g.path)
 
     def post(self):
         pass
