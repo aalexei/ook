@@ -3,4 +3,7 @@ import tornado.web
 
 class Handler(tornado.web.RequestHandler):
     def get(self):
-        self.render("info.html", title="DB info")
+
+        g=self.settings['g']
+
+        self.render("info.html", title="DB info", stats=g.stats)

@@ -4,32 +4,89 @@
 <nav class="level">
     <div class="level-item has-text-centered">
         <div>
-            <p class="heading">Tweets</p>
-            <p class="title">3,456</p>
+            <p class="heading">Nodes</p>
+            <p class="title">{{stats['Total nodes']}}</p>
         </div>
     </div>
     <div class="level-item has-text-centered">
         <div>
-            <p class="heading">Following</p>
-            <p class="title">123</p>
+            <p class="heading">Edges</p>
+            <p class="title">{{stats['Total edges']}}</p>
         </div>
     </div>
     <div class="level-item has-text-centered">
         <div>
-            <p class="heading">Followers</p>
-            <p class="title">456K</p>
+            <p class="heading">Changes</p>
+            <p class="title">{{stats['Changes']}}</p>
         </div>
     </div>
     <div class="level-item has-text-centered">
         <div>
-            <p class="heading">Likes</p>
-            <p class="title">789</p>
+            <p class="heading">File size</p>
+            <p class="title">{{stats['File size']}}</p>
         </div>
     </div>
 </nav>
 <section class="section">
     <div class="container">
+    <div id="charts"></div>
+    </div>
+    <div class="container">
+        {{repr(stats)}}
     </div>
 </section>
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+ var data = [{
+     values: [16, 15, 12, 6, 5, 4, 42],
+     labels: ['US', 'China', 'European Union', 'Russian Federation', 'Brazil', 'India', 'Rest of World' ],
+     domain: {column: 0},
+     /* name: 'Nodes', */
+     hoverinfo: 'label+percent',
+     hole: .4,
+     type: 'pie'
+ },{
+     values: [27, 11, 25, 8, 1, 3, 25],
+     labels: ['US', 'China', 'European Union', 'Russian Federation', 'Brazil', 'India', 'Rest of World' ],
+     /* text: 'Edges', */
+     textposition: 'inside',
+     domain: {column: 1},
+     /* name: 'Edges', */
+     hoverinfo: 'label+percent',
+     hole: .4,
+     type: 'pie'
+ }];
+
+ var layout = {
+     annotations: [
+         {
+             font: {
+                 size: 20
+             },
+             showarrow: false,
+             text: 'Nodes',
+             x: 0.17,
+             y: 0.5
+         },
+         {
+             font: {
+                 size: 20
+             },
+             showarrow: false,
+             text: 'Edges',
+             x: 0.82,
+             y: 0.5
+         }
+     ],
+     height: 400,
+     width: 600,
+     showlegend: false,
+     grid: {rows: 1, columns: 2}
+ };
+
+ Plotly.newPlot('charts', data, layout);
+</script>
 {% end %}
+
+
 
