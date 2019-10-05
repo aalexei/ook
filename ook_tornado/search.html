@@ -13,7 +13,7 @@ Search
                 <div class="field">
                     <span class="control has-icons-left">
                         <span class="select">
-                            <select name="collections" onChange="updatesort(this.selectedIndex)">
+                            <select name="collection" onChange="updatesort(this.selectedIndex)">
                                 <option>Document</option>
                                 <option>Person</option>
                                 <option>Group</option>
@@ -60,10 +60,23 @@ Search
 </section>
 <section>
     <div class="container">
+        {% module Pagination(page,pages) %}
+    </div>
+</section>
+
+<section>
+    <div class="container">
         {% for item in items %}
         {% include format_item.html %}
         {% end %}
     </div> 
+</section>
+
+<section>
+    <div class="container">
+        {% module Pagination(page,pages) %}
+    </div>
+
 </section>
 {% end %}
 
@@ -71,7 +84,7 @@ Search
 {% block javascript %}
 <script type="text/javascript">
 
- var collectionslist=document.searchform.collections
+ var collectionslist=document.searchform.collection
  var orderslist=document.searchform.sort
 
  var orders=new Array()

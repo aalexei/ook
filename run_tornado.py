@@ -4,7 +4,7 @@ from pathlib import Path
 import tornado.ioloop
 import tornado.web
 from tornado.options import define, options, parse_command_line
-from ook_tornado import search, info, view, edit
+from ook_tornado import search, info, view, edit, uimodules
 
 from ook_core.graphydb import Graph
 
@@ -24,11 +24,13 @@ def makeApp(g):
         (r"/help", HelpHandler),
     ],
         static_path=os.path.join(os.path.dirname(__file__), "ook_tornado/static"),
+        ui_modules= uimodules,
 
         # for debugging:
         autoreload=True,
         serve_traceback=True,
         compiled_template_cache=False,
+
         g=g,
     )
 
