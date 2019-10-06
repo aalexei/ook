@@ -105,20 +105,21 @@ def collectDocumentInfo(n):
 
     return n
 
-sortorders = {'CD':'n.data.mtime ASC',
-              'CDR':'n.data.mtime DESC',
+sortorders = {'MD':'n.data.mtime ASC',
+              'MDR':'n.data.mtime DESC',
               'PD':'n.data.year ASC',
               'PDR':'n.data.year DESC',
               'DEFAULT':'n.data.mtime',
 }
 collections = {
+    'D':'(n:Document)',
     'P':'(n:Person)',
     'G':'(n:Group)',
     'S':'(n:Source)',
     'DEFAULT':'(n:Document)',
 }
 
-def search(g, query='', collection="D", sort="MDR", page=0):
+def search(g, query='', collection="D", sort="MDR", page=1):
 
     collectionchain = collections.get(collection, collections['DEFAULT'])
     sortorder = sortorders.get(sort, sortorders['DEFAULT'])
@@ -144,8 +145,10 @@ class Handler(tornado.web.RequestHandler):
         query = self.get_argument('query', default='')
         collection = self.get_argument('collection', default='')
         sort = self.get_argument('sort', default='')
+        page = self.get_argument('page', default='1')
+        page=int(page)
 
-        items, N = search(g, query, collection=collection, sort=sort)
+        items, N = search(g, query, collection=collection, sort=sort, page=page)
 
         # Add extra info
         for item in items:
@@ -153,8 +156,11 @@ class Handler(tornado.web.RequestHandler):
                 collectDocumentInfo(item)
 
         pages = ceil(N/PAGE_SIZE)
+        url = "/?collection={}&sort={}&query={}".format(collection, sort, query)
 
-        self.render("search.html", title="this is search", items=items, pages=pages, page=1)
+        self.render("search.html", title="this is search",
+                    items=items, pages=pages, page=page,
+                    query=query, collection=collection, sort=sort, url=url)
 
     def post(self):
         pass

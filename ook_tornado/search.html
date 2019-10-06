@@ -8,16 +8,17 @@ Search
 <section class="section">
     <div class="container">
         <form name="searchform">
+
         <div class="field is-horizontal">
             <div class="field-body">
                 <div class="field">
                     <span class="control has-icons-left">
                         <span class="select">
                             <select name="collection" onChange="updatesort(this.selectedIndex)">
-                                <option>Document</option>
-                                <option>Person</option>
-                                <option>Group</option>
-                                <option>Source</option>
+                                <option value="D" {% if collection=="D" %}selected{% end %}>Document</option>
+                                <option value="P" {% if collection=="P" %}selected{% end %}>Person</option>
+                                <option value="G" {% if collection=="G" %}selected{% end %}>Group</option>
+                                <option value="S" {% if collection=="S" %}selected{% end %}>Source</option>
                             </select>
                         </span>
                         <span class="icon is-small is-left">
@@ -27,25 +28,22 @@ Search
                 </div>
                 <div class="field has-addons">
                     <span class="control is-expanded has-icons-left">
-                        <input class="input" type="search" placeholder="Search" size="100" name="query">
+                        <input class="input" type="search" placeholder="Search" size="100" name="query" value="{{query}}">
                         <span class="icon is-small is-left">
                             <i class="fas fa-search"></i>
                         </span>
                     </span>
                     <span class="control">
-                        <a class="button is-info">
+                        <button class="button is-info" type="submit">
                             Search
-                        </a>
+                        </button>
                     </span>
                 </div>
                 <div class="field">
                     <span class="control has-icons-left">
                         <span class="select">
                             <select name="sort">
-                                <option value="MDR">Modification date ↑</option>
-                                <option value="MD">Modification date ↓</option>
-                                <option value="PDR">Publication date ↑</option>
-                                <option value="PD">Publication date ↓</option>
+                                <!-- Populated by js -->
                             </select>
                         </span>
                         <span class="icon is-small is-left">
@@ -60,7 +58,7 @@ Search
 </section>
 <section>
     <div class="container">
-        {% module Pagination(page,pages) %}
+        {% module Pagination(page,pages,url) %}
     </div>
 </section>
 
@@ -74,7 +72,7 @@ Search
 
 <section>
     <div class="container">
-        {% module Pagination(page,pages) %}
+        {% module Pagination(page,pages,url) %}
     </div>
 
 </section>
@@ -83,21 +81,25 @@ Search
 
 {% block javascript %}
 <script type="text/javascript">
-
- var collectionslist=document.searchform.collection
  var orderslist=document.searchform.sort
 
- var orders=new Array()
- orders[0]=["MDR|Modification date ↑", "MD|Modification date ↓", "PDR|Publication date ↑", "PD|Publication date ↓"]
- orders[1]=["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Publications ↑", "C|Publications ↓"]
- orders[2]=["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"]
- orders[3]=["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"]
-
- function updatesort(s){
-     orderslist.options.length=0
-     for (i=0; i<orders[s].length; i++)
-         orderslist.options[orderslist.options.length]=new
-     Option(orders[s][i].split("|")[1], orders[s][i].split("|")[0])
+ var orders = {
+     "D":["MDR|Modification date ↑", "MD|Modification date ↓", "PDR|Publication date ↑", "PD|Publication date ↓"],
+     "P":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Publications ↑", "C|Publications ↓"],
+     "G":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"],
+     "S":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"],
  }
+
+ function updatesort(){
+     var col = document.searchform.collection.value
+
+     orderslist.options.length=0
+     for (i=0; i<orders[col].length; i++)
+         orderslist.options[orderslist.options.length]=new
+     Option(orders[col][i].split("|")[1], orders[col][i].split("|")[0], false, "{{sort}}"==orders[col][i].split("|")[0])
+ }
+
+ document.onload = updatesort();
+
 </script>
 {% end %}
