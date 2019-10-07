@@ -1,7 +1,7 @@
-{% if item['kind']=='Document' %}
-
 <div class="box">
     <article class="media">
+        {% if item['kind']=='Document' %}
+    
         <div class="media-left">
             <figure class="image is-64x64">
                 <a href="/file/{{item['_fileuid']}}"><img src="/static/img/{{item['_icon']}}" alt="Image" width="64" height="64"></a>
@@ -10,7 +10,7 @@
         <div class="media-content">
             <div class="content">
                 <p>
-                    <strong><a href="{{ item['uid'] }}">{{ item['title']}}</a></strong><br> 
+                    <strong><a href="/view/{{ item['uid'] }}">{{ item['title']}}</a></strong><br> 
                     {% for i,a in enumerate(item['_authors']) %}
                     {%  if i == 0 %}{% elif i == len(item['_authors'])-1 %}, and{% else %}, {% end %}
                     <a href="/view/{{ a['uid'] }}">{{ a['_name'] }}</a>
@@ -22,6 +22,48 @@
                 </p>
             </div>
         </div>
+        {% elif item['kind']=='Person' %}
+        <div class="media-left">
+            <figure class="image is-64x64">
+                <img src="/static/img/Person.svg" alt="Image" width="64" height="64">
+            </figure>
+        </div>
+        <div class="media-content">
+            <div class="content">
+                <p>
+                    <strong><a href="/view/{{ item['uid'] }}"> {{ item['_name'] }}</a></strong><br>
+                    <small>Papers: {{ item['_count'] }}</small>
+                </p>
+            </div>
+        </div>
+        {% elif item['kind']=='Group' %}
+        <div class="media-left">
+            <figure class="image is-64x64">
+                <img src="/static/img/Group.svg" alt="Image" width="64" height="64">
+            </figure>
+        </div>
+        <div class="media-content">
+            <div class="content">
+                <p>
+                    <strong><a href="/view/{{ item['uid'] }}"> {{ item['name'] }}</a></strong><br>
+                    <small>Papers: {{ item['_count'] }}</small>
+                </p>
+            </div>
+        </div>
+        {% elif item['kind']=='Source' %}
+        <div class="media-left">
+            <figure class="image is-64x64">
+                <img src="/static/img/Source.svg" alt="Image" width="64" height="64">
+            </figure>
+        </div>
+        <div class="media-content">
+            <div class="content">
+                <p>
+                    <strong><a href="/view/{{ item['uid'] }}"> {{ item['title'] }}</a></strong><br>
+                    <small>Papers: {{ item['_count'] }}</small>
+                </p>
+            </div>
+        </div>
+        {% end %}
     </article>
 </div>
-{% end %}

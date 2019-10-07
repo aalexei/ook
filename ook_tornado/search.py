@@ -11,49 +11,26 @@ from . import util
 
 PAGE_SIZE = 15
 
-# def collectSourceInfo(n):
+def collectSourceInfo(n):
 
-#     title = n.get('title','???')
+    n['_count'] = n.inE('e.kind="From"', COUNT=True)
 
-#     paper_count = n.inE('e.kind="From"', COUNT=True)
+    return n
 
-#     return dbc.ListGroupItem([
-#         dbc.ListGroupItemHeading([
-#             html.A(title, href="/view/{}".format(n['uid']), target="_blank"),
-#             ' ',
-#             dbc.Badge(paper_count, color="info", className="mr-1"),
-#                                  ]),
-#     ])
+def collectGroupInfo(n):
 
-# def collectGroupInfo(n):
 
-#     title = n.get('name','???')
+    n['_count'] = n.inE('e.kind="In"', COUNT=True)
 
-#     paper_count = n.inE('e.kind="In"', COUNT=True)
+    return n
 
-#     return dbc.ListGroupItem([
-#         dbc.ListGroupItemHeading([
-#             html.A(title, href="/view/{}".format(n['uid']), target="_blank"),
-#             ' ',
-#             dbc.Badge(paper_count, color="info", className="mr-1"),
-#                                  ]),
-#     ])
+def collectPersonInfo(n):
 
-# def collectPersonInfo(n):
+    n['_name'] = ' '.join(n['given'])+' '+n['family']
+    n['_count'] = n.inE('e.kind="Author"', COUNT=True)
 
-#     given = ' '.join(n['given'])
+    return n
 
-#     title = "{} {}".format(given, n['family'])
-
-#     paper_count = n.inE('e.kind="Author"', COUNT=True)
-
-#     return dbc.ListGroupItem([
-#         dbc.ListGroupItemHeading([
-#             html.A(title, href="/view/{}".format(n['uid']), target="_blank"),
-#             ' ',
-#             dbc.Badge(paper_count, color="info", className="mr-1"),
-#                                  ]),
-#     ])
 
 def collectDocumentInfo(n):
 
@@ -156,6 +133,12 @@ class Handler(tornado.web.RequestHandler):
         for item in items:
             if item['kind']=='Document':
                 collectDocumentInfo(item)
+            elif item['kind']=='Person':
+                collectPersonInfo(item)
+            elif item['kind']=='Group':
+                collectGroupInfo(item)
+            elif item['kind']=='Source':
+                collectSourceInfo(item)
 
         pages = ceil(N/PAGE_SIZE)
         url = "/?collection={}&sort={}&query={}".format(collection, sort, query)
