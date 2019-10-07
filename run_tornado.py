@@ -19,7 +19,7 @@ def makeApp(g):
         (r"/", search.Handler),
         (r"/info", info.Handler),
         (r"/help", util.HelpHandler),
-        (r"/file/(\w+)", util.ReadFileHandler, {'g':g}),
+        (r"/file/(\w+)", util.ReadFileHandler, {'path':(Path(g.path).parent/"Files").as_posix(),'g':g}),
     ],
         static_path=os.path.join(os.path.dirname(__file__), "ook_tornado/static"),
         ui_modules= uimodules,

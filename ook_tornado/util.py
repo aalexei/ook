@@ -91,7 +91,7 @@ class HelpHandler(tornado.web.RequestHandler):
 class ReadFileHandler(tornado.web.StaticFileHandler):
     def initialize(self, g, **kwargs):
         self.g = g
-        self.filesroot = Path(g.path()).parent()/"Files"
+        self.filesroot = Path(g.path).parent/"Files"
         super().initialize(**kwargs)
 
     def get_absolute_path(cls, dummy, fileuid):
