@@ -91,14 +91,14 @@ class HelpHandler(tornado.web.RequestHandler):
 class ReadFileHandler(tornado.web.StaticFileHandler):
     def initialize(self, g, **kwargs):
         self.g = g
+        self.filesroot = Path(g.path()).parent()/"Files"
         super().initialize(**kwargs)
 
-    def get_absolute_path(cls, filesroot, fileuid):
-        # retrive path from DB as accepting paths on url is a security risk
+    def get_absolute_path(cls, dummy, fileuid):
+        # retrieve path from DB as accepting paths on url is a security risk
         fn=cls.g.getuid(fileuid)
-
-        full_path = Path(filesroot)/fn['path']
-        log.info(full_path)
+        full_path = cls.filesroot/fn['path']
         return full_path.as_posix()
+
 
 

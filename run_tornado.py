@@ -14,12 +14,12 @@ log = logging.getLogger("tornado.general")
 define("db", help="Path to ook DB directory")
 define("port", default=8888, help="port to listen on")
 
-def makeApp(g, dbdirpath):
+def makeApp(g):
     return tornado.web.Application([
         (r"/", search.Handler),
         (r"/info", info.Handler),
         (r"/help", util.HelpHandler),
-        (r"/file/(\w+)", util.ReadFileHandler, {'path': os.path.join(dbdirpath,"Files"), 'g':g}),
+        (r"/file/(\w+)", util.ReadFileHandler, {'g':g}),
     ],
         static_path=os.path.join(os.path.dirname(__file__), "ook_tornado/static"),
         ui_modules= uimodules,
@@ -40,6 +40,6 @@ if __name__ == "__main__":
 
     g = Graph((dbdirpath/"graph.db").as_posix())
 
-    app = makeApp(g, dbdirpath)
+    app = makeApp(g)
     app.listen(options.port)
     tornado.ioloop.IOLoop.current().start()
