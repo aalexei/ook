@@ -71,6 +71,7 @@ def collectDocumentInfo(n):
     files = n.outN('n.kind=="File"', ORDER='e.data.order')
     if len(files)>0:
         f = files[0]
+        n['_fileuid']=f['uid']
         pages = f['pages']
         if n['type']=='preprint':
             if pages <=5:
@@ -94,6 +95,7 @@ def collectDocumentInfo(n):
             n['_icon']='Book.svg'
     else:
         n['_icon']='None.svg'
+        n['_fileuid']=''
     n['_files'] = files
 
 

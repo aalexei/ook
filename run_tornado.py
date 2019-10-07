@@ -4,24 +4,22 @@ from pathlib import Path
 import tornado.ioloop
 import tornado.web
 from tornado.options import define, options, parse_command_line
-from ook_tornado import search, info, view, edit, uimodules
+from ook_tornado import search, info, view, edit, uimodules, util
 
 from ook_core.graphydb import Graph
 
-
-class HelpHandler(tornado.web.RequestHandler):
-    def get(self):
-        self.render("ook_tornado/help.html")
-
+import logging
+log = logging.getLogger("tornado.general")
 
 define("db", help="Path to ook DB directory")
 define("port", default=8888, help="port to listen on")
 
-def makeApp(g):
+def makeApp(g, dbdirpath):
     return tornado.web.Application([
         (r"/", search.Handler),
         (r"/info", info.Handler),
-        (r"/help", HelpHandler),
+        (r"/help", util.HelpHandler),
+        (r"/file/(\w+)", util.ReadFileHandler, {'path': os.path.join(dbdirpath,"Files"), 'g':g}),
     ],
         static_path=os.path.join(os.path.dirname(__file__), "ook_tornado/static"),
         ui_modules= uimodules,
@@ -42,6 +40,6 @@ if __name__ == "__main__":
 
     g = Graph((dbdirpath/"graph.db").as_posix())
 
-    app = makeApp(g)
+    app = makeApp(g, dbdirpath)
     app.listen(options.port)
     tornado.ioloop.IOLoop.current().start()

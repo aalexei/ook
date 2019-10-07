@@ -1,3 +1,8 @@
+import tornado.web
+import logging
+from pathlib import Path
+log = logging.getLogger("tornado.application")
+
 def formatReference(doc):
     if doc['type']=='preprint':
         page = doc.get('eprint','???')
@@ -78,3 +83,22 @@ def defaultLabel(n):
     else:
         label = '???'
     return label
+
+class HelpHandler(tornado.web.RequestHandler):
+    def get(self):
+        self.render("help.html")
+
+class ReadFileHandler(tornado.web.StaticFileHandler):
+    def initialize(self, g, **kwargs):
+        self.g = g
+        super().initialize(**kwargs)
+
+    def get_absolute_path(cls, filesroot, fileuid):
+        # retrive path from DB as accepting paths on url is a security risk
+        fn=cls.g.getuid(fileuid)
+
+        full_path = Path(filesroot)/fn['path']
+        log.info(full_path)
+        return full_path.as_posix()
+
+
