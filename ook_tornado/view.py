@@ -1,7 +1,24 @@
 import tornado.ioloop
 import tornado.web
 
+from collections import Counter
 from . import search, util
+
+def moreInfoGroup(n):
+    papers = n.inN('e.data.kind=="In"')
+    counts = Counter(papers.get('year'))
+    years = list(range(min(counts), max(counts)+1))
+    n['_papers_years'] = years
+    n['_papers_counts'] = [counts[y] for y in years]
+    return n
+
+def moreInfoPerson(n):
+    papers = n.inN('e.data.kind=="Author"')
+    counts = Counter(papers.get('year'))
+    years = list(range(min(counts), max(counts)+1))
+    n['_papers_years'] = years
+    n['_papers_counts'] = [counts[y] for y in years]
+    return n
 
 class Handler(tornado.web.RequestHandler):
     def get(self, uid):
@@ -15,8 +32,10 @@ class Handler(tornado.web.RequestHandler):
             search.collectDocumentInfo(item)
         elif item['kind']=='Person':
             search.collectPersonInfo(item)
+            moreInfoPerson(item)
         elif item['kind']=='Group':
             search.collectGroupInfo(item)
+            moreInfoGroup(item)
         elif item['kind']=='Source':
             search.collectSourceInfo(item)
 

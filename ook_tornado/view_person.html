@@ -1,17 +1,44 @@
-{% extends "base.html" %}
-{% block title %}
-Person {{title}}
-{% end %}
-
+{% extends "view.html" %}
 
 {% block body %}
 <section class="section">
     <div class="container">
-        <p>
-            <strong><a href="/view/{{ item['uid'] }}"> {{ item['_name'] }}</a></strong><br>
-            <small>Papers: {{ item['_count'] }}</small>
-        </p>
+        <p class="title is-2">{{ item['_name'] }}</p>
+        <nav class="level">
+            <div class="level-item has-text-centered">
+                <div>
+                    <p class="heading">Papers</p>
+                    <p class="title">{{ item['_count'] }}</p>
+                </div>
+            </div>
+            <div class="level-item has-text-centered">
+                <div id="barchart"></div>
+            </div>
+        </nav>
     </div>
 </section>
 {% end %}
+
+{% block javascript %}
+<script src="/static/js/plotly.min.js"></script>
+<script>
+ var layout = {
+     height: 300,
+     yaxis: {'tickformat': ',d'},
+     xaxis: {
+         type: 'category'
+     }
+ }
+ var bardata = [
+     {
+         x: {% raw item['_papers_years'] %},
+         y: {% raw item['_papers_counts'] %},
+         type: 'bar'
+     }
+ ];
+
+ Plotly.newPlot('barchart', bardata, layout);
+</script>
+{% end %}
+
 

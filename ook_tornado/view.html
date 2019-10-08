@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}
+{{title}}
+{% end %}
+
+{% block context-menu %}
+<hr class="navbar-divider">
+<a class="navbar-item" href="/edit/{{item['uid']}}">
+    Edit
+</a>
+{% end %}
+

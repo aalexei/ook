@@ -1,19 +1,25 @@
-{% extends "base.html" %}
-{% block title %}
-  {{title}}
-{% end %}
+{% extends "view.html" %}
 
 {% block body %}
 <section class="section">
     <div class="container">
-        <p>
-            <strong><a href="/view/{{ item['uid'] }}">{{ item['title']}}</a></strong><br> 
+        <p class="title is-2">{{ item['title'] }}</p>
+        <p class="subtitle is-4">
+            <a href="/view/{{ item['_ref']['uid'] }}">{{ item['_ref']['name'] }}</a>, {% raw item['_ref']['ref'] %}
+        </p>
+        <p class="subtitle is-4">
             {% for i,a in enumerate(item['_authors']) %}
             {%  if i == 0 %}{% elif i == len(item['_authors'])-1 %}, and{% else %}, {% end %}
             <a href="/view/{{ a['uid'] }}">{{ a['_name'] }}</a>
-            {% end %}<br>
-            <small><a href="/view/{{ item['_ref']['uid'] }}">{{ item['_ref']['name'] }}</a>, {% raw item['_ref']['ref'] %}</small><br>
-            Groups:{% for g in item['_groups'] %}
+            {% end %}
+        </p>
+        <blockquote>
+            {{ item.get('abstract','') }}
+        </blockquote>
+        <p>
+            <span class="icon is-medium">
+                <i class="fas fa-tags"></i>
+            </span> {% for g in item['_groups'] %}
             <a href="/view/{{g['uid']}}"><span class="tag is-info">{{g['name']}}</span></a>
             {% end %}
         </p>

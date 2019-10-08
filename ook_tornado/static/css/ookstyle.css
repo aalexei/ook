@@ -18,8 +18,9 @@ a:hover {
 }
 
 blockquote {
-    background: #545D6C;
-    color: white;
+    /* background: #545D6C; */
+    /* color: white; */
+    background: #eee;
     border-left: 5px solid #ccc;
     margin: 1em 10px;
     padding: 0.5em 10px;
