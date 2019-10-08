@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}
+  {{title}}
+{% end %}
+
+{% block body %}
+<section class="section">
+    <div class="container">
+        <p>
+            <strong><a href="/view/{{ item['uid'] }}">{{ item['title']}}</a></strong><br> 
+            {% for i,a in enumerate(item['_authors']) %}
+            {%  if i == 0 %}{% elif i == len(item['_authors'])-1 %}, and{% else %}, {% end %}
+            <a href="/view/{{ a['uid'] }}">{{ a['_name'] }}</a>
+            {% end %}<br>
+            <small><a href="/view/{{ item['_ref']['uid'] }}">{{ item['_ref']['name'] }}</a>, {% raw item['_ref']['ref'] %}</small><br>
+            Groups:{% for g in item['_groups'] %}
+            <a href="/view/{{g['uid']}}"><span class="tag is-info">{{g['name']}}</span></a>
+            {% end %}
+        </p>
+    </div>
+</section>
+{% end %}
+

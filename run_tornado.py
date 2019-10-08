@@ -17,6 +17,7 @@ define("port", default=8888, help="port to listen on")
 def makeApp(g):
     return tornado.web.Application([
         (r"/", search.Handler),
+        (r"/view/(\w+)", view.Handler),
         (r"/info", info.Handler),
         (r"/help", util.HelpHandler),
         (r"/file/(\w+)", util.ReadFileHandler, {'path':(Path(g.path).parent/"Files").as_posix(),'g':g}),

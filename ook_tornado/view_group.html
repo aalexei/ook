@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}
+Group {{title}}
+{% end %}
+
+
+{% block body %}
+<section class="section">
+    <div class="container">
+        <p>
+            <strong><a href="/view/{{ item['uid'] }}"> {{ item['name'] }}</a></strong><br>
+            <small>Papers: {{ item['_count'] }}</small>
+        </p>
+    </div>
+</section>
+{% end %}
+
