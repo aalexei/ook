@@ -13,21 +13,21 @@ PAGE_SIZE = 15
 
 def collectSourceInfo(n):
 
-    n['_count'] = n.inE('e.kind="From"', COUNT=True)
+    n['var_count'] = n.inE('e.kind="From"', COUNT=True)
 
     return n
 
 def collectGroupInfo(n):
 
 
-    n['_count'] = n.inE('e.kind="In"', COUNT=True)
+    n['var_count'] = n.inE('e.kind="In"', COUNT=True)
 
     return n
 
 def collectPersonInfo(n):
 
-    n['_name'] = ' '.join(n['given'])+' '+n['family']
-    n['_count'] = n.inE('e.kind="Author"', COUNT=True)
+    n['var_name'] = ' '.join(n['given'])+' '+n['family']
+    n['var_count'] = n.inE('e.kind="Author"', COUNT=True)
 
     return n
 
@@ -38,49 +38,49 @@ def collectDocumentInfo(n):
     for an in ans:
         author_name = ' '.join(an['given'])+' '+an['family']
         paper_count = an.inE('e.kind="Author"', COUNT=True)
-        an['_name'] = author_name
-        an['_count'] = paper_count
-    n['_authors'] = ans
+        an['var_name'] = author_name
+        an['var_count'] = paper_count
+    n['var_authors'] = ans
 
-    n['_ref'] = util.formatReference(n)
+    n['var_ref'] = util.formatReference(n)
 
     n['_icon']='Unknown.svg'
     files = n.outN('n.kind=="File"', ORDER='e.data.order')
     if len(files)>0:
         f = files[0]
-        n['_fileuid']=f['uid']
+        n['var_fileuid']=f['uid']
         pages = f['pages']
         if n['type']=='preprint':
             if pages <=5:
-                n['_icon']='Preprint1.svg'
+                n['var_icon']='Preprint1.svg'
             elif pages <=10:
-                n['_icon']='Preprint2.svg'
+                n['var_icon']='Preprint2.svg'
             elif pages <=15:
-                n['_icon']='Preprint3.svg'
+                n['var_icon']='Preprint3.svg'
             else:
-                n['_icon']='Preprint4.svg'
+                n['var_icon']='Preprint4.svg'
         elif n['type']=='article':
             if pages <=5:
-                n['_icon']='Paper1.svg'
+                n['var_icon']='Paper1.svg'
             elif pages <=10:
-                n['_icon']='Paper2.svg'
+                n['var_icon']='Paper2.svg'
             elif pages <=15:
-                n['_icon']='Paper3.svg'
+                n['var_icon']='Paper3.svg'
             else:
-                n['_icon']='Paper4.svg'
+                n['var_icon']='Paper4.svg'
         elif n['type']=='book':
-            n['_icon']='Book.svg'
+            n['var_icon']='Book.svg'
     else:
-        n['_icon']='None.svg'
-        n['_fileuid']=''
-    n['_files'] = files
+        n['var_icon']='None.svg'
+        n['var_fileuid']=''
+    n['var_files'] = files
 
 
     groups = n.outN('n.kind="Group"')
     for group in groups:
         group_count =  group.inE(COUNT=True)
-        group['_count'] = group_count
-    n['_groups'] = groups
+        group['var_count'] = group_count
+    n['var_groups'] = groups
 
     return n
 

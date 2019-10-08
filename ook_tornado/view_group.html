@@ -8,7 +8,7 @@
             <div class="level-item has-text-centered">
                 <div>
                     <p class="heading">Papers</p>
-                    <p class="title">{{ item['_count'] }}</p>
+                    <p class="title">{{ item['var_count'] }}</p>
                 </div>
             </div>
             <div class="level-item has-text-centered">
@@ -17,7 +17,7 @@
         </nav>
         <p>
             <strong><a href="/view/{{ item['uid'] }}"> {{ item['name'] }}</a></strong><br>
-            <small>Papers: {{ item['_count'] }}</small>
+            <small>Papers: {{ item['var_count'] }}</small>
         </p>
     </div>
 </section>
@@ -36,7 +36,7 @@
  var bardata = [
      {
          x: {% raw item['_papers_years'] %},
-         y: {% raw item['_papers_counts'] %},
+         y: {% raw item['var_papers_counts'] %},
          type: 'bar'
      }
  ];

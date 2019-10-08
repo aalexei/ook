@@ -9,7 +9,7 @@ def moreInfoGroup(n):
     counts = Counter(papers.get('year'))
     years = list(range(min(counts), max(counts)+1))
     n['_papers_years'] = years
-    n['_papers_counts'] = [counts[y] for y in years]
+    n['var_papers_counts'] = [counts[y] for y in years]
     return n
 
 def moreInfoPerson(n):
@@ -17,7 +17,7 @@ def moreInfoPerson(n):
     counts = Counter(papers.get('year'))
     years = list(range(min(counts), max(counts)+1))
     n['_papers_years'] = years
-    n['_papers_counts'] = [counts[y] for y in years]
+    n['var_papers_counts'] = [counts[y] for y in years]
     return n
 
 class Handler(tornado.web.RequestHandler):

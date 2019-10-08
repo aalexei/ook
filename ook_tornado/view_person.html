@@ -3,12 +3,12 @@
 {% block body %}
 <section class="section">
     <div class="container">
-        <p class="title is-2">{{ item['_name'] }}</p>
+        <p class="title is-2">{{ item['var_name'] }}</p>
         <nav class="level">
             <div class="level-item has-text-centered">
                 <div>
                     <p class="heading">Papers</p>
-                    <p class="title">{{ item['_count'] }}</p>
+                    <p class="title">{{ item['var_count'] }}</p>
                 </div>
             </div>
             <div class="level-item has-text-centered">
@@ -32,7 +32,7 @@
  var bardata = [
      {
          x: {% raw item['_papers_years'] %},
-         y: {% raw item['_papers_counts'] %},
+         y: {% raw item['var_papers_counts'] %},
          type: 'bar'
      }
  ];

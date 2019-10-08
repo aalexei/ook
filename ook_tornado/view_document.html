@@ -5,12 +5,12 @@
     <div class="container">
         <p class="title is-2">{{ item['title'] }}</p>
         <p class="subtitle is-4">
-            <a href="/view/{{ item['_ref']['uid'] }}">{{ item['_ref']['name'] }}</a>, {% raw item['_ref']['ref'] %}
+            <a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}
         </p>
         <p class="subtitle is-4">
-            {% for i,a in enumerate(item['_authors']) %}
-            {%  if i == 0 %}{% elif i == len(item['_authors'])-1 %}, and{% else %}, {% end %}
-            <a href="/view/{{ a['uid'] }}">{{ a['_name'] }}</a>
+            {% for i,a in enumerate(item['var_authors']) %}
+            {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}
+            <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
             {% end %}
         </p>
         <blockquote>
@@ -19,7 +19,7 @@
         <p>
             <span class="icon is-medium">
                 <i class="fas fa-tags"></i>
-            </span> {% for g in item['_groups'] %}
+            </span> {% for g in item['var_groups'] %}
             <a href="/view/{{g['uid']}}"><span class="tag is-info">{{g['name']}}</span></a>
             {% end %}
         </p>
