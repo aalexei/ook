@@ -17,6 +17,9 @@
                     {% end %}<br>
                     <small><a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}</small><br>
                     <div class="field is-grouped">
+                        <span class="icon">
+                            <i class="fas fa-tags"></i>&nbsp;
+                        </span>
                         {% for g in item['var_groups'] %}
                         <div class="control">
                         <div class="tags has-addons">

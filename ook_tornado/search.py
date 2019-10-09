@@ -44,7 +44,7 @@ def collectDocumentInfo(n):
 
     n['var_ref'] = util.formatReference(n)
 
-    n['_icon']='Unknown.svg'
+    n['var_icon']='Unknown.svg'
     files = n.outN('n.kind=="File"', ORDER='e.data.order')
     if len(files)>0:
         f = files[0]

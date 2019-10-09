@@ -16,13 +16,37 @@
         <blockquote>
             {{ item.get('abstract','') }}
         </blockquote>
-        <p>
-            <span class="icon is-medium">
-                <i class="fas fa-tags"></i>
-            </span> {% for g in item['var_groups'] %}
-            <a href="/view/{{g['uid']}}"><span class="tag is-info">{{g['name']}}</span></a>
+        <div class="field is-grouped">
+            <span class="icon">
+                <i class="fas fa-tags"></i>&nbsp;
+            </span>
+            {% for g in item['var_groups'] %}
+            <div class="control">
+                <div class="tags has-addons">
+                    <a class="tag is-info" href="/view/{{g['uid']}}">{{g['name']}}</a>
+                    <span class="tag is-light">{{g['var_count']}}</span>
+                </div>
+            </div>
             {% end %}
-        </p>
+        </div>
+        <div class="field is-grouped">
+            Files:
+            {% for f in item['var_files'] %}
+            <div class="control">
+                <a href="/file/{{f['uid']}}">
+                    <span class="icon">
+                        {% if 'pdf' in f['mime_type'] %}
+                        <i class="fas fa-file-pdf"></i>
+                        {% else %}
+                        <i class="fas fa-file"></i>
+                        {% end %}
+                    </span>
+                    ({{f['pages']}} pages)</a> 
+            </div>
+            {% end %}
+        </div>
+
+
     </div>
 </section>
 {% end %}
