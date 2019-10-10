@@ -6,22 +6,23 @@
 .horizontal {
     display: inline;
 }
+
 a {
     text-decoration: none;
-    color: black;
+    /* color: black; */
 }
-
 
 a:hover {
     text-decoration: underline;
-    color: #BCCDB6;
+    /* color: #BCCDB6; */
 }
 
 blockquote {
     /* background: #545D6C; */
     /* color: white; */
-    background: #eee; 
-    border-left: 5px solid #ccc;
+    /* background: #eee;  */
+    /* border-left: 5px solid #ccc; */
+    border-left: 6px solid;
     margin: 1em 10px;
     padding: 0.5em 10px;
 }
