@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}
+Ook server IP address
+{% end %}
+
+{% block body %}
+<section class="section">
+    <div class="container">
+        <div class="card has-text-centered">
+            <!-- <div class="card-image has-text-centered"> -->
+            <header class="card-header">
+                <p class="card-header-title is-centered">{{ location }}</p>
+            </header>
+            <div class="card-content">
+                <figure class="image is-inline-block">
+                    <img id="qrcode">
+                </figure>
+            </div>
+            <!-- </div> -->
+        </div>
+    </div>
+</section>
+{% end %}
+
+
+{% block javascript %}
+<script src="/static/js/qrious.min.js"></script>
+<script>
+ function doqr() {
+     var qr = new QRious({
+         element: document.getElementById('qrcode'),
+         size: 256,
+         value: '{% raw location %}'
+     })
+ }
+
+ doqr()
+</script>
+{% end %}

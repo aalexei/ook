@@ -4,7 +4,7 @@ from pathlib import Path
 import tornado.ioloop
 import tornado.web
 from tornado.options import define, options, parse_command_line
-from ook_tornado import search, info, view, edit, uimodules, util
+from ook_tornado import search, info, view, edit, uimodules, util, ip
 
 from ook_core.graphydb import Graph
 
@@ -20,6 +20,7 @@ def makeApp(g):
         (r"/view/(\w+)", view.Handler),
         (r"/edit/(\w+)", edit.Handler),
         (r"/info", info.Handler),
+        (r"/ip", ip.Handler),
         (r"/help", util.HelpHandler),
         (r"/file/(\w+)", util.ReadFileHandler, {'path':(Path(g.path).parent/"Files").as_posix(),'g':g}),
     ],
