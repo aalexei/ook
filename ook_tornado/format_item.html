@@ -3,18 +3,18 @@
         {% if item['kind']=='Document' %}
     
         <div class="media-left">
-            <figure class="image is-64x64">
+            <figure class="image is-48x48">
                 <a href="/file/{{item['var_fileuid']}}"><img src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"></a>
             </figure>
         </div>
         <div class="media-content">
             <div class="content">
                 <p>
-                    <strong><a href="/view/{{ item['uid'] }}">{{ item['title']}}</a></strong><br> 
+                    <strong><a href="/view/{{ item['uid'] }}">{{ item['title']}}</a></strong>,
                     {% for i,a in enumerate(item['var_authors']) %}
                     {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}
                     <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a> <span class="tag is-light">{{a['var_count']}}</span>
-                    {% end %}<br>
+                    {% end %}, 
                     <small><a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}</small><br>
                     <div class="field is-grouped">
                         <span class="icon">
