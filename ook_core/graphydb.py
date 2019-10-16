@@ -1398,7 +1398,7 @@ class Node(GraphyDBItem):
             ## union of sets
             return inn | outn         
             
-    def delete(self, disconnect=False, batch=None, setchange=True):
+    def delete(self, disconnect=False, batch=None, setchange=False):
         '''
         Delete this node from the database.
         
@@ -1485,7 +1485,7 @@ class Edge(GraphyDBItem):
         return self
 
             
-    def delete(self, setchange=True, batch=None):
+    def delete(self, setchange=False, batch=None):
         '''
         Delete edge from database.
         '''
@@ -1666,7 +1666,7 @@ class ESet(GraphyDBItemSet):
             out.add(e.start)
         return out
 
-    def delete(self, batch=None, setchange=True):
+    def delete(self, batch=None, setchange=False):
         '''
         Delete the items from the *database*.
         N.B. don't confuse with remove() and discard() which work only on the set!
@@ -1747,7 +1747,7 @@ class NSet(GraphyDBItemSet):
             out.update(v.bothN(**copy.deepcopy(args)))
         return out    
     
-    def delete(self, disconnect=False, batch=None, setchange=True):
+    def delete(self, disconnect=False, batch=None, setchange=False):
         '''
         Delete the items from the *database*.
         N.B. don't confuse with remove() and discard() which work only on the set!
