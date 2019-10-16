@@ -12,22 +12,25 @@
     <div class="container">
         <p class="title is-3">Editing: {{label}}</p>
         <p class="subtitle is-5">
-            ({{item['kind']}}:{{ item['uid'] }}) <br>Last modified: {{ datetime.datetime.fromtimestamp(item['mtime']) }}
+            <i>({{item['kind']}}:{{ item['uid'] }})</i> <br>Last modified: {{ datetime.datetime.fromtimestamp(item['mtime']) }}
         </p>
-        <form name="editform">
+        {% if len(message)>0 %}
+        <div class="notification {{message_type}}">
+            {% raw message %}
+        </div>
+        {% end %}
+        <form name="editform" action="/edit/{{ item['uid'] }}" method="post">
             <div class="field">
                 <div class="control">
-                    <textarea class="textarea" rows="20">{{content}}</textarea>
+                    <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
                 </div>
             </div>
             <div class="field is-grouped is-grouped-centered">
                 <p class="control">
-                        <a class="button is-primary">
-                            Submit
-                        </a>
+                    <input class="button is-primary" type="submit">
                     </p>
                     <p class="control">
-                        <a class="button is-light">
+                        <a class="button is-light" href="/view/{{ item['uid'] }}">
                             Cancel
                         </a>
                     </p>
