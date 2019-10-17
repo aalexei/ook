@@ -6,7 +6,7 @@ from . import search, util
 
 def moreInfoGroup(n):
     papers = n.inN('e.data.kind=="In"')
-    counts = Counter(papers.get('year'))
+    counts = Counter([y for y in papers.get('year') if isinstance(y, int)])
     years = list(range(min(counts), max(counts)+1))
     n['_papers_years'] = years
     n['var_papers_counts'] = [counts[y] for y in years]
@@ -14,7 +14,7 @@ def moreInfoGroup(n):
 
 def moreInfoPerson(n):
     papers = n.inN('e.data.kind=="Author"')
-    counts = Counter(papers.get('year'))
+    counts = Counter([y for y in papers.get('year') if isinstance(y, int)])
     years = list(range(min(counts), max(counts)+1))
     n['_papers_years'] = years
     n['var_papers_counts'] = [counts[y] for y in years]

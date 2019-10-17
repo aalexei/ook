@@ -55,7 +55,7 @@ class Handler(tornado.web.RequestHandler):
 
         for key in params.keys():
             if key not in datakeys:
-                item['key'] = params[key]
+                item[key] = params[key]
                 added.append(key)
 
         summary = []
