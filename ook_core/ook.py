@@ -1,9 +1,10 @@
 from pathlib import Path
-import sys, os, configparser
+import sys, os, configparser, subprocess, shutil
 import importlib.util
-import re, ast, inspect
+import re, ast, inspect, mimetypes
 import cerberus
 import hashlib, base64
+from . import graphydb
 
 NODE_SCHEMAS = {
     '_BASE':{
@@ -284,7 +285,72 @@ def collectEeks(basename, basepath):
 # TODO write eek summary logging that gives what is loaded and the order
 
 # --------------------------------------------------------------------------
-def addFile(source, paths=None):
+# Low level
+def addFile(source, graph, config):
+    '''
+    Add file and File node to database.
+    Include some basic metadata.
+    Return link to File node
+    If file already exists in DB just return link to node
+    '''
+
+    # By default treat paths as type Path
+    if not isinstance(source, Path):
+        source = Path(source)
+
+    # if source is not a file skip the process
+    if not os.path.isfile(source.as_posix()):
+        logging.warning("Ignoring non-file object: %s", source)
+        return None
+
+    filehash = hashFile(source.as_posix())
+
+    # check to see if file already in DB
+    filenode = graph.fetch('(n:File)', WHERE='n.data.blake2b = :hash', hash=filehash).one
+    if filenode is not None:
+        logging.warning("File '%s' already in DB as %s", source, filehash)
+        return filenode
+
+    filenode = graph.Node('File', blake2b=filehash)
+
+    stat = source.stat()
+    filenode['size'] = stat.st_size
+    filenode['ctime'] = stat.st_ctime
+
+    mime = mimetypes.guess_type(source.as_posix())
+    filenode['mime_type'] = mime[0]
+   
+
+    ext = source.suffix.lower()
+    uid = filenode['uid']
+    targetdir = config.filesdir/uid[:2]
+    targetrelativepath = "%s/%s%s" % (uid[:2],uid, ext)
+    target = config.filesdir / targetrelativepath
+    filenode['path'] = targetrelativepath
+
+    # get the number of pages if pdf
+    if ext == '.pdf':
+        try:
+            out = subprocess.run(["pdfinfo", source.as_posix()], capture_output=True, check=True, universal_newlines=True)
+            so=re.search('^\s*Pages:\s*(\d+)\s*$', out.stdout, re.MULTILINE)
+            if so:
+                filenode['pages'] = int(so.group(1))
+        except:
+            pass
+
+    if targetdir.exists():
+        logging.error("Directory '%s' already exists! Skipping adding '%s'", targetdir.as_posix(), source.as_posix())
+        return None
+    targetdir.mkdir()
+
+
+    shutil.copyfile(source, target)
+    filenode.save()
+
+    return filenode
+
+# --------------------------------------------------------------------------
+def addFileOLD(source, paths=None):
     '''
 
     :param source:
@@ -443,3 +509,14 @@ def ftsGroup(n):
     data = {}
     data['na'] = n.get('name','')
     return data
+
+
+
+# ===============================================================================
+if __name__ == "__main__":
+
+    # for debugging ...
+    config = Config('../sample50.ook')
+    g = graphydb.Graph(config.dbpath.as_posix())
+
+    addFile("../alexandria.ook/Files/GE/GELWL03A6V7BIWL5DMSJ2ET5Y.pdf", g, config)
