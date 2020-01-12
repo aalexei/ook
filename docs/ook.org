@@ -160,7 +160,8 @@ In addition, the node kinds have
 **** mime_type
      e.g. application/pdf
 **** path
-     e.g. K7/K776HUKLQ9OJF2LZAWMCP2KV6.pdf
+Relative path to file
+e.g. K7/K776HUKLQ9OJF2LZAWMCP2KV6.pdf
 
 ** Edges
 
