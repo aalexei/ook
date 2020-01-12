@@ -16,15 +16,20 @@ def formatReference(doc):
 
 
     source = doc.outN('n.kind=="Source"').one
-    if 'abbreviation' in source:
-        journal = source['abbreviation']
+    if source is None:
+        suid = '???'
+        journal = '???'
     else:
-        journal = source['title']
+        suid = source['uid']
+        if 'abbreviation' in source:
+            journal = source['abbreviation']
+        else:
+            journal = source['title']
 
     year = doc.get('year','???')
 
     formatted = "<b>{}</b>, {} ({})".format(volume, page, year)
-    ref = {'ref': formatted, 'name':journal, 'uid':source['uid']}
+    ref = {'ref': formatted, 'name':journal, 'uid':suid}
 
     return ref
 
