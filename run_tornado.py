@@ -12,7 +12,7 @@ from ook_core.graphydb import Graph
 import logging
 log = logging.getLogger("tornado.general")
 
-define("db", help="Path to ook DB directory")
+#define("db", help="Path to ook DB directory")
 define("port", default=8888, help="port to listen on")
 
 def makeApp(g):
@@ -37,8 +37,8 @@ def makeApp(g):
     )
 
 if __name__ == "__main__":
-    parse_command_line()
-    dbdirpath = Path(options.db).expanduser().resolve()
+    args = parse_command_line()
+    dbdirpath = Path(args[0]).expanduser().resolve()
     if not dbdirpath.exists():
         raise Exception('db does not exit')
 
