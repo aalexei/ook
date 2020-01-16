@@ -6,6 +6,8 @@ import cerberus
 import hashlib, base64
 from . import graphydb
 
+import logging
+
 NODE_SCHEMAS = {
     '_BASE':{
         'uid':{'type':'string', 'required': True},
@@ -234,74 +236,27 @@ def getAuthorList(n):
         author_list.append(author_summary)
     return author_list
 
-# --------------------------------------------------------------------------
-class Eeks(type):
-    '''
-    Add the parameter metaclass = Eek in any class to make it a plugin
-    '''
-
-
-    def __init__(cls, name, bases, attrs):
-        if not hasattr(cls, 'eeks'):
-            # Called when the metaclass is first instantiated
-            cls.eeks = []
-        else:
-            # Called when a plugin class is imported
-            cls.eeks.append(cls())
-
-    def getEeks(eektype=None):
-
-        matchingeeks = []
-        for eek in Eek.eeks:
-            if eektype is None or (eek.type == eektype):
-                matchingeeks.append(eek)
-
-
-        ## plugins get executed in alphabetical order, first by filename then by internal class
-        matchingeeks.sort(key=lambda x: x.priority, reverse=True)
-
-        return matchingeeks
-
-# --------------------------------------------------------------------------
-class Eek(object, metaclass=Eeks):
-
-    type = "Default"
-    priority = 1
-
-# --------------------------------------------------------------------------
-def collectEeks(basename, basepath):
-
-    # TODO use config to find eeks
-
-    p = Path(basepath).expanduser()
-    files = p.glob('**/*.py')
-    for f in files:
-        name = '.'.join( [basename]+ list(f.relative_to(p).parent.parts) )
-        spec = importlib.util.spec_from_file_location(name, f.as_posix())
-        foo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(foo)
-
-
-# TODO write eek summary logging that gives what is loaded and the order
 
 # --------------------------------------------------------------------------
 # Low level
-def addFile(source, graph, config):
+def addFile(graph, source):
     '''
     Add file and File node to database.
     Include some basic metadata.
     Return link to File node
-    If file already exists in DB just return link to node
+    If file already exists in DB just return node
+    return: {status:ok, node}|{status:exists, node}|{status:error, error}
     '''
 
+    config = Config(Path(graph.path).parent)
+
     # By default treat paths as type Path
-    if not isinstance(source, Path):
-        source = Path(source)
+    source = Path(source)
 
     # if source is not a file skip the process
     if not os.path.isfile(source.as_posix()):
         logging.warning("Ignoring non-file object: %s", source)
-        return None
+        return {'status':'error', 'error':'non-file object: %s'%source}
 
     filehash = hashFile(source.as_posix())
 
@@ -309,7 +264,8 @@ def addFile(source, graph, config):
     filenode = graph.fetch('(n:File)', WHERE='n.data.blake2b = :hash', hash=filehash).one
     if filenode is not None:
         logging.warning("File '%s' already in DB as %s", source, filehash)
-        return filenode
+
+        return {'status':'exists', 'node':filenode}
 
     filenode = graph.Node('File', blake2b=filehash)
 
@@ -338,16 +294,17 @@ def addFile(source, graph, config):
         except:
             pass
 
-    if targetdir.exists():
-        logging.error("Directory '%s' already exists! Skipping adding '%s'", targetdir.as_posix(), source.as_posix())
-        return None
-    targetdir.mkdir()
+    if not targetdir.exists():
+        targetdir.mkdir()
 
+    if target.exists():
+        logging.error("File '%s' already exists! (uid clash?)", target.as_posix())
+        return {'status':'error', 'error':"File '%s' already exists!"%target.as_posix()}
 
     shutil.copyfile(source, target)
     filenode.save()
 
-    return filenode
+    return {'status':'ok', 'node':filenode}
 
 # --------------------------------------------------------------------------
 def addFileOLD(source, paths=None):
