@@ -49,7 +49,7 @@ def collectDocumentInfo(n):
     if len(files)>0:
         f = files[0]
         n['var_fileuid']=f['uid']
-        pages = f['pages']
+        pages = f.get('pages',0)
         if n['type']=='preprint':
             if pages <=5:
                 n['var_icon']='Preprint1.svg'
