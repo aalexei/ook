@@ -3,54 +3,74 @@
 from pathlib import Path
 import importlib.util
 import logging
+import imp
+import inspect
+import sys
 
 # --------------------------------------------------------------------------
-def collectEeks(basename, basepath):
-
-    # TODO use config to find eeks
+def collectEeks(basepath):
 
     p = Path(basepath).expanduser()
     files = p.glob('**/*.py')
     for f in files:
-        #name = '.'.join( [basename]+ list(f.relative_to(p).parent.parts) )
-        name = '.'.join( list(f.relative_to(p).parent.parts) )
-        spec = importlib.util.spec_from_file_location(name, f.as_posix())
+        spec = importlib.util.spec_from_file_location('eeks', f.as_posix())
         foo = importlib.util.module_from_spec(spec)
+        logging.info("Examining eek file %s", Path(basepath)/spec.origin)
         spec.loader.exec_module(foo)
 
+# --------------------------------------------------------------------------
+def getEeks(eektype=None):
 
-# TODO write eek summary logging that gives what is loaded and the order
+    matchingeeks = []
+    for eek in Eek.eeks.values():
+        if eektype is None or (eek.type == eektype):
+            matchingeeks.append(eek)
+
+    ## plugins get executed in alphabetical order, first by filename then by internal class
+    matchingeeks.sort(key=lambda x: x.priority, reverse=True)
+
+    return matchingeeks
 
 # --------------------------------------------------------------------------
-class Eeks(type):
+def logLoadedEeks():
+
+    types = set()
+    eeks = getEeks()
+
+    for e in eeks:
+        types.add(e.type)
+
+    logging.info("Loaded Eeks")
+    for t in types:
+        logging.info("'%s' Eeks:",t)
+        for e in eeks:
+            if t==e.type:
+                logging.info("\t[{}] {}".format(e.priority,  e.__class__.__name__))
+                
+# --------------------------------------------------------------------------
+class MetaEek(type):
     '''
-    Add the parameter metaclass = Eek in any class to make it a plugin
+    Add the parameter metaclass = MetaEek in any class to make it a plugin
     '''
 
     def __init__(cls, name, bases, attrs):
         if not hasattr(cls, 'eeks'):
             # Called when the metaclass is first instantiated
-            cls.eeks = []
+            cls.eeks = {}
         else:
             # Called when a plugin class is imported
-            logging.info('importing eek %s', cls)
-            cls.eeks.append(cls())
+            if cls.__name__ in cls.eeks:
+                logging.info("\tReplacing eek '%s'", cls.__name__)
+            else:
+                logging.info("\tAdding eek '%s'", cls.__name__)
 
-    def getEeks(eektype=None):
-
-        matchingeeks = []
-        for eek in Eek.eeks:
-            if eektype is None or (eek.type == eektype):
-                matchingeeks.append(eek)
-
-
-        ## plugins get executed in alphabetical order, first by filename then by internal class
-        matchingeeks.sort(key=lambda x: x.priority, reverse=True)
-
-        return matchingeeks
+            #cls.eeks.append(mod)
+            cls.eeks[cls.__name__]=cls()
 
 # --------------------------------------------------------------------------
-class Eek(object, metaclass=Eeks):
-
+class Eek(object, metaclass=MetaEek):
+    '''
+    Subclass this for any eeks
+    '''
     type = "Default"
     priority = 1.0
