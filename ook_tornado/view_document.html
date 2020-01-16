@@ -41,7 +41,7 @@
                         <i class="fas fa-file"></i>
                         {% end %}
                     </span>
-                    ({{f['pages']}} pages)</a> 
+                    ({{f.get('pages',0)}} pages)</a>
             </div>
             {% end %}
         </div>
