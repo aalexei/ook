@@ -4,23 +4,26 @@ import os, subprocess
 
 
 class extractPdfTextEek(Eek):
+    '''
+    Extract full text of PDF to a cache.
+    '''
     type = "File Inspection"
-    priority = 1.0
+    priority = 10.0
     
-    def run(self, item, paths):
+    def run(self, filenode, config):
         
-        if item['_filetype']=='pdf':
-            textpath = os.path.join(paths.cache(item['_filehash']), "fulltext.txt" )
-            filepath = paths.fullpath(item['_filepath'])
+        if filenode['mimetype']=='application/pdf':
+            textpath = config.cachepath(filenode['uid'])/"fulltext.txt"
+            pdfpath = config.fullpath(filenode['uid'])
         
-            subprocess.call(["pdftotext", filepath, textpath])
+            subprocess.call(["pdftotext", pdfpath.as_posix(), textpath.as_posix()])
                     
             if os.path.exists(textpath):
-                logging.info("Extracted full text of %s", item['_filehash'])
+                logging.info("Extracted full text of %s", filenode['uid'])
                 # store only the relative path
-                return {'_filetext':paths.relpath(textpath)}
+                return {'filetext':paths.relpath(textpath)}
             else:
-                logging.warn("Unable to generate full text for %s", item['_filehash'])
+                logging.warn("Unable to generate full text for %s", filenode['uid'])
                 
         return {}        
         

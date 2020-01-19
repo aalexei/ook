@@ -135,6 +135,15 @@ class Config:
         if not self.eekdir.exists():
             self.eekdir.mkdir(parents=True)
 
+    def filepath(self, filenode):
+        uid = filenode['uid']
+        return self.dbdirpath/"Files"/uid[:2]/uid/filenode['name']
+
+    def textpath(self, filenode):
+        uid = filenode['uid']
+        filename = "{}_text.txt".format(uid)
+        return self.dbdirpath/"Files"/uid[:2]/uid/filename
+
     @property
     def dbpath(self):
         return self.dbdirpath/"graph.db"
