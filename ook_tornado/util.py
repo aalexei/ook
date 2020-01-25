@@ -102,8 +102,8 @@ class ReadFileHandler(tornado.web.StaticFileHandler):
     def get_absolute_path(cls, dummy, fileuid):
         # retrieve path from DB as accepting paths on url is a security risk
         fn=cls.g.getuid(fileuid)
-        full_path = cls.filesroot/fn['path']
+        #full_path = cls.filesroot/fn['path']
+        uid = fn['uid']
+        #full_path = cls.filesroot/uid[:2]/uid/fn['name']
+        full_path = cls.g.filepath(fn)
         return full_path.as_posix()
-
-
-

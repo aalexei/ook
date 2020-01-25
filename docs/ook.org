@@ -144,12 +144,10 @@ In addition, the node kinds have
 
 
 *** File
-**** paperspath
-     no longer exists?
-     e.g. /Users/alexei/Dropbox/Papers3-small/Library.papers3/Files/AE/AEFF117F-16F9-4C07-8E71-040EAB472DEA.pdf
 **** size
      e.g. 171686, 165297, 108782
 **** papersuuid
+old data .. to be removed
      e.g. AEFF117F-16F9-4C07-8E71-040EAB472DEA
 **** pages
      int
@@ -159,9 +157,10 @@ In addition, the node kinds have
      e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
 **** mime_type
      e.g. application/pdf
-**** path
-Relative path to file
-e.g. K7/K776HUKLQ9OJF2LZAWMCP2KV6.pdf
+**** ext
+The file extension (with leading .)
+e.g. '.pdf'
+The file is assumed to be uid+ext
 
 ** Edges
 

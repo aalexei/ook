@@ -7,7 +7,8 @@ import tornado.web
 from tornado.options import define, options, parse_command_line
 from ook_tornado import search, info, view, edit, uimodules, util, ip
 
-from ook_core.graphydb import Graph
+#from ook_core.graphydb import Graph
+from ook_core.ook import OokGraph
 
 import logging
 log = logging.getLogger("tornado.general")
@@ -42,7 +43,7 @@ if __name__ == "__main__":
     if not dbdirpath.exists():
         raise Exception('db does not exit')
 
-    g = Graph((dbdirpath/"graph.db").as_posix())
+    g = OokGraph((dbdirpath/"graph.db").as_posix())
 
     app = makeApp(g)
     app.listen(options.port)

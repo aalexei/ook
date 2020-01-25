@@ -106,12 +106,17 @@ EDGE_SCHEMAS = {
 #
 # General
 #
-class Config:
-    '''
-    Object to hold application wide config and paths
-    '''
 
-    def __init__(self, dbdirpath):
+# add some path methods
+class OokGraph(graphydb.Graph):
+
+    def __init__(self, path=':memory:'):
+
+        if path==':memory:':
+            raise Exception('graph cannot be in memory only!')
+
+        super().__init__(path)
+
         if sys.platform in ['darwin']:
             self.ookdir = Path("~/Library/Application Support/Ook").expanduser()
         else:
@@ -123,7 +128,7 @@ class Config:
         # Assumed to exist:
         self.ookeekdir = appdir/"eeks"
 
-        self.dbdirpath = Path(dbdirpath).resolve()
+        self.dbdirpath = Path(path).parent.resolve()
 
     def initialiseApp(self):
         '''
@@ -137,7 +142,8 @@ class Config:
 
     def filepath(self, filenode):
         uid = filenode['uid']
-        return self.dbdirpath/"Files"/uid[:2]/uid/filenode['name']
+        filename = '{}{}'.format(uid, filenode['ext'])
+        return self.dbdirpath/"Files"/uid[:2]/uid/filename
 
     def textpath(self, filenode):
         uid = filenode['uid']
@@ -150,9 +156,9 @@ class Config:
     @property
     def filesdir(self):
         return self.dbdirpath/"Files"
-    @property
-    def cachedir(self):
-        return self.dbdirpath/"Cache"
+
+
+
 
 def hashFile(path, blocksize=1024 * 512):
     '''
