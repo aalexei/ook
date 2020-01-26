@@ -4,7 +4,7 @@ import importlib.util
 import re, ast, inspect, mimetypes
 import cerberus
 import hashlib, base64
-from . import graphydb
+from . import graphydb, eek
 
 import logging
 
@@ -322,6 +322,36 @@ def addFile(graph, source):
     return {'status':'ok', 'node':filenode}
 
 # --------------------------------------------------------------------------
+def extractText(source, destination, replace=False):
+    '''
+    Extract text of <source> to <destination> if it doesn't exist or <replace>=True.
+    <source> and <destination> are both Path's
+    '''
+
+    if destination.exists() and not replace:
+        logging.info('Text file %s already exists, skipping extraction', destination)
+        return {'status':'skipped'}
+
+    good = True
+    errors = []
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    for e in eek.getEeks('Extract Text'):
+        logging.info('Running %s on %s', str(e), source)
+        try:
+
+            out = e.run(source, destination)
+        except:
+            good = False
+            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
+            logging.error(err)
+            errors.append(err)
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    if good:
+        return {'status':'ok'}
+    else:
+        return {'status':'error', 'error':'; '.join(errors)}
+
+# --------------------------------------------------------------------------
 def addFileOLD(source, paths=None):
     '''
 
@@ -486,9 +516,10 @@ def ftsGroup(n):
 
 # ===============================================================================
 if __name__ == "__main__":
-
+    pass
     # for debugging ...
-    config = Config('../sample50.ook')
-    g = graphydb.Graph(config.dbpath.as_posix())
+    # g = OokGraph('../sample50.ook/graph.db')
 
-    addFile("../alexandria.ook/Files/GE/GELWL03A6V7BIWL5DMSJ2ET5Y.pdf", g, config)
+    # eek.CollectEeks(g.ookeekdir)
+    # extractText('tmp/2ZJQQZK205YFTL1PUNLG3XH9H.pdf','tmp/2ZJQQZK205YFTL1PUNLG3XH9H_text.txt')
+    # addFile("../alexandria.ook/Files/GE/GELWL03A6V7BIWL5DMSJ2ET5Y.pdf", g, config)
