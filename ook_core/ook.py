@@ -147,7 +147,7 @@ class OokGraph(graphydb.Graph):
 
     def textpath(self, filenode):
         uid = filenode['uid']
-        filename = "{}_text.txt".format(uid)
+        filename = "text.txt"
         return self.dbdirpath/"Files"/uid[:2]/uid/filename
 
     @property
