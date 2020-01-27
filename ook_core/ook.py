@@ -338,7 +338,6 @@ def extractText(source, destination, replace=False):
     for e in eek.getEeks('Extract Text'):
         logging.info('Running %s on %s', str(e), source)
         try:
-
             out = e.run(source, destination)
         except:
             good = False
@@ -348,6 +347,41 @@ def extractText(source, destination, replace=False):
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
     if good:
         return {'status':'ok'}
+    else:
+        return {'status':'error', 'error':'; '.join(errors)}
+
+# --------------------------------------------------------------------------
+def fileInspection(filenode):
+    '''
+    Extract extra info from either binary or text of file
+    '''
+
+    source = filenode.graph.filepath(filenode)
+    text = filenode.graph.textpath(filenode)
+
+    good = True
+    errors = []
+    data = {}
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    for e in eek.getEeks('File Inspection'):
+        logging.info('Running %s on %s', str(e), filenode['uid'])
+        try:
+            out = e.run(source, text)
+            data.update(out)
+        except:
+            good = False
+            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
+            logging.error(err)
+            errors.append(err)
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    
+    #filenode.set(**data)
+    #filenode.save()
+
+    if good:
+        return {'status':'ok', 'data':data}
+    elif len(data)>0:
+        return {'status':'partial', 'error':'; '.join(errors), 'data':data}
     else:
         return {'status':'error', 'error':'; '.join(errors)}
 

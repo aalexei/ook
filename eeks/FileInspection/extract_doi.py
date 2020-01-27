@@ -1,5 +1,4 @@
 from ook_core.eek import Eek
-import logging
 import os, subprocess, re
 
 
@@ -8,13 +7,13 @@ class identifyDOIEek(Eek):
     priority = 1.3
 
     
-    def run(self, item, paths):
-        
-        if '_filetext' in item:
-            # now we have the full text extract some identifiers
-            
+    def run(self, sourcepath, textpath):
+
+        if textpath.exists():
+
             # read only the beginning of the file
-            fulltext = open(paths.fullpath(item['_filetext'])).read(8000)
+            with textpath.open() as fp:
+                fulltext = fp.read(8000)
             
             extractDOI = re.search('(?<=doi)/?:?\s?[0-9\.]{7}/\S*[0-9]', fulltext.lower().replace('&#338;','-'))
             if not extractDOI :
@@ -47,7 +46,6 @@ class identifyDOIEek(Eek):
                     cleanDOI = cleanDOI[0:(8+i)]
                     
                 cleanDOI = cleanDOI.strip()
-                logging.info("Got DOI: %s", cleanDOI)
                 return {'doi':cleanDOI}
             
         

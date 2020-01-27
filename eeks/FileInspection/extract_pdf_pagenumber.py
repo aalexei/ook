@@ -7,15 +7,13 @@ class extractPdfPagenumberEek(Eek):
     type = "File Inspection"
     priority = 1.2
 
-    def run(self, item, paths):
-        
-        if item['_filetype']=='pdf':
-            filepath = paths.fullpath(item['_filepath'])
-            out = subprocess.check_output(["pdfinfo", filepath], universal_newlines=True)
+    def run(self, sourcepath, textpath):
+
+        if sourcepath.suffix=='.pdf':
+            out = subprocess.check_output(["pdfinfo", sourcepath.as_posix()], universal_newlines=True)
             so=re.search('^\s*Pages:\s*(\d+)\s*$', out, re.MULTILINE)
             if so:
-                logging.info("Got number of pages from %s", item['_filehash'])
-                return {'_filepages':int(so.group(1))}
+                return {'pages':int(so.group(1))}
         
         return {}
  

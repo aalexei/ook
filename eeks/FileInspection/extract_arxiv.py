@@ -1,5 +1,4 @@
 from ook_core.eek import Eek
-import logging
 import os, subprocess, re
 
 
@@ -8,13 +7,13 @@ class identifyARXIVEek(Eek):
     priority = 1.4
 
     
-    def run(self, item, paths):
-        
-        if '_filetext' in item:
-            # now we have the full text extract some identifiers
-            
+    def run(self, sourcepath, textpath):
+
+        if textpath.exists():
+
             # read only the beginning of the file
-            fulltext = open(paths.fullpath(item['_filetext'])).read(8000)
+            with textpath.open() as fp:
+                fulltext = fp.read(8000)
             
             # Style 1 arxiv ID's
             so1 = re.search(r'^\s*arXiv:(?P<ref>.*/\d+).*\s+(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})\s*$', fulltext, re.MULTILINE)
@@ -26,13 +25,11 @@ class identifyARXIVEek(Eek):
                 ref = so1.group('ref')
                 year = int(so1.group('year'))
                 month = so1.group('month')
-                logging.info("  Got ArXiv id: %s", ref)
                 return {'arxiv':ref, 'year':year, 'month':month}
             elif so2:
                 ref = so2.group('ref')
                 year = int(so2.group('year'))
                 month = so2.group('month')
-                logging.info("Got ArXiv id: %s", ref)
                 return {'arxiv':ref, 'year':year, 'month':month}
         
         return {}
