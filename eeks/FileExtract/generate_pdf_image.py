@@ -3,7 +3,7 @@ import logging
 import os, subprocess
 
 class generateFileImageEek(Eek):
-    type = "File Extract"
+    type = "Extract Other"
     priority = 1.1
 
     def run(self, sourcepath, textpath):

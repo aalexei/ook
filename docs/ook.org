@@ -1,6 +1,6 @@
 #+TITLE: Ook
 
-/Ook/ is a reference manager built on top of a graph database. It is written in /python/ and designed to be scriptable and easily modifiable.
+/Ook/ is a reference manager built on top of a graph database. It is written in /Python/ and designed to be scriptable and easily modifiable.
 
 * Why call it Ook?
 
@@ -12,10 +12,18 @@ Seriously, what else would the [[https://en.wikipedia.org/wiki/Unseen_University
 
 /python3/ with the following packages
 
-1. [[https://github.com/rogerbinns/apsw][APSW]]
-1. /graphydb/
-1. /cerberus/
-1. /dash/
+1) [[https://github.com/rogerbinns/apsw][APSW]]
+2) /graphydb/
+3) /cerberus/
+4) /dash/
+
+Default external programs:
+
+1) /pdftotext/
+2) /pdfinfo/
+3) /djvutxt/
+4) /djvused/
+5) /mudraw/
 
 * Graph structure
   
@@ -184,8 +192,31 @@ The file is assumed to be uid+ext
 **** order
     e.g. 1
 
+* Plugins: Eeks
+/Ook/ makes extensive use of plugins called /Eeks/.
 
-    
+/Eeks/ are registered when the program launches. At particular points in the
+code the list of registered /Eeks/ is scanned for particular types and executed.
+It's easy to override application /Eeks/ or to add new ones.
+
+** Eek Types
+*** "Extract Text"
+Generate a full-text file named "text.txt" from the pdf/djvu etc file in same dir as file
+
+*** "Extract Other"
+Generate 1st page image
+Others? Generates cache files in same dir as main file
+
+*** "File Inspection"
+Extract info from text or binary file
+e.g. DOI, ISSN, number of pages, arXiv number
+Info gathered becomes keys in File node
+N.B. A document may link to several files (e.g. supplementary material) which
+may have different DOI etc
+
+*** "Meta Discovery"
+Get Documents metaday based on DOI/ arXiv number etc
+
 * Search
 
 Ook uses SQLite's [[https://sqlite.org/fts5.html][FTS5]] for search. 
