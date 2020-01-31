@@ -378,6 +378,38 @@ def fileInspection(filenode):
 
 
 # --------------------------------------------------------------------------
+def metaDiscovery(documentnode, fromfile=False):
+    '''
+    Discover and populate meta info for ducument
+    '''
+
+    if fromfile:
+        # Grab any id's from leading file
+        filenode = documentnode.outN('n.kind==File', SORT='e.data.order').one
+        # TODO finish
+
+    good = True
+    errors = []
+    data = {}
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    for e in eek.getEeks('Meta Discovery'):
+        logging.info('Running %s on %s', str(e), filenode['uid'])
+        try:
+            out = e.run(source, text)
+            data.update(out)
+        except:
+            good = False
+            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
+            logging.error(err)
+            errors.append(err)
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+
+    if good:
+        return {'status':'ok', 'data':data}
+    elif len(data)>0:
+        return {'status':'partial', 'error':'; '.join(errors), 'data':data}
+    else:
+        return {'status':'error', 'error':'; '.join(errors)}
 
 
 # --------------------------------------------------------------------------
