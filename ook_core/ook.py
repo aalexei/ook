@@ -256,9 +256,10 @@ def getAuthorList(n):
 # Low level
 def addFile(graph, source):
     '''
-    Add file and File node to database.
-    Include some basic metadata.
+    Add binary file and File node to database.
+    Include some basic metadata such as size.
     Return link to File node
+
     If file already exists in DB just return node
     return: {status:ok, node}|{status:exists, node}|{status:error, error}
     '''
@@ -275,42 +276,31 @@ def addFile(graph, source):
 
     filehash = hashFile(source.as_posix())
 
-    # check to see if file already in DB
+    # check to see if file already in DB using the hash
     filenode = graph.fetch('(n:File)', WHERE='n.data.blake2b = :hash', hash=filehash).one
     if filenode is not None:
         logging.warning("File '%s' already in DB as %s", source, filehash)
-
         return {'status':'exists', 'node':filenode}
 
+    # create a new filenode, defer saving till end
     filenode = graph.Node('File', blake2b=filehash)
 
+    ext = source.suffix.lower()
+    filenode['ext'] = ext
+
+    # get some basic stats for the file
     stat = source.stat()
     filenode['size'] = stat.st_size
     filenode['ctime'] = stat.st_ctime
 
     mime = mimetypes.guess_type(source.as_posix())
     filenode['mime_type'] = mime[0]
-   
 
-    ext = source.suffix.lower()
-    uid = filenode['uid']
-    targetdir = config.filesdir/uid[:2]
-    targetrelativepath = "%s/%s%s" % (uid[:2],uid, ext)
-    target = config.filesdir / targetrelativepath
-    filenode['path'] = targetrelativepath
-
-    # get the number of pages if pdf
-    if ext == '.pdf':
-        try:
-            out = subprocess.run(["pdfinfo", source.as_posix()], capture_output=True, check=True, universal_newlines=True)
-            so=re.search('^\s*Pages:\s*(\d+)\s*$', out.stdout, re.MULTILINE)
-            if so:
-                filenode['pages'] = int(so.group(1))
-        except:
-            pass
+    target = graph.filepath(filenode)
+    targetdir = target.parent
 
     if not targetdir.exists():
-        targetdir.mkdir()
+        targetdir.mkdir(parents=True)
 
     if target.exists():
         logging.error("File '%s' already exists! (uid clash?)", target.as_posix())
@@ -353,7 +343,8 @@ def extractText(source, destination, replace=False):
 # --------------------------------------------------------------------------
 def fileInspection(filenode):
     '''
-    Extract extra info from either binary or text of file
+    Extract extra info from either binary or text of file into filenode
+    e.g. number of pages, DOI, arxiv number etc
     '''
 
     source = filenode.graph.filepath(filenode)
@@ -384,6 +375,10 @@ def fileInspection(filenode):
         return {'status':'partial', 'error':'; '.join(errors), 'data':data}
     else:
         return {'status':'error', 'error':'; '.join(errors)}
+
+
+# --------------------------------------------------------------------------
+
 
 # --------------------------------------------------------------------------
 def addFileOLD(source, paths=None):
