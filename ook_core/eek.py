@@ -46,7 +46,34 @@ def logLoadedEeks():
         for e in eeks:
             if t==e.type:
                 logging.info("\t[{}] {}".format(e.priority,  e.__class__.__name__))
-                
+
+
+# --------------------------------------------------------------------------
+def runEeks(eektype, *params, **attr):
+
+    good = True
+    errors = []
+    data = {}
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    for e in eek.getEeks(eektype):
+        logging.debug('Running %s',str(e))
+        try:
+            out = e.run(*params, **attr)
+            data.update(out)
+        except:
+            good = False
+            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
+            logging.error(err)
+            errors.append(err)
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+
+    if good:
+        return {'status':'ok', 'data':data}
+    elif len(data)>0:
+        return {'status':'partial', 'error':'; '.join(errors), 'data':data}
+    else:
+        return {'status':'error', 'error':'; '.join(errors)}
+
 # --------------------------------------------------------------------------
 class MetaEek(type):
     '''
