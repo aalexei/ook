@@ -322,23 +322,11 @@ def extractText(source, destination, replace=False):
         logging.info('Text file %s already exists, skipping extraction', destination)
         return {'status':'skipped'}
 
-    good = True
-    errors = []
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    for e in eek.getEeks('Extract Text'):
-        logging.info('Running %s on %s', str(e), source)
-        try:
-            out = e.run(source, destination)
-        except:
-            good = False
-            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
-            logging.error(err)
-            errors.append(err)
+    result = eek.runEeks(source, destination)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    if good:
-        return {'status':'ok'}
-    else:
-        return {'status':'error', 'error':'; '.join(errors)}
+
+    return result
 
 # --------------------------------------------------------------------------
 def fileInspection(filenode):
@@ -350,32 +338,13 @@ def fileInspection(filenode):
     source = filenode.graph.filepath(filenode)
     text = filenode.graph.textpath(filenode)
 
-    good = True
-    errors = []
-    data = {}
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    for e in eek.getEeks('File Inspection'):
-        logging.info('Running %s on %s', str(e), filenode['uid'])
-        try:
-            out = e.run(source, text)
-            data.update(out)
-        except:
-            good = False
-            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
-            logging.error(err)
-            errors.append(err)
+    result = eek.runEeks(source, text)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    
-    #filenode.set(**data)
-    #filenode.save()
 
-    if good:
-        return {'status':'ok', 'data':data}
-    elif len(data)>0:
-        return {'status':'partial', 'error':'; '.join(errors), 'data':data}
-    else:
-        return {'status':'error', 'error':'; '.join(errors)}
-
+    # TODO update filenode and save
+   
+    return result
 
 # --------------------------------------------------------------------------
 def metaDiscovery(documentnode, fromfile=False):
@@ -392,103 +361,13 @@ def metaDiscovery(documentnode, fromfile=False):
     errors = []
     data = {}
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    for e in eek.getEeks('Meta Discovery'):
-        logging.info('Running %s on %s', str(e), filenode['uid'])
-        try:
-            out = e.run(source, text)
-            data.update(out)
-        except:
-            good = False
-            err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
-            logging.error(err)
-            errors.append(err)
+    result = eek.runEeks(documentnode)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
-    if good:
-        return {'status':'ok', 'data':data}
-    elif len(data)>0:
-        return {'status':'partial', 'error':'; '.join(errors), 'data':data}
-    else:
-        return {'status':'error', 'error':'; '.join(errors)}
+    return result
 
 
 # --------------------------------------------------------------------------
-def addFileOLD(source, paths=None):
-    '''
-
-    :param source:
-    :param paths:
-    :return:
-    '''
-
-    if not os.path.isfile(source):
-        logging.warning("Ignoring non-file object: %s", source)
-        return None
-
-    if paths is None:
-        paths = Paths()
-
-    filehash = hashFile(source)
-    filedir = paths.file(filehash)
-
-    if os.path.exists(filedir):
-        logging.warning("File '%s' already in DB as %s", source, filehash)
-        return None
-
-    dirs, sourcename, ext = paths.split(source)
-    ext = ext.lower()
-    if len(ext) > 0:
-        ext = ext[1:]
-
-    # this will make the intermediate directories too
-    cachedir = paths.cache(filehash)
-    os.makedirs(cachedir)
-
-    filename = "%s.%s" % (filehash, ext)
-    # XXX the filename can be anything we want: make it meaningfull after metadata discovery, race conditions if rename?
-
-    filepath = os.path.join(filedir, filename)
-    shutil.copy2(source, filepath)
-
-    logging.info("Added file '%s' with hash %s", source, filehash)
-
-    stat = os.stat(filepath)
-    item = {
-        'title': sourcename,  # take the filename as the initial title
-        'class': 'misc',  # until we know better, everything is a misc
-        '_filehash': filehash,
-        '_filepath': paths.relpath(filepath),
-        '_filetype': ext,  # take the filetype from the extension for the moment
-        '_filesize': stat.st_size,
-    }
-
-    # XXX better filetype discovery ... use 'file' ?
-
-    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
-    for plugin in eek.FileInspectionEek.getPlugins():
-        try:
-            out = plugin.run(item, paths)
-            item.update(out)
-        except:
-            logging.error("Failed to run Eek plugin '%s': %s", repr(plugin), sys.exc_info()[1])
-    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
-
-    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
-    for plugin in eek.MetaDiscoveryEek.getPlugins():
-        try:
-            result = plugin.run(item)
-            item.update(result)
-        except:
-            logging.error("Failed to run Eek plugin '%s': %s", repr(plugin), sys.exc_info()[1])
-    # <><><><><><><><><><><> eek <><><><><><><><><><><><><><><>
-
-    item['_id'] = generateUUID()
-    os.makedirs(paths.item(item['_id']))
-
-    saveRevision(item, item['_id'])
-
-    logging.info("Created item %s for file %s", item['_id'], filehash)
-
 def parseCitations(data):
 
     cite2ref={}
