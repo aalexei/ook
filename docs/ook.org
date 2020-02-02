@@ -232,7 +232,7 @@ Others? Generates cache files in same dir as main file
 Extract info from text or binary file
 e.g. DOI, ISSN, number of pages, arXiv number
 Info gathered becomes keys in File node
-N.B. A document may link to several files (e.g. supplementary material) which
+N.B. A document may link to several files (e.g. supplementary material, dataset) which
 may have different DOI etc
 
 *** "Meta Discovery"
