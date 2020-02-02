@@ -122,8 +122,6 @@ import logging
 from datetime import datetime
 import functools, itertools
 
-logging.basicConfig(format='%(levelname)s:%(message)s', level=logging.DEBUG)
-
 __version__ = 0.42
 
 

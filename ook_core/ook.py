@@ -323,7 +323,7 @@ def extractText(source, destination, replace=False):
         return {'status':'skipped'}
 
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    result = eek.runEeks(source, destination)
+    result = eek.runEeks('Extract Text', source, destination)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
     return result
@@ -339,7 +339,7 @@ def fileInspection(filenode):
     text = filenode.graph.textpath(filenode)
 
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    result = eek.runEeks(source, text)
+    result = eek.runEeks('File Inspection', source, text)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
     # TODO update filenode and save
@@ -350,6 +350,8 @@ def fileInspection(filenode):
 def metaDiscovery(documentnode, fromfile=False):
     '''
     Discover and populate meta info for ducument
+
+    If fromfile then grab id from the leading File node
     '''
 
     if fromfile:
@@ -361,7 +363,7 @@ def metaDiscovery(documentnode, fromfile=False):
     errors = []
     data = {}
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    result = eek.runEeks(documentnode)
+    result = eek.runEeks('Meta Discovery', documentnode)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
     return result

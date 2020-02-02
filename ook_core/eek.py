@@ -15,7 +15,7 @@ def collectEeks(basepath):
     for f in files:
         spec = importlib.util.spec_from_file_location('eeks', f.as_posix())
         foo = importlib.util.module_from_spec(spec)
-        logging.info("Examining eek file %s", Path(basepath)/spec.origin)
+        logging.debug("Examining eek file %s", Path(basepath)/spec.origin)
         spec.loader.exec_module(foo)
 
 # --------------------------------------------------------------------------
@@ -55,7 +55,7 @@ def runEeks(eektype, *params, **attr):
     errors = []
     data = {}
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    for e in eek.getEeks(eektype):
+    for e in getEeks(eektype):
         logging.debug('Running %s',str(e))
         try:
             out = e.run(*params, **attr)
@@ -87,9 +87,9 @@ class MetaEek(type):
         else:
             # Called when a plugin class is imported
             if cls.__name__ in cls.eeks:
-                logging.info("\tReplacing eek '%s'", cls.__name__)
+                logging.debug("\tReplacing eek '%s'", cls.__name__)
             else:
-                logging.info("\tAdding eek '%s'", cls.__name__)
+                logging.debug("\tAdding eek '%s'", cls.__name__)
 
             #cls.eeks.append(mod)
             cls.eeks[cls.__name__]=cls()

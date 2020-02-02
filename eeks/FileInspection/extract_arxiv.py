@@ -1,5 +1,40 @@
 from ook_core.eek import Eek
 import os, subprocess, re
+from datetime import date
+
+MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+def extractArxivInfo(line):
+
+    # Include the arxiv line so we can refine the regex
+    data = {'arxivline':line}
+    data['archive'] = 'arXiv'
+
+    # ID style from 2007
+    so = re.search(r'arXiv:(?P<eprint>\d{4}\.\d{4,5})(?P<v>(v\d+))', line)
+
+    if so:
+        data['eprint'] = so.group('eprint')
+        data['version'] = int(so.group('v')[1:])
+
+    so = re.search(r' \[(?P<class>[\w\-\.]+)\] ', line)
+    if so:
+        data['class'] = so.group('class')
+
+    # ID style pre 2007
+    so = re.search(r'arXiv:(?P<class>[\w\-\.]+)/(?P<eprint>\d{7})\s*(?P<v>(v\d+))', line)
+    if so:
+        data['class'] = so.group('class')
+        data['eprint'] = so.group('eprint')
+        data['version'] = int(so.group('v')[1:])
+
+    # Date string
+    so = re.search(r'(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})', line)
+    if so and so.group('month') in MONTHS:
+        d = date(int(so.group('year')), MONTHS.index(so.group('month'))+1 , int(so.group('day')))
+        data['date'] = d.isoformat()
+
+    return data
 
 
 class identifyARXIVEek(Eek):
@@ -14,24 +49,26 @@ class identifyARXIVEek(Eek):
             # read only the beginning of the file
             with textpath.open() as fp:
                 fulltext = fp.read(8000)
-            
-            # Style 1 arxiv ID's
-            so1 = re.search(r'^\s*arXiv:(?P<ref>.*/\d+).*\s+(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})\s*$', fulltext, re.MULTILINE)
-            
-            # Style 2 arxiv ID's
-            so2 = re.search(r'^\s*arXiv:(?P<ref>\d{4}.\d{5}).*\s+(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})\s*$', fulltext, re.MULTILINE)
-            
-            if so1:
-                ref = so1.group('ref')
-                year = int(so1.group('year'))
-                month = so1.group('month')
-                return {'arxiv':ref, 'year':year, 'month':month}
-            elif so2:
-                ref = so2.group('ref')
-                year = int(so2.group('year'))
-                month = so2.group('month')
-                return {'arxiv':ref, 'year':year, 'month':month}
-        
-        return {}
- 
 
+            soarxiv = re.search(r'^\s*(?P<line>arXiv:.*)\s*$', fulltext, re.MULTILINE)
+            if soarxiv:
+                line = soarxiv.group('line')
+
+                data = extractArxivInfo(line)
+                
+                return data
+
+        return {}
+
+# ===============================================================================
+if __name__ == "__main__":
+
+    test = [
+        'arXiv:0902.3397v3 [quant-ph] 8 Sep 2009',
+        'arXiv:1504.03797v1 [quant-ph] 15 Apr 2015',
+        'arXiv:1704.05474v1 [cond-mat.stat-mech] 18 Apr 2017',
+        'arXiv:quant-ph/9611028v1 17 Nov 1996',
+    ]
+
+    for line in test:
+        print(extractArxivInfo(line))

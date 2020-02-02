@@ -152,23 +152,44 @@ In addition, the node kinds have
 
 
 *** File
-**** size
-     e.g. 171686, 165297, 108782
+
+The /File/ nodes contain some basic information about a binary file (e.g. pdf or
+djvu), and may contain some identifying information extracted from the text. Each
+/Document/ node  may attach multiple /File/ nodes with perhaps different DOI or
+versions that should be considered as part of the same document, such as
+supplementary material or different version on an archive.
+
+Common fields:
+
+| Field     | Value                                                             |
+|-----------+-------------------------------------------------------------------|
+| size      | (int) In bytes                                                    |
+| pages     | (int) Number of pages in document                                 |
+| blake2b   | string of blake2b hash (32-bit encoding so more compact than hex) |
+| mime_type | e.g. application/pdf                                              |
+| ext       | The file extension with leading '.'. e.g. '.pdf'                  |
+
 **** papersuuid
 old data .. to be removed
      e.g. AEFF117F-16F9-4C07-8E71-040EAB472DEA
-**** pages
-     int
-     e.g. 14
 **** blake2b
      string of blake2b hash (32-bit encoding so more compact than hex)
      e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
-**** mime_type
-     e.g. application/pdf
 **** ext
 The file extension (with leading .)
 e.g. '.pdf'
 The file is assumed to be uid+ext
+**** If arXiv pdf
+
+| Field     | Value                                     |
+|-----------+-------------------------------------------|
+| class     | e.g. quant-ph                             |
+| archive   | arXiv                                     |
+| date      | Iso datestamp e.g. 2007-08-11             |
+| version   | Version of arxiv file                     |
+| eprint    | eprint number e.g. 1605.05039, or 9611028 |
+| arxivline | The extracted line with arxiv ID          |
+
 
 ** Edges
 
