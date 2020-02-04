@@ -10,7 +10,7 @@ class extractPdfPagenumberEek(Eek):
     def run(self, sourcepath, textpath):
 
         if sourcepath.suffix=='.pdf':
-            out = subprocess.check_output(["pdfinfo", sourcepath.as_posix()], universal_newlines=True)
+            out = subprocess.run(["pdfinfo", sourcepath.as_posix()], check=True, capture_output=True, text=True).stdout
             so=re.search('^\s*Pages:\s*(\d+)\s*$', out, re.MULTILINE)
             if so:
                 return {'pages':int(so.group(1))}
@@ -24,7 +24,7 @@ class extractDjvuPagenumberEek(Eek):
     def run(self, sourcepath, textpath):
 
         if sourcepath.suffix=='.djvu':
-            out = subprocess.check_output(["djvused", "-e n", sourcepath.as_posix()], universal_newlines=True)
+            out = subprocess.run(["djvused", "-e", "n", sourcepath.as_posix()], check=True, capture_output=True, text=True).stdout
             so=re.search('^\s*(\d+)\s*$', out, re.MULTILINE)
             if so:
                 return {'pages':int(so.group(1))}
