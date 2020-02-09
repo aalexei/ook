@@ -63,7 +63,6 @@ def runEeks(eektype, *params, **attr):
         except:
             good = False
             err = "Failed to run Eek '{}': {}".format(repr(e), sys.exc_info()[1])
-            logging.error(err)
             errors.append(err)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
