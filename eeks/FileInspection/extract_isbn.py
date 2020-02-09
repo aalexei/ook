@@ -76,7 +76,7 @@ class identifyISBNEek(Eek):
         if textpath.exists():
 
             # read only the beginning of the file
-            with textpath.open() as fp:
+            with textpath.open(errors='ignore') as fp:
                 lines = fp.readlines(8000)
 
             for i,line in enumerate(lines):

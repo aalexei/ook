@@ -36,7 +36,7 @@ class identifyDOIEek(Eek):
         if textpath.exists():
 
             # read only the beginning of the file (roughly first couple of pages)
-            with textpath.open() as fp:
+            with textpath.open(errors='ignore') as fp:
                 fulltext = fp.read(8000)
 
             # A fairly permissive filter

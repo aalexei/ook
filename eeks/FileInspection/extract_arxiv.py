@@ -47,7 +47,7 @@ class identifyARXIVEek(Eek):
         if textpath.exists():
 
             # read only the beginning of the file
-            with textpath.open() as fp:
+            with textpath.open(errors='ignore') as fp:
                 fulltext = fp.read(8000)
 
             soarxiv = re.search(r'^\s*(?P<line>arXiv:.*)\s*$', fulltext, re.MULTILINE)
