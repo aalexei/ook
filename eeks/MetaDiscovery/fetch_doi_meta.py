@@ -1,4 +1,5 @@
 from ook_core.eek import Eek
+from ook_core.bibtex import parseBibTeXEntry
 import logging
 import urllib.request, urllib.parse
 #import ook.bibtex
@@ -25,7 +26,7 @@ class fetchDOIMeta(Eek):
             r = response.read()
             
             # XXX checks for sanity of response?
-            out = bibtex.parseBibTeXEntry(r.decode(errors='ignore'))
+            out = parseBibTeXEntry(r.decode(errors='ignore'))
         
             return out
         

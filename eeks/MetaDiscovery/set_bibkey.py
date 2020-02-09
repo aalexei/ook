@@ -2,7 +2,7 @@ from ook_core.eek import Eek
 import logging
 
 class setBibkey(Eek):
-    type = "Meta Discovery"
+    type = "Meta Discovery OFF"
     priority = 1.7
     
     # XXX make bibkey generation more general
