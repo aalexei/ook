@@ -359,9 +359,6 @@ def metaDiscovery(documentnode, fromfile=False):
         filenode = documentnode.outN('n.kind==File', SORT='e.data.order').one
         # TODO finish
 
-    good = True
-    errors = []
-    data = {}
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
     result = eek.runEeks('Meta Discovery', documentnode)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>

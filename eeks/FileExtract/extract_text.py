@@ -15,7 +15,7 @@ class extractPdfTextEek(Eek):
 
             subprocess.call(["pdftotext", source.as_posix(), destination.as_posix()])
                
-
+        return {}
 
 class extractDjvuTextEek(Eek):
     '''
@@ -26,6 +26,8 @@ class extractDjvuTextEek(Eek):
 
     def run(self, source, destination):
 
-        if source.suffix == '.djvu':
+        if source.suffix in ['.djvu', '.djv']:
 
             subprocess.call(["djvutxt", source.as_posix(), destination.as_posix()])
+
+        return {}
