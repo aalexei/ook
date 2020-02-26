@@ -1,0 +1,230 @@
+#+TITLE: Bibliographic fields
+
+These are fields in a /Document/ that allow the item to be found from the written reference. The set defined here are a basic minimum inspired from /BibTeX/ and /BibLaTeX/ but these can be easily extended as needed. The only limitation is you don't clash with existing fields. You should ensure formatting and export handle any new cases you add.
+
+The type of reference (e.g. a book or journal article) is held in the field /type/. Each type has additional expected fields and optional fields and there are some field that are native to the /Document/ node. Output formatting will depend on these fields and possibly other nodes like authors and journals.
+
+* Document node fields
+
+/Document/ nodes have the structural /uid/, /mtime/, /ctime/, and /kind/ fields, and also a /type/ field. Depending on the value of /type/ they may be expected to have other bibliographic fields.
+
+* Other related nodes
+
+Some parts of the bibliographic reference are in other nodes, e.g. journals are a separate /Source/ node. Authors are special in that they are both other nodes of type /Person/ and a local field. See [[Note: person list]].
+
+Field taken from another node will be populated before being handed to a formatter. In these cases the fields will start with an underscore '_' indicating they are local values that don't get stored in the item.
+
+** _publisher (/Source/ node)
+*** name
+Name of publisher
+*** location
+the location of the publisher
+replaces /BibTeX/ address, address implies more accuracy than the city for instance.
+** _journal (/Source/ node)
+*** name
+Full name of journal
+*** short
+Official abbreviation for journal
+
+** _institution (/Source/ node)
+university or similar
+
+replaces /school/ in BibTeX, higher ed institutions don't often call themselves school.
+*** name
+*** location
+
+* Bibliographic /type/
+
+** article
+An article from a journal or magazine. Formally published.
+
+required: [[author]] [[title]] [[year]]
+optional: [[volume]] [[number]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+separate: [[_journal]]
+
+** book
+A book with with one or more authors or editors and an explicit publisher.
+
+required: [[author]] [[editor]] [[title]] [[year]]
+optional: [[volume]] [[number]] [[series]] [[edition]] [[month]] [[day]] [[howpublished]]
+separate: [[_publisher]]
+
+** inbook
+A part of a book. May be a chapter (or section, etc.) and/or a range of pages.
+
+required: [[author]] [[editor]] [[title]] [[year]] [[booktitle]]
+optional: [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+separate: [[_publisher]]
+
+** proceedings
+The proceedings of a conference. Contains contributions by distinct authors which have their own title. The work as a whole has no overall author but it will usually have an editor.
+
+required: [[title]] [[year]]
+optional: [[editor]] [[volume]] [[number]] [[series]]  [[month]] [[day]] organization [[howpublished]]
+separate: [[_publisher]]
+
+** inproceedings
+An article in a conference proceedings.
+
+required: [[author]] [[title]] [[booktitle]] [[year]]
+optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+separate: [[_publisher]]
+
+** thesis
+A PhD, Master's or Honours thesis. Written for an educational institution to satisfy the requirements for a degree.
+
+required: [[author]] [[title]] [[institution]] [[year]]
+optional: [[subtype]] [[month]] [[day]] [[howpublished]]
+separate: [[_institution]]
+
+** preprint
+A preprint of a work that intends to be published. Expectation is that there will probably be a very similar published work
+
+required: [[author]] [[title]] [[year]] [[eprint]] [[eprintclass]] [[eprinttype]]
+optional: [[month]] [[day]]
+separate: eprintsource
+
+*** TODO name of source
+
+eprinttype eprinsource publisher collection
+could make them all 'source'
+
+** unpublished
+A document having an author and title, but not formally published.
+lecture notes, technical docs
+
+required: [[author]] [[title]] [[howpublished]]
+optional: [[day]] [[month]] [[year]] [[subtype]]
+
+** online
+An inherently online source. Maybe transient hence need an access date.
+
+required: url accessdate
+optional: author title year 
+
+*** TODO do we support this in principally a document store?
+
+** misc
+For use when nothing else fits. Avoid if possible.
+
+required: [[title]]
+optional: [[author]] [[howpublished]] [[month]] [[year]] [[day]] [[subtype]]
+
+howpublished = A publication notice for unusual publications which do not fit into any of the common categories.
+note = Miscellaneous bibliographic data which does not fit into any other field
+
+
+* Additional fields (depending on /type/)
+** author
+author list. See [[Note: person list]].
+
+** editor
+editor list.  See [[Note: person list]], and notes for [[author]].
+** title
+The title of the work.
+** booktitle
+If the title field indicates the title of a work which is part of a larger publication,
+the title of the main work is given in this field.
+** journal
+*** TODO Taken by Source node?
+** publisher
+*** TODO Taken by Source node?
+** part ?
+Specification for part of inbook ? e.g. chapter
+*** TODO how to specify
+Stick to bibtex?
+** year
+Year as number.
+
+** month
+Month as number. See [[Note: dates]].
+
+This differs from BibTeX where it can be a string.
+** day
+Day as number. See [[Note: dates]].
+
+** eprint
+The electronic identifier of an online publication. This is roughly comparable to a doi but specific to a certain archive
+See [[Note: preprints]]
+
+** eprintclass
+Additional information related to the resource indicated by the eprinttype field. This could be a section of an archive, a path indicating a service, a classification of some sort
+
+** eprinttype
+The type of eprint identifier, e.g., the name of the archive, repository, service, or system the eprint field refers to.
+e.g. arxiv, jstor, PubMed, hdls
+
+*** TODO relationship with Source
+the type is really just identifying different Source nodes
+
+** volume
+volume of journal or multi-volume book
+
+** number
+numbered issue of journal or book in series
+
+** edition
+The edition of a printed publication. 
+
+** series
+The name of a publication series, such as “Studies in ...”
+** startpage
+Start page for article in journal or inbook section
+*** TODO treat article numbers as startpages?
+What is the end page then?
+
+** endpage
+End page for article in journal or inbook section
+*** TODO do we need endf page?
+Not needed to identify the work from print reference
+Not needed for number of pages as we determine that from the file
+
+** doi
+Digital Object Identifier
+
+** isbn
+International Standard Book Number
+
+** abstract
+The articles abstract
+** subtype
+A further division. e.g. for thesis: PhD, Masters, Honours
+of unpublished this could be Presentation, Course, Lecture etc
+
+** howpublished
+A publication notice for unusual publications which do not fit into any of the common categories.
+
+* Possible fields?
+
+** keywords
+
+* Notes
+** Note: dates
+Keeping the dates as separate /year/, /month/, /day/ fields makes them easy to use in templates and allows for partial information (maybe only the year is known). Keeping them numerical, makes it easy to sort and templates can substitute in a textual value according to locale.
+
+** Note: preprints
+
+from: http://mirror.aarnet.edu.au/pub/CTAN/macros/latex/contrib/biblatex/doc/biblatex.pdf sec 3.13.7
+
+e.g.
+eprint = {math/0307200v3},
+eprinttype = {arxiv},
+
+eprint = {1008.2849v1},
+eprinttype = {arxiv},
+eprintclass = {cs.DS}
+
+i.e.
+archiveprefix = eprinttype
+primaryclass = eprintclass
+
+Archives: arXiv, jstor, PubMed, hdls
+** Note: person list
+A python list of dictionaries with entries ~family~ and ~given~.
+~given~ is a space separated string of given names and/or initials (with periods).
+
+The names should be as they appear on the work, and may differ from the name in the ~Person~ node linked to. These name is both authoritative and ambiguous as there could be multiple people with the same name or initials. The linked person may have the full name but could be mistaken.
+
+*** TODO Name prefix/postfix?
+Name prefix (also known as ‘von’ part): von, van, of, da, de, della, ...
+Name suffix (also known as ‘Jr’ part): junior, senior, ...
