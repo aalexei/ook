@@ -1,4 +1,5 @@
 #+TITLE: Bibliographic fields
+#+OPTIONS:   toc:1
 
 These are fields in a /Document/ that allow the item to be found from the written reference. The set defined here are a basic minimum inspired from /BibTeX/ and /BibLaTeX/ but these can be easily extended as needed. The only limitation is you don't clash with existing fields. You should ensure formatting and export handle any new cases you add.
 
@@ -8,113 +9,146 @@ The type of reference (e.g. a book or journal article) is held in the field /typ
 
 /Document/ nodes have the structural /uid/, /mtime/, /ctime/, and /kind/ fields, and also a /type/ field. Depending on the value of /type/ they may be expected to have other bibliographic fields.
 
-* Other related nodes
+Other potential fields:
 
-Some parts of the bibliographic reference are in other nodes, e.g. journals are a separate /Source/ node. Authors are special in that they are both other nodes of type /Person/ and a local field. See [[Note: person list]].
+** urls
+A list of urls for the work. May be present on all works and not considered bibliographic info (i.e. not used in citation of the work) . Each url is a dictionary with the following fields:
+- /url/: The actual url
+- /name/: The name to use
+- /context/: What the url represents (up to the database user)
+
+** keywords
+Help in searching and classification
+
+* Related nodes
+
+Some parts of the bibliographic reference are in other nodes, e.g. journals are a separate /Source/ node. Authors are special in that they are both other nodes of type /Person/ and a local field. See [[* Note: person list]].
 
 Field taken from another node will be populated before being handed to a formatter. In these cases the fields will start with an underscore '_' indicating they are local values that don't get stored in the item.
 
-** _publisher (/Source/ node)
+** _publisher
+(/Source/ node)
+Details of the publisher as a dictionary with the following entries
 *** name
 Name of publisher
 *** location
 the location of the publisher
 replaces /BibTeX/ address, address implies more accuracy than the city for instance.
-** _journal (/Source/ node)
+** _journal
+(/Source/ node)
+Details of the journal as a dictionary with the following entries
 *** name
 Full name of journal
 *** short
 Official abbreviation for journal
 
-** _institution (/Source/ node)
-university or similar
+** _institution
+(/Source/ node)
+university or similar as a dictionary.
 
 replaces /school/ in BibTeX, higher ed institutions don't often call themselves school.
+
+Has the following entries:
 *** name
 *** location
 
+
+** _preprintsource
+(/Source/ node)
+The archive, repository, service, or system the preprint exists in. e.g. arxiv, jstor, PubMed, hdls etc.
+
+A dictionary with the following fields:
+*** name
+*** url
+
+
 * Bibliographic /type/
+
+The following are the standard bibliographic types that are defined. Each type may imply other required or optional fields, these fields are used to format a reference. If a required field is missing it may result in an error when formatted.
+
+New custom types and fields can easily be defined but formatting templates will also need to be provided.
 
 ** article
 An article from a journal or magazine. Formally published.
 
-required: [[author]] [[title]] [[year]]
-optional: [[volume]] [[number]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
-separate: [[_journal]]
+- required: [[author]] [[title]] [[year]]
+- optional: [[volume]] [[number]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- separate: [[_journal]]
 
 ** book
 A book with with one or more authors or editors and an explicit publisher.
 
-required: [[author]] [[editor]] [[title]] [[year]]
-optional: [[volume]] [[number]] [[series]] [[edition]] [[month]] [[day]] [[howpublished]]
-separate: [[_publisher]]
+- required: [[author]] [[editor]] [[title]] [[year]]
+- optional: [[volume]] [[number]] [[series]] [[edition]] [[month]] [[day]] [[howpublished]]
+- separate: [[_publisher]]
 
 ** inbook
 A part of a book. May be a chapter (or section, etc.) and/or a range of pages.
 
-required: [[author]] [[editor]] [[title]] [[year]] [[booktitle]]
-optional: [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
-separate: [[_publisher]]
+- required: [[author]] [[editor]] [[title]] [[year]] [[booktitle]]
+- optional: [[chapter]] [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- separate: [[_publisher]]
 
 ** proceedings
 The proceedings of a conference. Contains contributions by distinct authors which have their own title. The work as a whole has no overall author but it will usually have an editor.
 
-required: [[title]] [[year]]
-optional: [[editor]] [[volume]] [[number]] [[series]]  [[month]] [[day]] organization [[howpublished]]
-separate: [[_publisher]]
+- required: [[title]] [[year]]
+- optional: [[editor]] [[volume]] [[number]] [[series]]  [[month]] [[day]] organization [[howpublished]]
+- separate: [[_publisher]]
 
 ** inproceedings
 An article in a conference proceedings.
 
-required: [[author]] [[title]] [[booktitle]] [[year]]
-optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
-separate: [[_publisher]]
+- required: [[author]] [[title]] [[booktitle]] [[year]]
+- optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- separate: [[_publisher]]
 
 ** thesis
 A PhD, Master's or Honours thesis. Written for an educational institution to satisfy the requirements for a degree.
 
-required: [[author]] [[title]] [[institution]] [[year]]
-optional: [[subtype]] [[month]] [[day]] [[howpublished]]
-separate: [[_institution]]
+- required: [[author]] [[title]] [[institution]] [[year]]
+- optional: [[subtype]] [[month]] [[day]] [[howpublished]]
+- separate: [[_institution]]
 
 ** preprint
 A preprint of a work that intends to be published. Expectation is that there will probably be a very similar published work
 
-required: [[author]] [[title]] [[year]] [[eprint]] [[eprintclass]] [[eprinttype]]
-optional: [[month]] [[day]]
-separate: eprintsource
+- required: [[author]] [[title]] [[year]] [[preprintid]] [[preprintclass]]
+- optional: [[month]] [[day]]
+- separate: [[_preprintsource]]
 
 *** TODO name of source
 
 eprinttype eprinsource publisher collection
 could make them all 'source'
+*** TODO preprintclass -> subtype
+*** TODO preprintid -> id / identifier
 
 ** unpublished
 A document having an author and title, but not formally published.
 lecture notes, technical docs
 
-required: [[author]] [[title]] [[howpublished]]
-optional: [[day]] [[month]] [[year]] [[subtype]]
+- required: [[author]] [[title]] [[howpublished]]
+- optional: [[day]] [[month]] [[year]] [[subtype]]
 
 ** online
 An inherently online source. Maybe transient hence need an access date.
 
-required: url accessdate
-optional: author title year 
+- required: [[url]] [[accessdate]]
+- optional: [[author]] [[title]] [[year]] [[month]] [[day]]
 
-*** TODO do we support this in principally a document store?
+N.B. the /url/ field (used in reference) is different from the /urls/ field (not used in reference)
+
+The linked file (if present) may be of a wide variety of types.
 
 ** misc
 For use when nothing else fits. Avoid if possible.
 
-required: [[title]]
-optional: [[author]] [[howpublished]] [[month]] [[year]] [[day]] [[subtype]]
-
-howpublished = A publication notice for unusual publications which do not fit into any of the common categories.
-note = Miscellaneous bibliographic data which does not fit into any other field
+- required: [[title]]
+- optional: [[author]] [[howpublished]] [[month]] [[year]] [[day]] [[subtype]]
 
 
-* Additional fields (depending on /type/)
+* Additional bibliographic fields (depending on /type/)
 ** author
 author list. See [[Note: person list]].
 
@@ -124,7 +158,7 @@ editor list.  See [[Note: person list]], and notes for [[author]].
 The title of the work.
 ** booktitle
 If the title field indicates the title of a work which is part of a larger publication,
-the title of the main work is given in this field.
+the title of the main work is given in this field. e.g. the book title for /inbook/ or the conference title for /inproceedings/
 ** journal
 *** TODO Taken by Source node?
 ** publisher
@@ -143,19 +177,12 @@ This differs from BibTeX where it can be a string.
 ** day
 Day as number. See [[Note: dates]].
 
-** eprint
+** preprintid
 The electronic identifier of an online publication. This is roughly comparable to a doi but specific to a certain archive
 See [[Note: preprints]]
 
-** eprintclass
+** preprintclass
 Additional information related to the resource indicated by the eprinttype field. This could be a section of an archive, a path indicating a service, a classification of some sort
-
-** eprinttype
-The type of eprint identifier, e.g., the name of the archive, repository, service, or system the eprint field refers to.
-e.g. arxiv, jstor, PubMed, hdls
-
-*** TODO relationship with Source
-the type is really just identifying different Source nodes
 
 ** volume
 volume of journal or multi-volume book
@@ -168,6 +195,8 @@ The edition of a printed publication.
 
 ** series
 The name of a publication series, such as “Studies in ...”
+** chapter
+The chapter for /inbook/.
 ** startpage
 Start page for article in journal or inbook section
 *** TODO treat article numbers as startpages?
@@ -194,9 +223,11 @@ of unpublished this could be Presentation, Course, Lecture etc
 ** howpublished
 A publication notice for unusual publications which do not fit into any of the common categories.
 
-* Possible fields?
 
-** keywords
+** url
+The url for an /online/ reference item
+** accessdate
+Date url was accessed for /online/ reference as a tuple of integers: (year,month,day).
 
 * Notes
 ** Note: dates
@@ -220,11 +251,25 @@ primaryclass = eprintclass
 
 Archives: arXiv, jstor, PubMed, hdls
 ** Note: person list
-A python list of dictionaries with entries ~family~ and ~given~.
-~given~ is a space separated string of given names and/or initials (with periods).
+A python list of dictionaries with the following entries. Accents are handled by unicode.
 
-The names should be as they appear on the work, and may differ from the name in the ~Person~ node linked to. These name is both authoritative and ambiguous as there could be multiple people with the same name or initials. The linked person may have the full name but could be mistaken.
+- family
+  The family name / surname. Possibly multiple family names.
+- given
+  A list of given names or initials, no punctuation
+- prefix
+  Name prefix (also known as ‘von’ part): von, van, of, da, de, de la, ...
+- suffix
+  Name suffix (also known as ‘Jr’ part): junior, senior, III ...
 
-*** TODO Name prefix/postfix?
-Name prefix (also known as ‘von’ part): von, van, of, da, de, della, ...
-Name suffix (also known as ‘Jr’ part): junior, senior, ...
+e.g. "Charles Louis Joseph Xavier de la Vallée Poussin" becomes
+#+BEGIN_SRC python
+{'given':['Charles', 'Louis', 'Joseph', 'Xavier'],
+'family':,'Vallée Poussin',
+'prefix':'de la'}
+#+END_SRC
+
+The names should be as they appear on the work, and may differ from the name in the /Person/ node linked to. These names are both authoritative and ambiguous as there could be multiple people with the same name or initials. The linked person may have the full name but could be mistaken, so to be safe the reference should carry as much or less information as the work. So for instance an author may be listed as /John N. Smith/ on the work but the linked /Person/ has /John Noel Smith/. The reference should be either /John N. Smith/ or /J. N. Smith/.
+
+People with a single name e.g. Sukarno, the first president of Indonesia would have a single-item list in /given/. It's up to the formatters and exporters to handle these cases.
+
