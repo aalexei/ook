@@ -72,7 +72,7 @@ New custom types and fields can easily be defined but formatting templates will 
 An article from a journal or magazine. Formally published.
 
 - required: [[author]] [[title]] [[year]]
-- optional: [[volume]] [[number]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- optional: [[volume]] [[number]] [[articleid]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
 - separate: [[_journal]]
 
 ** book
@@ -197,6 +197,8 @@ The edition of a printed publication.
 The name of a publication series, such as “Studies in ...”
 ** chapter
 The chapter for /inbook/.
+** articleid
+Some journal papers are identified by an /articleid/ rather than starting page.
 ** startpage
 Start page for article in journal or inbook section
 *** TODO treat article numbers as startpages?
@@ -250,6 +252,8 @@ archiveprefix = eprinttype
 primaryclass = eprintclass
 
 Archives: arXiv, jstor, PubMed, hdls
+
+N.B. For online collections that are the endpoint, the standard article type can be used together with [[volume]] and [[articleid]].
 ** Note: person list
 A python list of dictionaries with the following entries. Accents are handled by unicode.
 
