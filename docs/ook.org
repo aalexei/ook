@@ -27,7 +27,7 @@ Default external programs:
 
 * Graph structure
   
-  The underlying database is /SQLite/ together with a filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. 
+  The underlying database is /SQLite/ together with a filesystem filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module.
 
 Changes can be recorded so the database has a primitive undo mechanism.
 
@@ -35,18 +35,23 @@ Changes can be recorded so the database has a primitive undo mechanism.
 
    Nodes all have the reserved fields
 
-| Field | Value                                                     |
-|-------+-----------------------------------------------------------|
-| uid   | A random number almosr certainly unique                   |
+| Field | Value                                                                 |
+|-------+-----------------------------------------------------------------------|
+| uid   | A random number almost certainly unique                               |
 | kind  | One of /Document/, /Person/, /Source/, /Group/, /File/, and /Missing/ |
-| ctime | time stamp of when the node was created                   |
-| mtime | Time stamp of when the node was last modified             |
+| ctime | time stamp of when the node was created                               |
+| mtime | Time stamp of when the node was last modified                         |
 
-These fields should not be edited directly as it can easily break the graph. 
+These fields should not be edited directly as it can easily break the graph structure.
 
 In addition, the node kinds have
 
 *** Document
+
+See [[./bibliographic_fields.org]]
+
+The following information is deprecated:
+
 
 | Field     | Type      | e.g.                     |
 |-----------+-----------+--------------------------|

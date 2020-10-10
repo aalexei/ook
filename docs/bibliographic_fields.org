@@ -33,7 +33,7 @@ Details of the publisher as a dictionary with the following entries
 Name of publisher
 *** location
 the location of the publisher
-replaces /BibTeX/ address, address implies more accuracy than the city for instance.
+replaces /BibTeX/ address, 'address' implies more accuracy than the city for instance.
 ** _journal
 (/Source/ node)
 Details of the journal as a dictionary with the following entries
@@ -46,7 +46,7 @@ Official abbreviation for journal
 (/Source/ node)
 university or similar as a dictionary.
 
-replaces /school/ in BibTeX, higher ed institutions don't often call themselves school.
+replaces /school/ in BibTeX, higher ed institutions don't often call themselves 'school'.
 
 Has the following entries:
 *** name
