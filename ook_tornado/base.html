@@ -4,72 +4,77 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Ook:{% block title %}Default title{% end %}</title>
-        <link href="/static/css/bulma.min.css" rel="stylesheet">
+        <link rel="stylesheet" type="text/css" href="/static/semantic/semantic.min.css">
+        <!-- <link href="/static/css/bulma.min.css" rel="stylesheet"> -->
         <!-- <link rel="stylesheet" href="https://unpkg.com/bulmaswatch/slate/bulmaswatch.min.css"> -->
-        <link href="/static/css/ookstyle.css" rel="stylesheet">
+        <script
+            src="https://code.jquery.com/jquery-3.1.1.min.js"
+            integrity="sha256-hVVnYaiADRTO2PzUGmuLJr8BLUSjGIZsDYGmIJLv2b8="
+            crossorigin="anonymous"></script>
+        <script src="/static/semantic/semantic.min.js"></script>
+        <!-- <link href="/static/css/ookstyle.css" rel="stylesheet"> -->
+        <style type="text/css">
+         body {
+             background-color: #FFFFFF;
+         }
+         .ui.menu .item img.logo {
+             margin-right: 1.5em;
+         }
+         .main.container {
+             margin-top: 5em;
+         }
+         .wireframe {
+             margin-top: 2em;
+         }
+         .ui.footer.segment {
+             margin: 5em 0em 0em;
+             padding: 5em 0em;
+         }
+        </style>
     </head>
     <body>
-        <nav class="navbar" role="navigation" aria-label="main navigation">
-            <div class="navbar-brand">
-                <h1>
-                    <a class="navbar-item title" href="/">
-                        Ook
-                    </a>
-                </h1>
-
-                <a role="button" class="navbar-burger burger" aria-label="menu" aria-expanded="false" data-target="navMenu">
-                    <span aria-hidden="true"></span>
-                    <span aria-hidden="true"></span>
-                    <span aria-hidden="true"></span>
+        <div class="ui fixed inverted menu">
+            <div class="ui container">
+                <a href="/" class="header item">
+                    Ook
                 </a>
-            </div>
-            <div id="navMenu" class="navbar-menu">
-                <div class="navbar-end">
-                    <div class="navbar-item has-dropdown is-hoverable">
-                        <a class="navbar-link">
-                            More
-                        </a>
-
-                        <div class="navbar-dropdown">
-                            <a class="navbar-item" href="/">
-                                Search
-                            </a>
-                            <a class="navbar-item" href="/info">
-                                Info
-                            </a>
-                            <a class="navbar-item" href="/help">
-                                Help
-                            </a>
-                            <a class="navbar-item" href="/ip">
-                                IP Address
-                            </a>
-                            {% block context-menu %}{% end %}
-                        </div>
+                <div class="ui right simple dropdown item">
+                    More <i class="dropdown icon"></i>
+                    <div class="menu">
+                        <a class="item" href="/">Search</a>
+                        <a class="item" href="/info">Info</a>
+                        <div class="divider"></div>
+                        <a class="item" href="/help">Help</a>
+                        <div class="divider"></div>
+                        <a class="item" href="/ip">IP Address</a>
+                        {% block context-menu %}{% end %}
                     </div>
                 </div>
             </div>
-        </nav>
+        </div>
+        
+        <div class="ui main container">
+            {% block body %}{% end %}
+        </div>
 
-        {% block body %}{% end %}
-
-        <script>
-         (function() {
+        <!-- <script>
+             (function() {
              var burger = document.querySelector('.burger');
              var nav = document.querySelector('#'+burger.dataset.target);
              var dropdown = document.querySelector('.has-dropdown');
 
              dropdown.addEventListener('click', function(event) {
-                 event.stopPropagation();
-                 dropdown.classList.toggle('is-active');
+             event.stopPropagation();
+             dropdown.classList.toggle('is-active');
              });
 
              burger.addEventListener('click', function(){
-                 burger.classList.toggle('is-active');
-                 nav.classList.toggle('is-active');
+             burger.classList.toggle('is-active');
+             nav.classList.toggle('is-active');
              });
-         })();
-        </script>
+             })();
+             </script> -->
         {% block javascript %}{% end %}
-        <script defer src="/static/js/fontawesome_all.js"></script>
+        <!-- <script defer src="/static/js/fontawesome_all.js"></script> -->
     </body>
 </html>

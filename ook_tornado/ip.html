@@ -5,22 +5,17 @@ Ook server IP address
 {% end %}
 
 {% block body %}
-<section class="section">
-    <div class="container">
-        <div class="card has-text-centered">
-            <!-- <div class="card-image has-text-centered"> -->
-            <header class="card-header">
-                <p class="card-header-title is-centered">{{ location }}</p>
-            </header>
-            <div class="card-content">
-                <figure class="image is-inline-block">
+<div class="ui two column centered grid">
+    <div class="ui center aligned column">
+        <h2 class="ui header">{{ location }}</p>
+            <div class="ui segment">
+                <div class="ui fluid image">
                     <img id="qrcode">
-                </figure>
+                </div>
             </div>
-            <!-- </div> -->
-        </div>
     </div>
-</section>
+</div>
+</div>
 {% end %}
 
 

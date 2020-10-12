@@ -3,13 +3,12 @@ import tornado.web
 def bracket(value, minimum, maximum):
     return max(min(value, maximum),minimum)
 
-pagination_template='''<nav class="pagination is-centered" role="navigation" aria-label="pagination">
-<a class="pagination-previous" href="{url}&page={pre}">Previous</a>
-<a class="pagination-next"  href="{url}&page={nex}">Next</a>
-<ul class="pagination-list">
+
+pagination_template='''<div class="ui pagination menu">
+<a class="item" href="{url}&page={pre}">Previous</a>
 {links}
-</ul>
-</nav>
+<a class="item"  href="{url}&page={nex}">Next</a>
+</div>
 '''
 
 class Pagination(tornado.web.UIModule):
@@ -24,11 +23,11 @@ class Pagination(tornado.web.UIModule):
         out = []
         for b,p in zip([0]+pages[:-1],pages):
             if b!=p-1:
-                out.append('<li><span class="pagination-ellipsis">&hellip;</span></li>')
+                out.append('<div class="disabled item">&hellip;</div>')
             if page==p:
-                out.append('<li><span class="pagination-link is-current" aria-label="Page {p}" aria-current="page"">{p}</span></li>'.format(p=page))
+                out.append('<div class="active item">{p}</div>'.format(p=page))
             else:
-                out.append('<li><a class="pagination-link" aria-label="Goto page {p}" href="{url}&page={p}">{p}</a></li>'.format(p=p, url=url))
+                out.append('<a class="item" href="{url}&page={p}">{p}</a>'.format(p=p, url=url))
 
         pre = page-1 if page>1 else 1
         nex = page+1 if page<max_page else max_page

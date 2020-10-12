@@ -5,77 +5,57 @@ Search
 {% end %}
 
 {% block body %}
-<section class="section">
-    <div class="container">
-        <form name="searchform">
+<div class="ui one column grid">
+    <div class="ui row">
+        <div class="ui column">
+            <form class="ui form" name="searchform">
+                <div class="ui inline fields">
+                    <div class="three wide field">
+                        <select class="ui selection dropdown" name="collection" onChange="updatesort(this.selectedIndex)">
+                            <option value="D" {% if collection=="D" %}selected{% end %}>Document</option>
+                            <option value="P" {% if collection=="P" %}selected{% end %}>Person</option>
+                            <option value="G" {% if collection=="G" %}selected{% end %}>Group</option>
+                            <option value="S" {% if collection=="S" %}selected{% end %}>Source</option>
+                        </select>
+                    </div>
+                    <div class="ten wide field input action">
+                        <input class="input" type="search" placeholder="Search" name="query" value="{{query}}">
+                        <button class="ui icon button" type="submit"><i class="search icon"></i></button>
+                    </div>
+                    <div class="three wide field">
+                        <select class="ui selection dropdown" name="sort">
+                            <!-- Populated by js -->
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
-        <div class="field is-horizontal">
-            <div class="field-body">
-                <div class="field">
-                    <span class="control has-icons-left">
-                        <span class="select">
-                            <select name="collection" onChange="updatesort(this.selectedIndex)">
-                                <option value="D" {% if collection=="D" %}selected{% end %}>Document</option>
-                                <option value="P" {% if collection=="P" %}selected{% end %}>Person</option>
-                                <option value="G" {% if collection=="G" %}selected{% end %}>Group</option>
-                                <option value="S" {% if collection=="S" %}selected{% end %}>Source</option>
-                            </select>
-                        </span>
-                        <span class="icon is-small is-left">
-                            <i class="fas fa-bars"></i>
-                        </span>
-                    </span>
-                </div>
-                <div class="field has-addons">
-                    <span class="control is-expanded has-icons-left">
-                        <input class="input" type="search" placeholder="Search" size="100" name="query" value="{{query}}">
-                        <span class="icon is-small is-left">
-                            <i class="fas fa-search"></i>
-                        </span>
-                    </span>
-                    <span class="control">
-                        <button class="button is-info" type="submit">
-                            Search
-                        </button>
-                    </span>
-                </div>
-                <div class="field">
-                    <span class="control has-icons-left">
-                        <span class="select">
-                            <select name="sort">
-                                <!-- Populated by js -->
-                            </select>
-                        </span>
-                        <span class="icon is-small is-left">
-                            <i class="fas fa-sort"></i>
-                        </span>
-                    </span>
-                </div>
+    <div class="ui one column row">
+        <div class="ui center aligned column">
+            <div class="ui center aligned row">
+            {% module Pagination(page,pages,url) %}
             </div>
         </div>
-        </form>
     </div>
-</section>
-<section>
-    <div class="container">
+
+    <div class="ui row">
+        <div class="ui column">
+            <div class="ui divided  items">
+                {% for item in items %}
+                {% include format_item.html %}
+                {% end %}
+            </div>
+        </div>
+    </div>
+
+    <div class="ui one column row">
+        <div class="ui center aligned column">
         {% module Pagination(page,pages,url) %}
+        </div>
     </div>
-</section>
-
-<section>
-    <div class="container">
-        {% for item in items %}
-        {% include format_item.html %}
-        {% end %}
-    </div> 
-</section>
-
-<section>
-    <div class="container">
-        {% module Pagination(page,pages,url) %}
-    </div>
-
-</section>
+</div>
 {% end %}
 
 

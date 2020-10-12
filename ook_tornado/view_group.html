@@ -1,22 +1,27 @@
 {% extends "view.html" %}
 
 {% block body %}
-<section class="section">
-    <div class="container">
-        <p class="title is-2">{{ item['name'] }}</p>
-        <nav class="level">
-            <div class="level-item has-text-centered">
-                <div>
-                    <p class="heading">Papers</p>
-                    <p class="title">{{ item['var_count'] }}</p>
-                </div>
+<div class="container">
+    <h2 class="ui header">{{ item['name'] }}</h2>
+    <div class="ui raised segment">
+        <a class="ui blue ribbon label">Stats</a>
+        <div class="ui statistic">
+            <div class="label">
+                Papers
             </div>
-            <div class="level-item has-text-centered">
-                <div id="barchart"></div>
+            <div class="value">
+                {{ item['var_count'] }}
             </div>
-        </nav>
+        </div>
     </div>
-</section>
+
+    <div class="ui raised segment">
+        <a class="ui teal ribbon label">History</a>
+        <div class="level-item has-text-centered">
+            <div id="barchart"></div>
+        </div>
+    </div>
+</div>
 {% end %}
 
 {% block javascript %}

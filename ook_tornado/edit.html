@@ -1,42 +1,32 @@
 {% extends "base.html" %}
 
 {% block context-menu %}
-<hr class="navbar-divider">
-<a class="navbar-item" href="/view/{{item['uid']}}">
-    View
-</a>
+<div class="divider"></div>
+<a class="item" href="/view/{{item['uid']}}">View</a>
 {% end %}
 
 {% block body %}
-<section class="section">
-    <div class="container">
-        <p class="title is-3">Editing: {{label}}</p>
-        <p class="subtitle is-5">
-            <i>({{item['kind']}}:{{ item['uid'] }})</i> <br>Last modified: {{ datetime.datetime.fromtimestamp(item['mtime']) }}
-        </p>
-        {% if len(message)>0 %}
-        <div class="notification {{message_type}}">
-            {% raw message %}
-        </div>
-        {% end %}
-        <form name="editform" action="/edit/{{ item['uid'] }}" method="post">
-            <div class="field">
-                <div class="control">
-                    <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
-                </div>
-            </div>
-            <div class="field is-grouped is-grouped-centered">
-                <p class="control">
-                    <input class="button is-primary" type="submit">
-                    </p>
-                    <p class="control">
-                        <a class="button is-light" href="/view/{{ item['uid'] }}">
-                            Cancel
-                        </a>
-                    </p>
-                </div>
-            </div>
-        </form>
+<div class="container">
+    <h2 class="ui heading"><i class="pencil icon"></i>Editing: {{label}}</h2>
+    <h3 class="ui heading">
+        <i>({{item['kind']}}:{{ item['uid'] }})</i> <br>Last modified: {{ datetime.datetime.fromtimestamp(item['mtime']) }}
+    </h3>
+    {% if len(message)>0 %}
+    <div class="ui message {{message_type}}">
+        {% raw message %}
     </div>
-</section> 
+    {% end %}
+    <form class="ui form" name="editform" action="/edit/{{ item['uid'] }}" method="post">
+        <div class="ui field">
+            <label>Item Data:</label>
+            <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
+        </div>
+        <div class="field">
+            <button class="ui button" type="submit">Submit</button>
+            <a class="button is-light" href="/view/{{ item['uid'] }}">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
 {% end %}

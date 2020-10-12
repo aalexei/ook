@@ -1,53 +1,44 @@
 {% extends "view.html" %}
 
 {% block body %}
-<section class="section">
-    <div class="container">
-        <p class="title is-2">{{ item['title'] }}</p>
-        <p class="subtitle is-4">
-            <a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}
-        </p>
-        <p class="subtitle is-4">
-            {% for i,a in enumerate(item['var_authors']) %}
-            {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}
-            <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
-            {% end %}
-        </p>
-        <blockquote>
-            {{ item.get('abstract','') }}
-        </blockquote>
-        <div class="field is-grouped">
-            <span class="icon">
-                <i class="fas fa-tags"></i>&nbsp;
-            </span>
-            {% for g in item['var_groups'] %}
-            <div class="control">
-                <div class="tags has-addons">
-                    <a class="tag is-info" href="/view/{{g['uid']}}">{{g['name']}}</a>
-                    <span class="tag is-light">{{g['var_count']}}</span>
+<div class="ui container">
+    <h2 class="ui header">{{ item['title'] }}</h2>
+    <h3 class="ui header">
+        {% for i,a in enumerate(item['var_authors']) %}
+        {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}
+        <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
+        {% end %}
+    </h3>
+    <div>
+        <a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}
+    </div>
+    <div class="ui raised segment">
+        {{ item.get('abstract','') }}
+    </div>
+    <div class="ui centered row">
+        {% for g in item['var_groups'] %}
+            <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
+                {{g['name']}}
+            <span class="detail label">{{g['var_count']}}</span></a>
+        {% end %}
+    </div>
+    <div class="ui cards">
+        {% for f in item['var_files'] %}
+        <a class="card" href="/file/{{f['uid']}}">
+            <div class="content">
+                <div class="center aligned header">
+                {% if 'pdf' in f['mime_type'] %}
+                <i class="file pdf icon"></i> PDF
+                {% else %}
+                <i class="file icon"></i> File
+                {% end %}
+                </div>
+                <div class="center aligned meta">
+                ({{f.get('pages',0)}} pages)
                 </div>
             </div>
-            {% end %}
-        </div>
-        <div class="field is-grouped">
-            Files:
-            {% for f in item['var_files'] %}
-            <div class="control">
-                <a href="/file/{{f['uid']}}">
-                    <span class="icon">
-                        {% if 'pdf' in f['mime_type'] %}
-                        <i class="fas fa-file-pdf"></i>
-                        {% else %}
-                        <i class="fas fa-file"></i>
-                        {% end %}
-                    </span>
-                    ({{f.get('pages',0)}} pages)</a>
-            </div>
-            {% end %}
-        </div>
-
-
+        </a>
+        {% end %}
     </div>
-</section>
+</div>
 {% end %}
-

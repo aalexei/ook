@@ -1,13 +1,18 @@
 {% extends "view.html" %}
 
 {% block body %}
-<section class="section">
-    <div class="container">
-        <p>
-            <strong><a href="/view/{{ item['uid'] }}"> {{ item['title'] }}</a></strong><br>
-            <small>Papers: {{ item['var_count'] }}</small>
-        </p>
+<div class="container">
+    <h2 class="ui header"><a href="/view/{{ item['uid'] }}"> {{ item['title'] }}</a></h2>
+    <div class="ui raised segment">
+        <a class="ui blue ribbon label">Stats</a>
+        <div class="ui statistic">
+            <div class="label">
+                Papers
+            </div>
+            <div class="value">
+                {{ item['var_count'] }}
+            </div>
+        </div>
     </div>
-</section>
+</div>
 {% end %}
-
