@@ -2,7 +2,7 @@
 
 {% block body %}
 <div class="ui container">
-    <h2 class="ui header">{{ item['title'] }}</h2>
+    <h2 class="ui header"><img class="ui small image" src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"> {{ item['title'] }}</h2>
     <h3 class="ui header">
         {% for i,a in enumerate(item['var_authors']) %}
         {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}

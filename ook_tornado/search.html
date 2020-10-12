@@ -11,7 +11,7 @@ Search
             <form class="ui form" name="searchform">
                 <div class="ui inline fields">
                     <div class="three wide field">
-                        <select class="ui selection dropdown" name="collection" onChange="updatesort(this.selectedIndex)">
+                        <select class="ui dropdown" name="collection" onChange="updatesort(this.selectedIndex)">
                             <option value="D" {% if collection=="D" %}selected{% end %}>Document</option>
                             <option value="P" {% if collection=="P" %}selected{% end %}>Person</option>
                             <option value="G" {% if collection=="G" %}selected{% end %}>Group</option>
@@ -23,7 +23,7 @@ Search
                         <button class="ui icon button" type="submit"><i class="search icon"></i></button>
                     </div>
                     <div class="three wide field">
-                        <select class="ui selection dropdown" name="sort">
+                        <select class="ui dropdown" name="sort">
                             <!-- Populated by js -->
                         </select>
                     </div>

@@ -5,8 +5,6 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Ook:{% block title %}Default title{% end %}</title>
         <link rel="stylesheet" type="text/css" href="/static/semantic/semantic.min.css">
-        <!-- <link href="/static/css/bulma.min.css" rel="stylesheet"> -->
-        <!-- <link rel="stylesheet" href="https://unpkg.com/bulmaswatch/slate/bulmaswatch.min.css"> -->
         <script
             src="https://code.jquery.com/jquery-3.1.1.min.js"
             integrity="sha256-hVVnYaiADRTO2PzUGmuLJr8BLUSjGIZsDYGmIJLv2b8="
@@ -22,9 +20,6 @@
          }
          .main.container {
              margin-top: 5em;
-         }
-         .wireframe {
-             margin-top: 2em;
          }
          .ui.footer.segment {
              margin: 5em 0em 0em;
@@ -57,24 +52,6 @@
             {% block body %}{% end %}
         </div>
 
-        <!-- <script>
-             (function() {
-             var burger = document.querySelector('.burger');
-             var nav = document.querySelector('#'+burger.dataset.target);
-             var dropdown = document.querySelector('.has-dropdown');
-
-             dropdown.addEventListener('click', function(event) {
-             event.stopPropagation();
-             dropdown.classList.toggle('is-active');
-             });
-
-             burger.addEventListener('click', function(){
-             burger.classList.toggle('is-active');
-             nav.classList.toggle('is-active');
-             });
-             })();
-             </script> -->
         {% block javascript %}{% end %}
-        <!-- <script defer src="/static/js/fontawesome_all.js"></script> -->
     </body>
 </html>
