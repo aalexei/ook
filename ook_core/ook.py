@@ -255,6 +255,14 @@ def getAuthorList(n):
     return author_list
 
 
+def copyExistingKeys(keys, source, target):
+    '''
+    Copy keys from source to target if present in source
+    '''
+    for k in keys:
+        if k in source:
+            target[k] = source[k]
+
 def addDocumentNodeFromFile(graph, source):
     '''
     Add File and Document nodes from an external source file
@@ -262,7 +270,7 @@ def addDocumentNodeFromFile(graph, source):
     Returns the Document node or error as response dict
     '''
 
-    # First add the file node
+    # File node
 
     result = addFile(graph, source)
     if result['status'] == 'error':
@@ -283,7 +291,29 @@ def addDocumentNodeFromFile(graph, source):
     result = extractText(fpath, fdir/"text.txt", replace=False)
 
     result = fileInspection(fnode)
+
+    # Document node
+
+    # Based on the file inspection determine the document type
+    fdata = result['data']
+    dnode = graph.Node('Document')
+    if 'preprintsource' in fdata:
+        dnode['type'] = 'preprint'
+        copyExistingKeys(['preprintid','preprintclass','preprintsource'], fdata, dnode)
+
+    elif 'isbn' in fdata:
+        dnode['type'] = 'book'
+        copyExistingKeys(['isbn'], fdata, dnode)
+
+    else:
+        dnode['type'] = 'unknown'
+
+    copyExistingKeys(['doi','issn'], fdata, dnode)
+
+
+    print()
     print(result)
+    print(dnode.data)
 
 
 # --------------------------------------------------------------------------
@@ -379,17 +409,10 @@ def fileInspection(filenode):
     return result
 
 # --------------------------------------------------------------------------
-def metaDiscovery(documentnode, fromfile=False):
+def metaDiscovery(documentnode):
     '''
     Discover and populate meta info for ducument
-
-    If fromfile then grab id from the leading File node
     '''
-
-    if fromfile:
-        # Grab any id's from leading file
-        filenode = documentnode.outN('n.kind==File', SORT='e.data.order').one
-        # TODO finish
 
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
     result = eek.runEeks('Meta Discovery', documentnode)

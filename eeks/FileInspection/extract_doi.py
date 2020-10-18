@@ -45,6 +45,8 @@ class identifyDOIEek(Eek):
                 extractDOI = re.search('(?<=doi).?10.1073/pnas\.\d+', fulltext.lower().replace('pnas','/pnas')) # PNAS fix
             if not extractDOI :
                 extractDOI = re.search('10\.1083/jcb\.\d{9}', fulltext.lower()) # JCB fix
+            if not extractDOI :
+                extractDOI = re.search('(?<=doi.org/)10\.\d{4}/\S*[0-9]', fulltext.lower()) # NJP and others
 
             if extractDOI :
                 cleanDOI = extractDOI.group(0).replace(':','').replace(' ','')
@@ -60,7 +62,7 @@ class identifyDOIEek(Eek):
                 if len(cleanDOI) > 40 :
                     cleanDOItemp = re.sub(r'\d\.\d', '000', cleanDOI)
                     reps = {'.':'A', '-':'0'}
-                    cleanDOItemp = replace_all(cleanDOItemp[8:], reps)
+                    # cleanDOItemp = replace_all(cleanDOItemp[8:], reps)
                     digitStart = 0
                     for i in range(len(cleanDOItemp)) :
                         if cleanDOItemp[i].isdigit() :

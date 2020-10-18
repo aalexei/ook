@@ -1,7 +1,7 @@
 from ook_core.eek import Eek
 import logging
 
-class setBibkey(Eek):
+class setCitekey(Eek):
     type = "Meta Discovery OFF"
     priority = 1.7
     

@@ -14,8 +14,8 @@ def extractArxivInfo(line):
     so = re.search(r'arXiv:(?P<eprint>\d{4}\.\d{4,5})(?P<v>(v\d+))', line)
 
     if so:
-        data['preprintid'] = so.group('eprint')
         data['preprintversion'] = int(so.group('v')[1:])
+        data['preprintid'] = so.group('eprint')+'v{}'.format(data['preprintversion'])
 
     so = re.search(r' \[(?P<class>[\w\-\.]+)\] ', line)
     if so:
@@ -24,9 +24,11 @@ def extractArxivInfo(line):
     # ID style pre 2007
     so = re.search(r'arXiv:(?P<class>[\w\-\.]+)/(?P<eprint>\d{7})\s*(?P<v>(v\d+))', line)
     if so:
-        data['preprintclass'] = so.group('class')
-        data['preprint'] = so.group('eprint')
         data['preprintversion'] = int(so.group('v')[1:])
+        data['preprintclass'] = so.group('class')
+        data['preprintid'] = so.group('eprint')+'v{}'.format(data['preprintversion'])
+
+    # TODO is version always part of the id?
 
     # Date string
     so = re.search(r'(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})', line)

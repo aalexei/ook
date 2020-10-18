@@ -54,7 +54,12 @@ def add(dbdirpath, filepaths):
             print('file {} does not exist, skipping'.format(filepath))
             continue
 
-        addDocumentNodeFromFile(g, filepath)
+        dnode = addDocumentNodeFromFile(g, filepath)
+
+
+    # TODO Also need:
+    # Find/Add Person Nodes with links
+    # Find/Add source Node with links
 
 
 
