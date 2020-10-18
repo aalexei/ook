@@ -7,26 +7,26 @@ MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 
 def extractArxivInfo(line):
 
     # Include the arxiv line so we can refine the regex
-    data = {'arxivline':line}
-    data['archive'] = 'arXiv'
+    data = {'src_preprint':line}
+    data['preprintsource'] = 'arXiv'
 
     # ID style from 2007
     so = re.search(r'arXiv:(?P<eprint>\d{4}\.\d{4,5})(?P<v>(v\d+))', line)
 
     if so:
-        data['eprint'] = so.group('eprint')
-        data['version'] = int(so.group('v')[1:])
+        data['preprintid'] = so.group('eprint')
+        data['preprintversion'] = int(so.group('v')[1:])
 
     so = re.search(r' \[(?P<class>[\w\-\.]+)\] ', line)
     if so:
-        data['class'] = so.group('class')
+        data['preprintclass'] = so.group('class')
 
     # ID style pre 2007
     so = re.search(r'arXiv:(?P<class>[\w\-\.]+)/(?P<eprint>\d{7})\s*(?P<v>(v\d+))', line)
     if so:
-        data['class'] = so.group('class')
-        data['eprint'] = so.group('eprint')
-        data['version'] = int(so.group('v')[1:])
+        data['preprintclass'] = so.group('class')
+        data['preprint'] = so.group('eprint')
+        data['preprintversion'] = int(so.group('v')[1:])
 
     # Date string
     so = re.search(r'(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})', line)

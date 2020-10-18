@@ -2,8 +2,8 @@
 import os, sys
 from pathlib import Path
 import argparse, pprint
-from ook_core.ook import OokGraph
-
+from ook_core.ook import OokGraph, addDocumentNodeFromFile
+from ook_core.eek import collectEeks
 
 def createdb(path):
     '''
@@ -36,17 +36,25 @@ def info(path):
     pprint.pprint(g.stats)
 
 
-def add(dbdirpath, filepath):
+def add(dbdirpath, filepaths):
 
     dbpath = dbdirpath/"graph.db"
 
     if not dbpath.exists():
-        raise Exception('db {} does not exit'.format(dbpath))
-    if not filepath.exists():
-        raise Exception('file {} does not exit'.format(filepath))
-    print("Add {} to {}".format(filepath, dbpath))
+        raise Exception('db {} does not exist'.format(dbpath))
 
+    gpath = dbdirpath/"graph.db"
+    g = OokGraph(gpath.as_posix())
 
+    # Make sure we've collected the eeks
+    collectEeks(g.ookeekdir)
+
+    for filepath in filepaths:
+        if not filepath.exists():
+            print('file {} does not exist, skipping'.format(filepath))
+            continue
+
+        addDocumentNodeFromFile(g, filepath)
 
 
 
@@ -64,7 +72,7 @@ if __name__ == "__main__":
 
     parser_add = sub.add_parser('add', help='Add file to Ook database')
     parser_add.add_argument('dbpath', nargs='?', help='path to ook database',type=Path)
-    parser_add.add_argument('filepath', nargs='?', help='file to add Ook', type=Path)
+    parser_add.add_argument('filepaths', nargs='+', help='files to add Ook', type=Path)
     args=parser.parse_args()
     # print(args)
 
@@ -74,4 +82,4 @@ if __name__ == "__main__":
     elif args.cmd == 'info':
         info(args.dbpath)
     elif args.cmd == 'add':
-        add(args.dbpath, args.filepath)
+        add(args.dbpath, args.filepaths)

@@ -70,7 +70,7 @@ The following information is deprecated:
 
 **** type
      string 
-    all: {'techreport', 'pdfthesis', 'preprint', 'article', 'book', 'inproceedings'}
+    all: {'unpublished', 'thesis', 'preprint', 'article', 'book', 'inproceedings'}
 **** eprint
      string
      all appear to be valid arxiv numbers
@@ -89,13 +89,13 @@ The following information is deprecated:
      e.g. Birkhäuser-Verlag
 **** number
      string
-**** times_read
+**** OOKDEV times_read
      int
 **** citekey
      string
     e.g. ISI:000189441500019
     e.g. 00kwiat498
-**** papersuuid
+**** OOKDEV papersuuid
      string
      e.g. C982DBB1-E12A-410B-A680-56101D67C632
 **** doi

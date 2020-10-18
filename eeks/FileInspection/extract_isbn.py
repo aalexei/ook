@@ -82,7 +82,7 @@ class identifyISBNEek(Eek):
             for i,line in enumerate(lines):
                 if 'isbn' in line.lower():
                     segment = ' '.join(lines[i:min(i+5,len(lines))])
-                    data = {'isbnsource':segment}
+                    data = {'src_isbn':segment}
                     isbn = extractISBN(segment)
                     if isbn is not None:
                         data['isbn'] = isbn

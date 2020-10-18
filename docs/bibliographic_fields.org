@@ -20,6 +20,12 @@ A list of urls for the work. May be present on all works and not considered bibl
 ** keywords
 Help in searching and classification
 
+** doi
+A Digital Object Identifier, is a string of numbers, letters and symbols used to permanently identify an article or document and link to it on the web.
+
+** issn
+An ISSN is an 8-digit code used to identify newspapers, journals, magazines and periodicals of all kinds and on all media–print and electronic.
+
 * Related nodes
 
 Some parts of the bibliographic reference are in other nodes, e.g. journals are a separate /Source/ node. Authors are special in that they are both other nodes of type /Person/ and a local field. See [[* Note: person list]].
@@ -52,7 +58,6 @@ Has the following entries:
 *** name
 *** location
 
-
 ** _preprintsource
 (/Source/ node)
 The archive, repository, service, or system the preprint exists in. e.g. arxiv, jstor, PubMed, hdls etc.
@@ -79,7 +84,7 @@ An article from a journal or magazine. Formally published.
 A book with with one or more authors or editors and an explicit publisher.
 
 - required: [[author]] [[editor]] [[title]] [[year]]
-- optional: [[volume]] [[number]] [[series]] [[edition]] [[month]] [[day]] [[howpublished]]
+- optional: [[volume]] [[number]] [[series]] [[edition]] [[month]] [[day]] [[howpublished]] [[isbn]]
 - separate: [[_publisher]]
 
 ** inbook
@@ -112,17 +117,12 @@ A PhD, Master's or Honours thesis. Written for an educational institution to sat
 
 ** preprint
 A preprint of a work that intends to be published. Expectation is that there will probably be a very similar published work
+See [[Note: preprints]]
 
-- required: [[author]] [[title]] [[year]] [[preprintid]] [[preprintclass]]
-- optional: [[month]] [[day]]
+- required: [[author]] [[title]] [[year]] [[preprintid]]
+- optional: [[month]] [[day]] [[preprintclass]]
 - separate: [[_preprintsource]]
 
-*** TODO name of source
-
-eprinttype eprinsource publisher collection
-could make them all 'source'
-*** TODO preprintclass -> subtype
-*** TODO preprintid -> id / identifier
 
 ** unpublished
 A document having an author and title, but not formally published.
@@ -203,12 +203,14 @@ Some journal papers are identified by an /articleid/ rather than starting page.
 Start page for article in journal or inbook section
 *** TODO treat article numbers as startpages?
 What is the end page then?
+probably not, formatting should be a little different
 
 ** endpage
 End page for article in journal or inbook section
-*** TODO do we need endf page?
+*** TODO do we need end page?
 Not needed to identify the work from print reference
 Not needed for number of pages as we determine that from the file
+
 
 ** doi
 Digital Object Identifier
@@ -216,8 +218,12 @@ Digital Object Identifier
 ** isbn
 International Standard Book Number
 
+** issn
+An ISSN is an 8-digit code used to identify newspapers, journals, magazines and periodicals of all kinds and on all media–print and electronic. In many countries, an ISSN is mandatory for all publications subject to the legal deposit.
+
 ** abstract
 The articles abstract
+
 ** subtype
 A further division. e.g. for thesis: PhD, Masters, Honours
 of unpublished this could be Presentation, Course, Lecture etc
@@ -225,9 +231,9 @@ of unpublished this could be Presentation, Course, Lecture etc
 ** howpublished
 A publication notice for unusual publications which do not fit into any of the common categories.
 
-
 ** url
 The url for an /online/ reference item
+
 ** accessdate
 Date url was accessed for /online/ reference as a tuple of integers: (year,month,day).
 
@@ -237,15 +243,49 @@ Keeping the dates as separate /year/, /month/, /day/ fields makes them easy to u
 
 ** Note: preprints
 
-from: http://mirror.aarnet.edu.au/pub/CTAN/macros/latex/contrib/biblatex/doc/biblatex.pdf sec 3.13.7
+Preprints represent papers in an archive where it's expected that a very similar version will be published
+
+Represent preprint with 4 fields: preprintid, preprintclass, [[preprintversion]] and _preprintsource["name"]
 
 e.g.
+
+preprintid = "1902.08490"
+preprintclass = "quant-ph"
+_preprintsource = {"name":"arXiv"}
+
+N.B. For online collections that are the endpoint, the standard article type can be used together with [[volume]] and [[articleid]].
+
+*** biblatex
+
+from: http://mirror.aarnet.edu.au/pub/CTAN/macros/latex/contrib/biblatex/doc/biblatex.pdf sec 3.13.7
+
+Biblatex provides eprint, eprinttype, and eprintclass
+
+eprint is the id, eprinttype (archiveprefix) holds the archive name, and the optional eprintclass (primaryclass) provides additional information to eprinttype
+
+e.g.
+arxiv old:
 eprint = {math/0307200v3},
 eprinttype = {arxiv},
 
+arxiv new (April 2007 onward):
 eprint = {1008.2849v1},
 eprinttype = {arxiv},
 eprintclass = {cs.DS}
+
+arXiv:0706.1234v1 [math.FA].
+
+jstor:
+eprint = {number},
+eprinttype = {jstor},
+
+pubmed:
+eprint = {pmid},
+eprinttype = {pubmed},
+
+Google books:
+eprint = {XXu4AkRVBBoC},
+eprinttype = {googlebooks},
 
 i.e.
 archiveprefix = eprinttype
@@ -253,7 +293,12 @@ primaryclass = eprintclass
 
 Archives: arXiv, jstor, PubMed, hdls
 
-N.B. For online collections that are the endpoint, the standard article type can be used together with [[volume]] and [[articleid]].
+In ook use slightly different names to emphasise preprint nature
+
+preprintid = eprint
+preprintclass = eprintclass
+_preprintsource = eprinttype
+
 ** Note: person list
 A python list of dictionaries with the following entries. Accents are handled by unicode.
 

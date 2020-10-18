@@ -238,6 +238,9 @@ def unparse(data):
 
 
 def getAuthorList(n):
+    '''
+    Given a Document node, fetch the author list from linked Person nodes
+    '''
     author_list = []
     authors = n.outN('e.kind=="Author"', ORDER='e.data.order')
     for author in authors:
@@ -252,6 +255,37 @@ def getAuthorList(n):
     return author_list
 
 
+def addDocumentNodeFromFile(graph, source):
+    '''
+    Add File and Document nodes from an external source file
+
+    Returns the Document node or error as response dict
+    '''
+
+    # First add the file node
+
+    result = addFile(graph, source)
+    if result['status'] == 'error':
+        return result
+
+    if result['status'] == 'exists':
+        # the file node already exists so grab and return the document node
+        # TODO check the following
+        fnode = result['node']
+        dnode = fnode.inN('n.kind = "Document"').one
+        return {'status':'exists', 'document':dnode}
+
+    fnode = result['node']
+    fpath = graph.filepath(fnode)
+    fdir = fpath.parent
+
+    # Extract the text
+    result = extractText(fpath, fdir/"text.txt", replace=False)
+
+    result = fileInspection(fnode)
+    print(result)
+
+
 # --------------------------------------------------------------------------
 # Low level
 def addFile(graph, source):
@@ -263,8 +297,6 @@ def addFile(graph, source):
     If file already exists in DB just return node
     return: {status:ok, node}|{status:exists, node}|{status:error, error}
     '''
-
-    config = Config(Path(graph.path).parent)
 
     # By default treat paths as type Path
     source = Path(source)
