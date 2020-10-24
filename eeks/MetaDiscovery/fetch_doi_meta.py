@@ -18,7 +18,7 @@ class fetchDOIMeta(Eek):
             #headers = {"accept": "application/citeproc+json"}
             headers = {"accept": "application/x-bibtex"}
             
-            url = "http://dx.doi.org/" + item['doi']
+            url = "http://doi.org/" + item['doi']
             
             logging.info('Fetching DOI metadata from %s', url)
             req = urllib.request.Request(url, None, headers)
@@ -32,4 +32,4 @@ class fetchDOIMeta(Eek):
         
         return {}
     
-
+# TODO switch to json

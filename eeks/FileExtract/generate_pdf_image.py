@@ -6,7 +6,7 @@ class generateFileImageEek(Eek):
     type = "Extract Other"
     priority = 1.1
 
-    def run(self, sourcepath, textpath):
+    def run(self, sourcepath):
 
         if sourcepath.suffix=='.pdf':
             imagepath = sourcepath.parent/"page1.png"

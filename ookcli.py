@@ -4,6 +4,9 @@ from pathlib import Path
 import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile
 from ook_core.eek import collectEeks
+import logging
+
+logging.basicConfig(level=logging.DEBUG)
 
 def createdb(path):
     '''
@@ -54,7 +57,11 @@ def add(dbdirpath, filepaths):
             print('file {} does not exist, skipping'.format(filepath))
             continue
 
-        dnode = addDocumentNodeFromFile(g, filepath)
+        result = addDocumentNodeFromFile(g, filepath)
+
+        if result['status'] != 'error':
+            dnode = result['document']
+            print(dnode.data)
 
 
     # TODO Also need:

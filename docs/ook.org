@@ -226,22 +226,49 @@ code the list of registered /Eeks/ is scanned for particular types and executed.
 It's easy to override application /Eeks/ or to add new ones.
 
 ** Eek Types
+
+The following are the types of /Eeks/ and their duck-typing signatures. In all cases the data returned should be a python dictionary. These return values all get merged together into a final data dictionary. Exceptions get logged as errors.
+
 *** "Extract Text"
 Generate a full-text file named "text.txt" from the pdf/djvu etc file in same dir as file
+
+#+BEGIN_SRC python
+def run(self, source, destination):
+    # extract text of source to destination
+    return {}
+#+END_SRC
+
+
 
 *** "Extract Other"
 Generate 1st page image
 Others? Generates cache files in same dir as main file
 
+Not fully implemented yet
+
+
 *** "File Inspection"
-Extract info from text or binary file
-e.g. DOI, ISSN, number of pages, arXiv number
-Info gathered becomes keys in File node
-N.B. A document may link to several files (e.g. supplementary material, dataset) which
-may have different DOI etc
+Extract info from text or binary file e.g. DOI, ISSN, number of pages, arXiv number. Info gathered are returned in a python dictionary and get merged together. Eventually these get added to a File node.
+
+N.B. A document may link to several files (e.g. supplementary material, dataset) which may have different DOI etc
+
+#+BEGIN_SRC python
+def run(self, sourcepath, textpath):
+
+    # code to extract info from sourcepath or textpath (usually text)
+
+    return data_dict
+#+END_SRC
 
 *** "Meta Discovery"
-Get Documents metaday based on DOI/ arXiv number etc
+Get Documents metadata based on DOI/ arXiv number etc
+
+#+BEGIN_SRC python
+def run(self, data_dict):
+    # Look up metadata based on info in data_dict
+    return metadata_dict
+#+END_SRC
+
 
 * Search
 

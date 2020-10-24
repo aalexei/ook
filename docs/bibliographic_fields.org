@@ -120,7 +120,7 @@ A preprint of a work that intends to be published. Expectation is that there wil
 See [[Note: preprints]]
 
 - required: [[author]] [[title]] [[year]] [[preprintid]]
-- optional: [[month]] [[day]] [[preprintclass]]
+- optional: [[month]] [[day]] [[preprintclass]] [[preprintversion]]
 - separate: [[_preprintsource]]
 
 
@@ -183,6 +183,9 @@ See [[Note: preprints]]
 
 ** preprintclass
 Additional information related to the resource indicated by the eprinttype field. This could be a section of an archive, a path indicating a service, a classification of some sort
+
+** preprintversion
+arXiv papers have a version number. This is not part of the stored [[preprintid]] but should be appended as e.g. "v3" to the id if necessary.
 
 ** volume
 volume of journal or multi-volume book

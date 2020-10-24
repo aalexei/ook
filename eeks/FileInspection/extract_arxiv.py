@@ -13,9 +13,12 @@ def extractArxivInfo(line):
     # ID style from 2007
     so = re.search(r'arXiv:(?P<eprint>\d{4}\.\d{4,5})(?P<v>(v\d+))', line)
 
+    # Note the version is not used in searching on the arxiv to get the metadata
+    # so treat it as side information to be tresented separately
+
     if so:
         data['preprintversion'] = int(so.group('v')[1:])
-        data['preprintid'] = so.group('eprint')+'v{}'.format(data['preprintversion'])
+        data['preprintid'] = so.group('eprint')
 
     so = re.search(r' \[(?P<class>[\w\-\.]+)\] ', line)
     if so:
@@ -27,8 +30,6 @@ def extractArxivInfo(line):
         data['preprintversion'] = int(so.group('v')[1:])
         data['preprintclass'] = so.group('class')
         data['preprintid'] = so.group('eprint')+'v{}'.format(data['preprintversion'])
-
-    # TODO is version always part of the id?
 
     # Date string
     so = re.search(r'(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})', line)
@@ -59,8 +60,8 @@ class identifyARXIVEek(Eek):
                 data = extractArxivInfo(line)
                 
                 return data
-
-        return {}
+        else:
+            return {}
 
 # ===============================================================================
 if __name__ == "__main__":

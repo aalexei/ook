@@ -237,6 +237,10 @@ def unparse(data):
     return '\n'.join(out)
 
 
+def monthNumber(month):
+    months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+    return months.index(month[:3].lower()) + 1
+
 def getAuthorList(n):
     '''
     Given a Document node, fetch the author list from linked Person nodes
@@ -263,58 +267,136 @@ def copyExistingKeys(keys, source, target):
         if k in source:
             target[k] = source[k]
 
+
+def copyUserKeys(source, target, overwrite=False):
+    '''
+    Copy keys from source to target skipping over 'kind','uid','ctime','mtime'
+    '''
+    for k in source.keys():
+        if k not in ['kind','uid','ctime','mtime'] and not (overwrite and k in target):
+            target[k] = source[k]
+
+
 def addDocumentNodeFromFile(graph, source):
     '''
     Add File and Document nodes from an external source file
 
     Returns the Document node or error as response dict
+    return: {status:ok, document}|{status:exists, document}|{status:error, error}
     '''
 
     # File node
 
+    # If we were unable to create a file node report the error
     result = addFile(graph, source)
     if result['status'] == 'error':
         return result
 
+    fnode = result['node']
+
+    # if the file node is already in the DB the document node
+    # might be too.
     if result['status'] == 'exists':
         # the file node already exists so grab and return the document node
         # TODO check the following
-        fnode = result['node']
         dnode = fnode.inN('n.kind = "Document"').one
-        return {'status':'exists', 'document':dnode}
+        if dnode is not None:
+            logging.debug("Returning existing Document node")
+            return {'status':'exists', 'document':dnode}
 
-    fnode = result['node']
-    fpath = graph.filepath(fnode)
-    fdir = fpath.parent
+        # If the file node was already in the DB don't extract data again
+        # just assume it's all in fnode. Other functions will deal with
+        # re-extracting data for existing nodes
+        fdata = fnode.data.copy()
 
-    # Extract the text
-    result = extractText(fpath, fdir/"text.txt", replace=False)
+    else:
+        # File node is new
+        fpath = graph.filepath(fnode)
+        fdir = fpath.parent
 
-    result = fileInspection(fnode)
+        # Extract the text
+        result = extractText(fpath, fdir/"text.txt", replace=False)
+
+        result = fileInspection(fnode)
+
+        copyUserKeys(result['data'], fnode)
+        fnode.save()
+
 
     # Document node
 
     # Based on the file inspection determine the document type
-    fdata = result['data']
     dnode = graph.Node('Document')
-    if 'preprintsource' in fdata:
+    if 'preprintsource' in fnode:
         dnode['type'] = 'preprint'
-        copyExistingKeys(['preprintid','preprintclass','preprintsource'], fdata, dnode)
+        copyExistingKeys(['preprintid','preprintclass','preprintsource'], fnode, dnode)
 
-    elif 'isbn' in fdata:
+    elif 'isbn' in fnode:
         dnode['type'] = 'book'
-        copyExistingKeys(['isbn'], fdata, dnode)
+        copyExistingKeys(['isbn'], fnode, dnode)
+        copyExistingKeys(['isbn'], fnode, dnode)
 
     else:
         dnode['type'] = 'unknown'
 
-    copyExistingKeys(['doi','issn'], fdata, dnode)
+    copyExistingKeys(['doi','issn'], fnode, dnode)
 
+
+    # arxiv items may also wrongly have a doi for the published article
+    item = {}
+    if 'preprintsource' in dnode:
+        copyExistingKeys(['preprintid','preprintclass','preprintsource'], dnode, item)
+    else:
+        copyExistingKeys(['doi','isbn'], dnode, item)
+       
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    result = eek.runEeks('Meta Discovery', item)
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+
+    if result['status'] == 'error':
+        return result
+
+    data = result['data']
 
     print()
-    print(result)
-    print(dnode.data)
+    print(data)
+    print()
+    # now make sense of the data gathered
+    # First common fields
+    copyExistingKeys(['author','title','abstract','url','urls','doi','isbn', 'year'],
+                     data, dnode)
 
+    # now identify type and copy common fields
+    # class key from doi has type info
+    if dnode['type'] == 'preprint':
+        # already identified as a preprint
+        copyExistingKeys(['preprintclass','comment'],
+                         data, dnode)
+        # TODO link to preprint source
+       
+    elif dnode['type'] == 'book' or data.get('class','')=='book':
+        dnode['type'] = 'book'
+        copyExistingKeys(['publisher'], data, dnode)
+
+    elif 'journal' in data or data.get('class','')=='article':
+        dnode['type'] = 'article'
+        copyExistingKeys(['doi','isbn'], data, dnode)
+        if 'month' in data:
+            m = monthNumber(data['month'])
+            dnode['month'] = m
+
+    # copyUserKeys(data, dnode, overwrite=False)
+    # TODO year should be an int
+    # TODO wrap month in try: clause
+    # TODO refactor to a 'sanitise' function? i.e. raw input to matching bibligraphic fields
+
+    # dnode.save()
+    # e=graph.Edge(dnode,'Attached',fnode)
+    # e['order'] = 1
+    # e.save()
+    logging.debug("Created new node %s",dnode)
+
+    return {'status':'ok', 'document':dnode}
 
 # --------------------------------------------------------------------------
 # Low level
@@ -404,8 +486,6 @@ def fileInspection(filenode):
     result = eek.runEeks('File Inspection', source, text)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
-    # TODO update filenode and save
-   
     return result
 
 # --------------------------------------------------------------------------

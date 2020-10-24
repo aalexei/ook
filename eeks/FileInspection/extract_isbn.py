@@ -57,7 +57,6 @@ def extractISBN(line):
     else:
         isbn = None
 
-
     if isbn is not None:
         isbn = re.sub(r'[\- ]','',isbn)
 

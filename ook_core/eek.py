@@ -26,7 +26,6 @@ def getEeks(eektype=None):
         if eektype is None or (eek.type == eektype):
             matchingeeks.append(eek)
 
-    ## plugins get executed in alphabetical order, first by filename then by internal class
     matchingeeks.sort(key=lambda x: x.priority, reverse=True)
 
     return matchingeeks

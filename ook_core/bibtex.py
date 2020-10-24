@@ -2,7 +2,6 @@
 
 import re, sys, string, logging
 from . import latexenc
-#import latexenc
 
 ## A rough grammar from http://tex.stackexchange.com/questions/16490/the-gold-standard-in-bibtex-databases/16492#16492
 ##
@@ -253,10 +252,12 @@ def splitNames(bib):
             for a in names:
                 if ',' in a:
                     family, given = [t.strip() for t in a.split(',', 1)]
+                    given = [t.strip(' .') for t in given.split()]
                 else:
-                    apieces = [t.strip() for t in a.split()]
+                    apieces = [t.strip(' .') for t in a.split()]
                     family = apieces[-1]
-                    given = ' '.join(apieces[:-1])
+                    #given = ' '.join(apieces[:-1])
+                    given = apieces[:-1]
                 names2.append({'family':family, 'given':given})
                 
             bib[key] = names2
@@ -315,4 +316,3 @@ def parseBibTeXFile(filepath):
 if __name__ == "__main__":
     
     bibs = parseBibTeXFile(sys.argv[1])
-    
