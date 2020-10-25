@@ -5,6 +5,11 @@ These are fields in a /Document/ that allow the item to be found from the writte
 
 The type of reference (e.g. a book or journal article) is held in the field /type/. Each type has additional expected fields and optional fields and there are some field that are native to the /Document/ node. Output formatting will depend on these fields and possibly other nodes like authors and journals.
 
+Related systems:
+- biblatex
+- crossref
+
+
 * Document node fields
 
 /Document/ nodes have the structural /uid/, /mtime/, /ctime/, and /kind/ fields, and also a /type/ field. Depending on the value of /type/ they may be expected to have other bibliographic fields.
@@ -76,51 +81,51 @@ New custom types and fields can easily be defined but formatting templates will 
 ** article
 An article from a journal or magazine. Formally published.
 
-- required: [[author]] [[title]] [[year]]
-- optional: [[volume]] [[number]] [[articleid]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- required: [[author]] [[title]] [[date]]
+- optional: [[volume]] [[number]] [[articleid]] [[startpage]] [[endpage]] [[howpublished]]
 - separate: [[_journal]]
 
 ** book
 A book with with one or more authors or editors and an explicit publisher.
 
-- required: [[author]] [[editor]] [[title]] [[year]]
-- optional: [[volume]] [[number]] [[series]] [[edition]] [[month]] [[day]] [[howpublished]] [[isbn]]
+- required: [[author]] [[editor]] [[title]] [[date]]
+- optional: [[volume]] [[number]] [[series]] [[edition]] [[howpublished]] [[isbn]]
 - separate: [[_publisher]]
 
 ** inbook
 A part of a book. May be a chapter (or section, etc.) and/or a range of pages.
 
-- required: [[author]] [[editor]] [[title]] [[year]] [[booktitle]]
-- optional: [[chapter]] [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- required: [[author]] [[editor]] [[title]] [[date]] [[booktitle]]
+- optional: [[chapter]] [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[howpublished]]
 - separate: [[_publisher]]
 
 ** proceedings
 The proceedings of a conference. Contains contributions by distinct authors which have their own title. The work as a whole has no overall author but it will usually have an editor.
 
-- required: [[title]] [[year]]
-- optional: [[editor]] [[volume]] [[number]] [[series]]  [[month]] [[day]] organization [[howpublished]]
+- required: [[title]] [[date]]
+- optional: [[editor]] [[volume]] [[number]] [[series]] organization [[howpublished]]
 - separate: [[_publisher]]
 
 ** inproceedings
 An article in a conference proceedings.
 
-- required: [[author]] [[title]] [[booktitle]] [[year]]
-- optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[month]] [[day]] [[howpublished]]
+- required: [[author]] [[title]] [[booktitle]] [[date]]
+- optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[howpublished]]
 - separate: [[_publisher]]
 
 ** thesis
-A PhD, Master's or Honours thesis. Written for an educational institution to satisfy the requirements for a degree.
+A PhD, Master's, Honours thesis or other. Written for an educational institution to satisfy the requirements for a degree.
 
-- required: [[author]] [[title]] [[institution]] [[year]]
-- optional: [[subtype]] [[month]] [[day]] [[howpublished]]
+- required: [[author]] [[title]] [[institution]] [[date]]
+- optional: [[howpublished]] [[degree]]
 - separate: [[_institution]]
 
 ** preprint
 A preprint of a work that intends to be published. Expectation is that there will probably be a very similar published work
 See [[Note: preprints]]
 
-- required: [[author]] [[title]] [[year]] [[preprintid]]
-- optional: [[month]] [[day]] [[preprintclass]] [[preprintversion]]
+- required: [[author]] [[title]] [[date]] [[preprintid]]
+- optional: [[preprintclass]] [[preprintversion]]
 - separate: [[_preprintsource]]
 
 
@@ -129,13 +134,13 @@ A document having an author and title, but not formally published.
 lecture notes, technical docs
 
 - required: [[author]] [[title]] [[howpublished]]
-- optional: [[day]] [[month]] [[year]] [[subtype]]
+- optional: [[day][date]] [[subtype]]
 
 ** online
 An inherently online source. Maybe transient hence need an access date.
 
 - required: [[url]] [[accessdate]]
-- optional: [[author]] [[title]] [[year]] [[month]] [[day]]
+- optional: [[author]] [[title]] [[date]]
 
 N.B. the /url/ field (used in reference) is different from the /urls/ field (not used in reference)
 
@@ -145,7 +150,7 @@ The linked file (if present) may be of a wide variety of types.
 For use when nothing else fits. Avoid if possible.
 
 - required: [[title]]
-- optional: [[author]] [[howpublished]] [[month]] [[year]] [[day]] [[subtype]]
+- optional: [[author]] [[howpublished]] [[date]] [[subtype]]
 
 
 * Additional bibliographic fields (depending on /type/)
@@ -167,15 +172,12 @@ the title of the main work is given in this field. e.g. the book title for /inbo
 Specification for part of inbook ? e.g. chapter
 *** TODO how to specify
 Stick to bibtex?
-** year
-Year as number.
 
-** month
-Month as number. See [[Note: dates]].
+** date
+Date as a list on integers [year, month, day]. Only year is required
+This differs from BibTeX, where month and day can be strings.
 
-This differs from BibTeX where it can be a string.
-** day
-Day as number. See [[Note: dates]].
+See [[Note: dates]].
 
 ** preprintid
 The electronic identifier of an online publication. This is roughly comparable to a doi but specific to a certain archive
@@ -228,8 +230,10 @@ An ISSN is an 8-digit code used to identify newspapers, journals, magazines and 
 The articles abstract
 
 ** subtype
-A further division. e.g. for thesis: PhD, Masters, Honours
-of unpublished this could be Presentation, Course, Lecture etc
+A further division. e.g. in unpublished this could be Presentation, Course, Lecture etc
+
+** degree
+The degree for a thesis. This is quite varied and should be what is printed on the thesis. See crossref data also.
 
 ** howpublished
 A publication notice for unusual publications which do not fit into any of the common categories.
@@ -238,11 +242,13 @@ A publication notice for unusual publications which do not fit into any of the c
 The url for an /online/ reference item
 
 ** accessdate
-Date url was accessed for /online/ reference as a tuple of integers: (year,month,day).
+Date url was accessed for /online/ reference as a list [year,month,day]. See [[Note: dates]]
 
 * Notes
 ** Note: dates
-Keeping the dates as separate /year/, /month/, /day/ fields makes them easy to use in templates and allows for partial information (maybe only the year is known). Keeping them numerical, makes it easy to sort and templates can substitute in a textual value according to locale.
+Dates kept as a variable length list [year, month, day]. Only /year/ is required. This makes them easy to use in templates and allows for partial information (maybe only the year and month are known). Resolution is only to a day so not much point in considering timezones. Keeping them numerical, makes it easy to sort and templates can substitute in a textual value according to locale.
+
+Also closer to citeproc format and the representation of dates in crossref
 
 ** Note: preprints
 
