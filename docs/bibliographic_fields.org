@@ -37,6 +37,9 @@ Some parts of the bibliographic reference are in other nodes, e.g. journals are 
 
 Field taken from another node will be populated before being handed to a formatter. In these cases the fields will start with an underscore '_' indicating they are local values that don't get stored in the item.
 
+NB Some of these fields have the sane data per-item. Undecided as to best practice. Item level data validated by crossref/publisher separate linked object more efficient but may be incorrectly linked?
+
+
 ** _publisher
 (/Source/ node)
 Details of the publisher as a dictionary with the following entries
@@ -45,6 +48,7 @@ Name of publisher
 *** location
 the location of the publisher
 replaces /BibTeX/ address, 'address' implies more accuracy than the city for instance.
+
 ** _journal
 (/Source/ node)
 Details of the journal as a dictionary with the following entries

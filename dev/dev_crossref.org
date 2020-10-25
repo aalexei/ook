@@ -1,8 +1,10 @@
+#+TITLE: Develop crossref eek
 
 #+BEGIN_SRC python :results output :session ook
 import json
 from crossref_commons import retrieval
 from pprint import pprint
+from crossref_commons.sampling import get_sample
 #+END_SRC
 
 #+RESULTS:
@@ -11,6 +13,7 @@ from pprint import pprint
 : Type "help", "copyright", "credits" or "license" for more information.
 : >>> >>> python.el: native completion setup loaded
 
+The key functions to search and parse crossref
 
 
 #+BEGIN_SRC python :results output :session ook
@@ -46,7 +49,6 @@ def flatten(item):
         return '; '.join(item)
     else:
         return item
-
 
 def convertDate(item):
     '''
@@ -94,7 +96,7 @@ def crossref2ook(r):
         if 'container-title-short' in r:
             J['short'] = firstIfList(r['container-title-short'])
         if len(J)>0:
-            data['_journal'] = J
+            data['journal'] = J
 
     elif T in ["book-track","book-part","book-section","book-chapter"]:
         data['type'] = 'inbook'
@@ -138,6 +140,7 @@ def crossref2ook(r):
     copyKey(r,'title',data, convert=firstIfList)
     copyKey(r,'abstract',data)
     copyKey(r,'DOI',data,'doi')
+    copyKey(r,'ISSN',data,'issn',convert=firstIfList)
 
     # NB ISBN should always return a list according to spec
     copyKey(r,'ISBN',data,'isbn')
@@ -148,8 +151,11 @@ def crossref2ook(r):
 
     if data['type'] not in ['article']:
         # for articles keep journal info not publisher
-        copyKey(r,'publisher',data)
-        copyKey(r,'publisher-location',data,'location')
+        if 'publisher' in r:
+            pub={}
+            copyKey(r,'publisher',pub,'name')
+            copyKey(r,'publisher-location',pub,'location')
+        data['publisher'] = pub
 
     copyKey(r,'volume',data)
 
@@ -169,13 +175,6 @@ def crossref2ook(r):
         if len(authors)>0:
             data['author'] = authors
 
-    # if 'issued' in r and 'date-parts' in r['issued']:
-    #     dp = r['issued']['date-parts'][0]
-    #     data['year'] = dp[0]
-    #     if len(dp) > 1:
-    #         data['month'] = dp[1]
-    #     if len(dp) > 2:
-    #         data['day'] = dp[2]
 
     if 'link' in r:
         urls = []
@@ -310,7 +309,6 @@ pprint(crossref2ook(r))
 - publisher is redundant or not useful in this context
 
 #+BEGIN_SRC python :results output :session ook
-from crossref_commons.sampling import get_sample
 
 filter = {'type': 'dissertation'}
 sample = get_sample(size=5, filter=filter)
@@ -320,14 +318,13 @@ for s in sample:
 
 #+END_SRC
 
-** inproceedings
-
+** others
 
 #+BEGIN_SRC python :results output :session ook
 from crossref_commons.sampling import get_sample
 
-filter = {'type': 'proceedings-article'}
-sample = get_sample(size=5, filter=filter)
+filter = {'type': 'book-chapter'}
+sample = get_sample(size=3, filter=filter)
 for s in sample:
     print('\n\n')
     pprint(s)
@@ -336,850 +333,7 @@ for s in sample:
 
 #+END_SRC
 
-** unpublished, online
 
-#+BEGIN_SRC python :results output :session ook
-from crossref_commons.sampling import get_sample
-
-filter = {'type': 'posted-content'}
-sample = get_sample(size=5, filter=filter)
-for s in sample:
-    print('\n\n')
-    pprint(s)
-    print('--')
-    pprint(crossref2ook(s))
-
-#+END_SRC
-
-#+RESULTS:
-#+begin_example
-{'DOI': '10.26434/chemrxiv.7058033.v1',
- 'URL': 'http://dx.doi.org/10.26434/chemrxiv.7058033.v1',
- 'abstract': '<jats:p>&lt;div&gt;Recent demonstrations of melting in the '
-             'metal-organic framework (MOF) family have '
-             'created&lt;/div&gt;&lt;div&gt;interest in the interfacial domain '
-             'between inorganic glasses and amorphous organic polymers. '
-             'The&lt;/div&gt;&lt;div&gt;chemical and physical behaviour of '
-             'porous hybrid liquids and glasses is of particular '
-             'interest,&lt;/div&gt;&lt;div&gt;though opportunities are limited '
-             'by the inaccessible melting temperatures of many MOFs. '
-             'Here,&lt;/div&gt;&lt;div&gt;we show that the synthetic '
-             'processing technique of flux melting, ‘borrowed’ from the '
-             'inorganic&lt;/div&gt;&lt;div&gt;domain, may be applied to MOFs '
-             'in order to melt materials which do not possess an '
-             'accessible&lt;/div&gt;&lt;div&gt;liquid state in their pure '
-             'form. We employ the high-temperature liquid state of one MOF as '
-             'a solvent&lt;/div&gt;&lt;div&gt;for a secondary, non-melting MOF '
-             'component. Differential scanning calorimetry, small- and '
-             'wideangle&lt;/div&gt;&lt;div&gt;X-ray scattering, electron '
-             'microscopy and X-ray total scattering techniques are used to '
-             'show&lt;/div&gt;&lt;div&gt;the flux melting of the crystalline '
-             'component within the liquid. Gas adsorption and '
-             'positron&lt;/div&gt;&lt;div&gt;annihilation lifetime '
-             'spectroscopy measurements show that this results in enhanced, '
-             'accessible&lt;/div&gt;&lt;div&gt;porosity to a range of guest '
-             'molecules, in the resultant flux melted MOF '
-             'glass.&lt;/div&gt;</jats:p>',
- 'author': [{'affiliation': [],
-             'family': 'Longley',
-             'given': 'Louis',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Collins',
-             'given': 'Sean M.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Smales',
-             'given': 'Glen J.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Erucar',
-             'given': 'Ilknur',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Qiao',
-             'given': 'Ang',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Hou',
-             'given': 'Jingwei',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Doherty',
-             'given': 'Cara M.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Thornton',
-             'given': 'Aaron',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Hill',
-             'given': 'Anita\nJ.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Yu',
-             'given': 'Xiao',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Terrill',
-             'given': 'Nicholas J.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'J Smith',
-             'given': 'Andrew',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Cohen',
-             'given': 'Seth M.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Midgley',
-             'given': 'Paul A.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Keen',
-             'given': 'David\nA.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Telfer',
-             'given': 'Shane G.',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'Bennett',
-             'given': 'Thomas',
-             'sequence': 'first'}],
- 'content-domain': {'crossmark-restriction': False, 'domain': []},
- 'created': {'date-parts': [[2018, 9, 10]],
-             'date-time': '2018-09-10T14:29:26Z',
-             'timestamp': 1536589766000},
- 'deposited': {'date-parts': [[2018, 9, 10]],
-               'date-time': '2018-09-10T14:29:26Z',
-               'timestamp': 1536589766000},
- 'indexed': {'date-parts': [[2020, 3, 24]],
-             'date-time': '2020-03-24T02:10:10Z',
-             'timestamp': 1585015810527},
- 'is-referenced-by-count': 0,
- 'issued': {'date-parts': [[2018, 9, 10]]},
- 'license': [{'URL': 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
-              'content-version': 'unspecified',
-              'delay-in-days': 0,
-              'start': {'date-parts': [[2018, 9, 10]],
-                        'date-time': '2018-09-10T00:00:00Z',
-                        'timestamp': 1536537600000}}],
- 'link': [{'URL': 'https://ndownloader.figshare.com/files/12980630',
-           'content-type': 'unspecified',
-           'content-version': 'vor',
-           'intended-application': 'similarity-checking'}],
- 'member': '316',
- 'posted': {'date-parts': [[2018, 9, 10]]},
- 'prefix': '10.26434',
- 'publisher': 'American Chemical Society (ACS)',
- 'reference-count': 0,
- 'references-count': 0,
- 'score': 1.0,
- 'source': 'Crossref',
- 'subtype': 'other',
- 'title': ['Flux Melting of Metal-Organic Frameworks'],
- 'type': 'posted-content'}
---
-{'abstract': '<jats:p>&lt;div&gt;Recent demonstrations of melting in the '
-             'metal-organic framework (MOF) family have '
-             'created&lt;/div&gt;&lt;div&gt;interest in the interfacial domain '
-             'between inorganic glasses and amorphous organic polymers. '
-             'The&lt;/div&gt;&lt;div&gt;chemical and physical behaviour of '
-             'porous hybrid liquids and glasses is of particular '
-             'interest,&lt;/div&gt;&lt;div&gt;though opportunities are limited '
-             'by the inaccessible melting temperatures of many MOFs. '
-             'Here,&lt;/div&gt;&lt;div&gt;we show that the synthetic '
-             'processing technique of flux melting, ‘borrowed’ from the '
-             'inorganic&lt;/div&gt;&lt;div&gt;domain, may be applied to MOFs '
-             'in order to melt materials which do not possess an '
-             'accessible&lt;/div&gt;&lt;div&gt;liquid state in their pure '
-             'form. We employ the high-temperature liquid state of one MOF as '
-             'a solvent&lt;/div&gt;&lt;div&gt;for a secondary, non-melting MOF '
-             'component. Differential scanning calorimetry, small- and '
-             'wideangle&lt;/div&gt;&lt;div&gt;X-ray scattering, electron '
-             'microscopy and X-ray total scattering techniques are used to '
-             'show&lt;/div&gt;&lt;div&gt;the flux melting of the crystalline '
-             'component within the liquid. Gas adsorption and '
-             'positron&lt;/div&gt;&lt;div&gt;annihilation lifetime '
-             'spectroscopy measurements show that this results in enhanced, '
-             'accessible&lt;/div&gt;&lt;div&gt;porosity to a range of guest '
-             'molecules, in the resultant flux melted MOF '
-             'glass.&lt;/div&gt;</jats:p>',
- 'author': [{'family': 'Longley', 'given': ['Louis']},
-            {'family': 'Collins', 'given': ['Sean', 'M']},
-            {'family': 'Smales', 'given': ['Glen', 'J']},
-            {'family': 'Erucar', 'given': ['Ilknur']},
-            {'family': 'Qiao', 'given': ['Ang']},
-            {'family': 'Hou', 'given': ['Jingwei']},
-            {'family': 'Doherty', 'given': ['Cara', 'M']},
-            {'family': 'Thornton', 'given': ['Aaron']},
-            {'family': 'Hill', 'given': ['Anita', 'J']},
-            {'family': 'Yu', 'given': ['Xiao']},
-            {'family': 'Terrill', 'given': ['Nicholas', 'J']},
-            {'family': 'J Smith', 'given': ['Andrew']},
-            {'family': 'Cohen', 'given': ['Seth', 'M']},
-            {'family': 'Midgley', 'given': ['Paul', 'A']},
-            {'family': 'Keen', 'given': ['David', 'A']},
-            {'family': 'Telfer', 'given': ['Shane', 'G']},
-            {'family': 'Bennett', 'given': ['Thomas']}],
- 'crossref': {'deposited': [2018, 9, 10],
-              'refs-in': 0,
-              'refs-out': 0,
-              'type': 'posted-content'},
- 'date': [2018, 9, 10],
- 'doi': '10.26434/chemrxiv.7058033.v1',
- 'publisher': 'American Chemical Society (ACS)',
- 'title': 'Flux Melting of Metal-Organic Frameworks',
- 'type': 'online',
- 'url': 'http://dx.doi.org/10.26434/chemrxiv.7058033.v1',
- 'urls': [{'name': 'similarity-checking',
-           'url': 'https://ndownloader.figshare.com/files/12980630'}]}
-
-
-
-{'DOI': '10.31227/osf.io/prz2c',
- 'URL': 'http://dx.doi.org/10.31227/osf.io/prz2c',
- 'abstract': '<p>Abstract As a facilitator of the sports industry, Ikatan '
-             'Motor Indonesia (IMI)should be supported by qualified resources '
-             'so that the human resourcemanagement technique can be run '
-             'properly and correctly. Based onprimary and secondary data can '
-             'be focused three dominant factors thatinfluence employee '
-             'performance of the Ikatan Motor Indonesia i.e. (1)Compensation, '
-             '(2) Competence, (3) Talent Management. The samplingmethod used '
-             'was the probability sampling. The research involved '
-             'thepopulation of 85 employees, while the sample size of 70 '
-             'employeeswas determined using Slovin’s formula. The data were '
-             'processed usingthe multiple linear regressions. The results '
-             'showed that compensation,competence and talent management '
-             'simultaneously had positive andsignificant effects on the '
-             'employee performance of Ikatan MotorIndonesia. Partially, '
-             'compensation and talent management had positiveand significant '
-             'impacts on the employee performance of Ikatan MotorIndonesia, '
-             'while competence did not have an effect on the '
-             'employeeperformance of Ikatan Motor Indonesia. Compensation was '
-             'the variablethat has the greatest effect on employee '
-             'performance. Based on theresults of the research, it is expected '
-             'that the management of IkatanMotor Indonesia can pay attention '
-             'to the compensation, competenceand talent management so that the '
-             'employee performance will increase.</p>',
- 'author': [{'ORCID': 'http://orcid.org/0000-0002-8952-6695',
-             'affiliation': [],
-             'authenticated-orcid': True,
-             'family': 'FEBRIANTI',
-             'given': 'WENTY',
-             'sequence': 'first'}],
- 'content-domain': {'crossmark-restriction': False, 'domain': []},
- 'created': {'date-parts': [[2019, 7, 27]],
-             'date-time': '2019-07-27T09:50:24Z',
-             'timestamp': 1564221024000},
- 'deposited': {'date-parts': [[2019, 7, 27]],
-               'date-time': '2019-07-27T09:50:24Z',
-               'timestamp': 1564221024000},
- 'group-title': 'INA-Rxiv',
- 'indexed': {'date-parts': [[2020, 3, 26]],
-             'date-time': '2020-03-26T19:03:43Z',
-             'timestamp': 1585249423495},
- 'is-referenced-by-count': 0,
- 'issued': {'date-parts': [[2019, 7, 27]]},
- 'license': [{'URL': 'https://creativecommons.org/licenses/by/4.0/legalcode',
-              'content-version': 'unspecified',
-              'delay-in-days': 0,
-              'start': {'date-parts': [[2019, 7, 27]],
-                        'date-time': '2019-07-27T00:00:00Z',
-                        'timestamp': 1564185600000}}],
- 'member': '15934',
- 'posted': {'date-parts': [[2019, 7, 27]]},
- 'prefix': '10.31227',
- 'publisher': 'Center for Open Science',
- 'reference-count': 0,
- 'references-count': 0,
- 'relation': {'is-preprint-of': [{'asserted-by': 'subject',
-                                  'id': '10.17605/OSF.IO/X6GU7',
-                                  'id-type': 'doi'}]},
- 'score': 1.0,
- 'source': 'Crossref',
- 'subtype': 'preprint',
- 'title': ['THE EFFECT OF COMPENSATION, COMPETENCE, AND TALENT MANAGEMENT ON '
-           'EMPLOYEES PERFORMANCE OF THE IKATAN MOTOR INDONESIA.'],
- 'type': 'posted-content'}
---
-{'abstract': '<p>Abstract As a facilitator of the sports industry, Ikatan '
-             'Motor Indonesia (IMI)should be supported by qualified resources '
-             'so that the human resourcemanagement technique can be run '
-             'properly and correctly. Based onprimary and secondary data can '
-             'be focused three dominant factors thatinfluence employee '
-             'performance of the Ikatan Motor Indonesia i.e. (1)Compensation, '
-             '(2) Competence, (3) Talent Management. The samplingmethod used '
-             'was the probability sampling. The research involved '
-             'thepopulation of 85 employees, while the sample size of 70 '
-             'employeeswas determined using Slovin’s formula. The data were '
-             'processed usingthe multiple linear regressions. The results '
-             'showed that compensation,competence and talent management '
-             'simultaneously had positive andsignificant effects on the '
-             'employee performance of Ikatan MotorIndonesia. Partially, '
-             'compensation and talent management had positiveand significant '
-             'impacts on the employee performance of Ikatan MotorIndonesia, '
-             'while competence did not have an effect on the '
-             'employeeperformance of Ikatan Motor Indonesia. Compensation was '
-             'the variablethat has the greatest effect on employee '
-             'performance. Based on theresults of the research, it is expected '
-             'that the management of IkatanMotor Indonesia can pay attention '
-             'to the compensation, competenceand talent management so that the '
-             'employee performance will increase.</p>',
- 'author': [{'family': 'FEBRIANTI',
-             'given': ['Wenty'],
-             'orcid': 'http://orcid.org/0000-0002-8952-6695'}],
- 'crossref': {'deposited': [2019, 7, 27],
-              'refs-in': 0,
-              'refs-out': 0,
-              'type': 'posted-content'},
- 'date': [2019, 7, 27],
- 'doi': '10.31227/osf.io/prz2c',
- 'publisher': 'Center for Open Science',
- 'title': 'THE EFFECT OF COMPENSATION, COMPETENCE, AND TALENT MANAGEMENT ON '
-          'EMPLOYEES PERFORMANCE OF THE IKATAN MOTOR INDONESIA.',
- 'type': 'online',
- 'url': 'http://dx.doi.org/10.31227/osf.io/prz2c'}
-
-
-
-{'DOI': '10.5194/epsc2020-431',
- 'URL': 'http://dx.doi.org/10.5194/epsc2020-431',
- 'abstract': '<jats:p>&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Introduction&amp;lt;/strong&amp;gt;: '
-             'The Lockne impact structure, located in central Sweden, is a '
-             'well-preserved marine-target crater that was formed ~470 million '
-             'years ago in the epicontinental sea that covered great part of '
-             'the Baltoscandia [1][2]. The water depth at the time of the '
-             'impact is interpreted to approximately have been 500 meters, or '
-             'possibly more [3]. The nearly horizontal target rocks were '
-             'comprised of, from top to bottom, ~50m of limestone, ~30m of '
-             'dark, organic rich, shale, and Proterozoic crystalline basement '
-             '[1]. The Locke structure consists of a concentric 7.5 km wide '
-             'nested crater, in the basement, surrounded by a 14 km wide outer '
-             'crater, where most of the sediment material was excavated [2]. '
-             'Core drilling in the interior of the nested inner crater '
-             'revealed crater-fill breccias composed mostly by sedimentary '
-             'material, interfingered with crystalline breccia lens (Tandsbyn '
-             'breccia) and resurge deposits (Lockne breccia and Loftarsone). '
-             'Lockne-M&amp;amp;#229;lingen crater doublet has been '
-             'hypothesized to have formed by a rubber-pile '
-             '&amp;amp;#8220;pancake&amp;amp;#8221; shaped impactor [4]. This '
-             'study aims to understand, through numerical simulations, the '
-             'crater formation based on different asteroid parameters such as '
-             'density, shape, and velocity.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Methodology:&amp;lt;/strong&amp;gt; '
-             'The formation of Lockne is being simulated by iSALE, an '
-             'extension of the SALE hydrocode&amp;amp;#160;&amp;amp;#160; '
-             'developed&amp;amp;#160;&amp;amp;#160; '
-             'to&amp;amp;#160;&amp;amp;#160; model&amp;amp;#160;&amp;amp;#160; '
-             'impact&amp;amp;#160;&amp;amp;#160; '
-             'crater&amp;amp;#160;&amp;amp;#160; formation [5,6,7,8]. Current '
-             'study focuses on iSALE-2D simulations with an axisymmetric '
-             'approximation of the original impact problem and a resolution of '
-             '20, 30 and 60 CPPR (cells per projectile radius), depending on '
-             'the simulation. The main question to be explored is the '
-             'influence of the impactor parameters on crater '
-             'development.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;In the 60 CPPR simulations, we consider a '
-             'four-layer target represented by different equations of estate '
-             '(EoS): (1) crystalline basement as granite, (2) 30 meters of '
-             'mudstone as wet tuff, (3) 50 meters of limestone as calcite, and '
-             '(4) 500 meter of sea water. In this case we set a 600-meter wide '
-             'massive asteroid traveling at 20km/sec.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;For the 30 CPPR simulations the model comprises '
-             'a three-layer target: (1) crystalline basement, (2) ~80 meters '
-             'of limestone, and (3) 500 m of sea water. In the first set of 30 '
-             'CPPR, we consider a massive 600-meter wide asteroid with '
-             'velocity of 20 km/sec, and also a 7km/sec simulation where, in '
-             'order to keep the same kinetic energy released by the impact, '
-             'the asteroid diameter was expanded to 1200 m. To compensate the '
-             'doubled volume, we set damage value to the maximum of 1, '
-             'suggesting less cohesive, and more fragmented, '
-             'material.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;The 20 CPPR simulations consider a '
-             '&amp;amp;#8220;pancake&amp;amp;#8221; shaped asteroid based on '
-             'the original and doubled asteroid size. We kept the original '
-             'volume of the asteroid and calculated the new diameter/height in '
-             'an approximately 8:1 ratio. For these simulations, we consider '
-             'the three-layer target (similar to 30 CPPR simulations), '
-             'asteroid damage set to 1, and impact velocity of 7 '
-             'km/sec.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Results and '
-             'Discussion:&amp;amp;#160;&amp;lt;/strong&amp;gt;Cratering '
-             'processes were observed mostly in 30 CPPR simulations, which '
-             'have reached up to ~900 seconds. Simulations show a maximum '
-             'transient crater at approximately 15 seconds, and the ejecta '
-             'curtain starts to collapse over the water layer around 25-30 '
-             'seconds, forming a tsunami wave that moves outwards. Some amount '
-             'of water is kept in the crater interior without being ejected '
-             'and then, at 52 seconds, the sea water starts to move back into '
-             'the crater, gradually filling the structure, bringing ejecta '
-             'sediments and crystalline material. At about 650 seconds the '
-             'water layer is stable and covering the entire 8km wide '
-             'structure.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;In the 30 CPPR simulations, the higher velocity '
-             'simulation revealed a pressure peak of ~90GPa at 0.1 seconds '
-             '(same was observed for 60 CPPR), whereas the lower velocity '
-             'simulations show a peak of ~50GPa, even with the enlarged '
-             'projectile. Temperature peaks are also higher for faster impact, '
-             'being ~8000K for 20km/sec (similar in 60 CPPR) and 1850K for '
-             '12km/sec. The amount of kinetic energy on both cases is similar '
-             'but the velocity itself seems to play an import role in pressure '
-             'and temperature conditions. If not, these significant '
-             'differences can be attributed to different asteroid damage '
-             'values. New simulations, with similar asteroid damage values, '
-             'are being prepared to better understand the influence of damage '
-             'on crater formation. Other differences are related to volume of '
-             'excavated material. Higher speed simulations show a maximum '
-             'transient crater with 8km in diameter and 2.0km in depth, '
-             'whereas lower speed impact show a 7 km wide crater with 2km in '
-             'depth.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;The 20 CPPR simulations with a '
-             '&amp;amp;#8220;pancake&amp;amp;#8221; shaped asteroid were '
-             'performed keeping exactly the same parameters as previous 30 '
-             'CPPR simulations, just changing the asteroid shape. Peak '
-             'pressure and temperature were lower for spherical asteroids '
-             '(Table 1), being the difference in temperature more significant '
-             'than the difference in pressure.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;As future work, we intend to perform '
-             'simulations where the asteroid density is decreased by addition '
-             'of porosity properties to the material. Also, to perfom '
-             'different combinations in order to explore the actual role of '
-             'projectile velocity and damage.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;table border=&amp;quot;1&amp;quot;&amp;gt;\n'
-             '&amp;lt;tbody&amp;gt;\n'
-             '&amp;lt;tr&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Peak&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Spherical projectile&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Ellipsoid projectile&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;/tr&amp;gt;\n'
-             '&amp;lt;tr&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Pressure&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;45 GPa&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;52 GPa&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;/tr&amp;gt;\n'
-             '&amp;lt;tr&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Temperature&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;1850 K&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;11500 K&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;/tr&amp;gt;\n'
-             '&amp;lt;/tbody&amp;gt;\n'
-             '&amp;lt;/table&amp;gt;\n'
-             '&amp;lt;p&amp;gt;Table 1. Peak pressure and temperature for two '
-             'identical simulations except for the &amp;amp;#160;projectile '
-             'shape. Speed: 7km/sec, Damage=1&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;References: '
-             '&amp;lt;/strong&amp;gt;[1] Lindstr&amp;amp;#246;m et al. (2005) '
-             'Impact Studies, Springer 357-388 [2] Orm&amp;amp;#246; et al. '
-             '(2007) Meteoritics &amp;amp; Planet. Sci. 42, 1929-1943 [3] '
-             'Orm&amp;amp;#246; et al. (2002) JGR, 107, 31-39 [4] Sturkell E. '
-             'and Orm&amp;amp;#246; J., EPSC abstracts 2020, EPSC2020-956. [5] '
-             'Melosh H.J. et al. (1992) JGR 97, no. E9, 14735-14759. [6] '
-             'Ivanov B.A. et al. (1997) Int. J. Impact Eng. 20, 411-430. [7] '
-             'Collins G. et al. (2004) MAPS 39, 217-231. [8] Wunnemann K. et '
-             'al. (2006) Icarus 180, 514-527.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Acknowledgements: '
-             '&amp;lt;/strong&amp;gt;The authors are grateful to the CSIC '
-             'financial support for international cooperation: I-LINK project '
-             'LINKA20203 &amp;amp;#8220;Development of a combined capacity of '
-             'numerical and experimental simulation of cosmic impacts with '
-             'special focus on effects of marine '
-             'targets&amp;amp;#8221;.&amp;lt;/p&amp;gt;</jats:p>',
- 'author': [{'affiliation': [],
-             'family': 'De Marchi',
-             'given': 'Leticia',
-             'sequence': 'first'},
-            {'affiliation': [],
-             'family': 'King',
-             'given': 'David',
-             'sequence': 'additional'},
-            {'ORCID': 'http://orcid.org/0000-0002-5810-9442',
-             'affiliation': [],
-             'authenticated-orcid': False,
-             'family': 'Ormö',
-             'given': 'Jens',
-             'sequence': 'additional'},
-            {'affiliation': [],
-             'family': 'Sturkell',
-             'given': 'Erik',
-             'sequence': 'additional'},
-            {'ORCID': 'http://orcid.org/0000-0002-1698-1371',
-             'affiliation': [],
-             'authenticated-orcid': False,
-             'family': 'Agrawal',
-             'given': 'Vinamra',
-             'sequence': 'additional'}],
- 'content-domain': {'crossmark-restriction': False, 'domain': []},
- 'created': {'date-parts': [[2020, 10, 8]],
-             'date-time': '2020-10-08T10:25:38Z',
-             'timestamp': 1602152738000},
- 'deposited': {'date-parts': [[2020, 10, 8]],
-               'date-time': '2020-10-08T10:26:26Z',
-               'timestamp': 1602152786000},
- 'group-title': 'oral',
- 'indexed': {'date-parts': [[2020, 10, 8]],
-             'date-time': '2020-10-08T10:43:11Z',
-             'timestamp': 1602153791645},
- 'is-referenced-by-count': 0,
- 'issued': {'date-parts': [[2020, 10, 8]]},
- 'member': '3145',
- 'posted': {'date-parts': [[2020, 10, 8]]},
- 'prefix': '10.5194',
- 'publisher': 'Copernicus GmbH',
- 'reference-count': 0,
- 'references-count': 0,
- 'score': 1.0,
- 'source': 'Crossref',
- 'subtype': 'other',
- 'title': ['Numerical simulations of Lockne impact crater formation using '
-           'iSALE-2D'],
- 'type': 'posted-content'}
---
-{'abstract': '<jats:p>&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Introduction&amp;lt;/strong&amp;gt;: '
-             'The Lockne impact structure, located in central Sweden, is a '
-             'well-preserved marine-target crater that was formed ~470 million '
-             'years ago in the epicontinental sea that covered great part of '
-             'the Baltoscandia [1][2]. The water depth at the time of the '
-             'impact is interpreted to approximately have been 500 meters, or '
-             'possibly more [3]. The nearly horizontal target rocks were '
-             'comprised of, from top to bottom, ~50m of limestone, ~30m of '
-             'dark, organic rich, shale, and Proterozoic crystalline basement '
-             '[1]. The Locke structure consists of a concentric 7.5 km wide '
-             'nested crater, in the basement, surrounded by a 14 km wide outer '
-             'crater, where most of the sediment material was excavated [2]. '
-             'Core drilling in the interior of the nested inner crater '
-             'revealed crater-fill breccias composed mostly by sedimentary '
-             'material, interfingered with crystalline breccia lens (Tandsbyn '
-             'breccia) and resurge deposits (Lockne breccia and Loftarsone). '
-             'Lockne-M&amp;amp;#229;lingen crater doublet has been '
-             'hypothesized to have formed by a rubber-pile '
-             '&amp;amp;#8220;pancake&amp;amp;#8221; shaped impactor [4]. This '
-             'study aims to understand, through numerical simulations, the '
-             'crater formation based on different asteroid parameters such as '
-             'density, shape, and velocity.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Methodology:&amp;lt;/strong&amp;gt; '
-             'The formation of Lockne is being simulated by iSALE, an '
-             'extension of the SALE hydrocode&amp;amp;#160;&amp;amp;#160; '
-             'developed&amp;amp;#160;&amp;amp;#160; '
-             'to&amp;amp;#160;&amp;amp;#160; model&amp;amp;#160;&amp;amp;#160; '
-             'impact&amp;amp;#160;&amp;amp;#160; '
-             'crater&amp;amp;#160;&amp;amp;#160; formation [5,6,7,8]. Current '
-             'study focuses on iSALE-2D simulations with an axisymmetric '
-             'approximation of the original impact problem and a resolution of '
-             '20, 30 and 60 CPPR (cells per projectile radius), depending on '
-             'the simulation. The main question to be explored is the '
-             'influence of the impactor parameters on crater '
-             'development.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;In the 60 CPPR simulations, we consider a '
-             'four-layer target represented by different equations of estate '
-             '(EoS): (1) crystalline basement as granite, (2) 30 meters of '
-             'mudstone as wet tuff, (3) 50 meters of limestone as calcite, and '
-             '(4) 500 meter of sea water. In this case we set a 600-meter wide '
-             'massive asteroid traveling at 20km/sec.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;For the 30 CPPR simulations the model comprises '
-             'a three-layer target: (1) crystalline basement, (2) ~80 meters '
-             'of limestone, and (3) 500 m of sea water. In the first set of 30 '
-             'CPPR, we consider a massive 600-meter wide asteroid with '
-             'velocity of 20 km/sec, and also a 7km/sec simulation where, in '
-             'order to keep the same kinetic energy released by the impact, '
-             'the asteroid diameter was expanded to 1200 m. To compensate the '
-             'doubled volume, we set damage value to the maximum of 1, '
-             'suggesting less cohesive, and more fragmented, '
-             'material.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;The 20 CPPR simulations consider a '
-             '&amp;amp;#8220;pancake&amp;amp;#8221; shaped asteroid based on '
-             'the original and doubled asteroid size. We kept the original '
-             'volume of the asteroid and calculated the new diameter/height in '
-             'an approximately 8:1 ratio. For these simulations, we consider '
-             'the three-layer target (similar to 30 CPPR simulations), '
-             'asteroid damage set to 1, and impact velocity of 7 '
-             'km/sec.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Results and '
-             'Discussion:&amp;amp;#160;&amp;lt;/strong&amp;gt;Cratering '
-             'processes were observed mostly in 30 CPPR simulations, which '
-             'have reached up to ~900 seconds. Simulations show a maximum '
-             'transient crater at approximately 15 seconds, and the ejecta '
-             'curtain starts to collapse over the water layer around 25-30 '
-             'seconds, forming a tsunami wave that moves outwards. Some amount '
-             'of water is kept in the crater interior without being ejected '
-             'and then, at 52 seconds, the sea water starts to move back into '
-             'the crater, gradually filling the structure, bringing ejecta '
-             'sediments and crystalline material. At about 650 seconds the '
-             'water layer is stable and covering the entire 8km wide '
-             'structure.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;In the 30 CPPR simulations, the higher velocity '
-             'simulation revealed a pressure peak of ~90GPa at 0.1 seconds '
-             '(same was observed for 60 CPPR), whereas the lower velocity '
-             'simulations show a peak of ~50GPa, even with the enlarged '
-             'projectile. Temperature peaks are also higher for faster impact, '
-             'being ~8000K for 20km/sec (similar in 60 CPPR) and 1850K for '
-             '12km/sec. The amount of kinetic energy on both cases is similar '
-             'but the velocity itself seems to play an import role in pressure '
-             'and temperature conditions. If not, these significant '
-             'differences can be attributed to different asteroid damage '
-             'values. New simulations, with similar asteroid damage values, '
-             'are being prepared to better understand the influence of damage '
-             'on crater formation. Other differences are related to volume of '
-             'excavated material. Higher speed simulations show a maximum '
-             'transient crater with 8km in diameter and 2.0km in depth, '
-             'whereas lower speed impact show a 7 km wide crater with 2km in '
-             'depth.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;The 20 CPPR simulations with a '
-             '&amp;amp;#8220;pancake&amp;amp;#8221; shaped asteroid were '
-             'performed keeping exactly the same parameters as previous 30 '
-             'CPPR simulations, just changing the asteroid shape. Peak '
-             'pressure and temperature were lower for spherical asteroids '
-             '(Table 1), being the difference in temperature more significant '
-             'than the difference in pressure.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;As future work, we intend to perform '
-             'simulations where the asteroid density is decreased by addition '
-             'of porosity properties to the material. Also, to perfom '
-             'different combinations in order to explore the actual role of '
-             'projectile velocity and damage.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;table border=&amp;quot;1&amp;quot;&amp;gt;\n'
-             '&amp;lt;tbody&amp;gt;\n'
-             '&amp;lt;tr&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Peak&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Spherical projectile&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Ellipsoid projectile&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;/tr&amp;gt;\n'
-             '&amp;lt;tr&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Pressure&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;45 GPa&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;52 GPa&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;/tr&amp;gt;\n'
-             '&amp;lt;tr&amp;gt;\n'
-             '&amp;lt;td&amp;gt;Temperature&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;1850 K&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;td&amp;gt;11500 K&amp;lt;/td&amp;gt;\n'
-             '&amp;lt;/tr&amp;gt;\n'
-             '&amp;lt;/tbody&amp;gt;\n'
-             '&amp;lt;/table&amp;gt;\n'
-             '&amp;lt;p&amp;gt;Table 1. Peak pressure and temperature for two '
-             'identical simulations except for the &amp;amp;#160;projectile '
-             'shape. Speed: 7km/sec, Damage=1&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;References: '
-             '&amp;lt;/strong&amp;gt;[1] Lindstr&amp;amp;#246;m et al. (2005) '
-             'Impact Studies, Springer 357-388 [2] Orm&amp;amp;#246; et al. '
-             '(2007) Meteoritics &amp;amp; Planet. Sci. 42, 1929-1943 [3] '
-             'Orm&amp;amp;#246; et al. (2002) JGR, 107, 31-39 [4] Sturkell E. '
-             'and Orm&amp;amp;#246; J., EPSC abstracts 2020, EPSC2020-956. [5] '
-             'Melosh H.J. et al. (1992) JGR 97, no. E9, 14735-14759. [6] '
-             'Ivanov B.A. et al. (1997) Int. J. Impact Eng. 20, 411-430. [7] '
-             'Collins G. et al. (2004) MAPS 39, 217-231. [8] Wunnemann K. et '
-             'al. (2006) Icarus 180, 514-527.&amp;lt;/p&amp;gt;\n'
-             '&amp;lt;p&amp;gt;&amp;lt;strong&amp;gt;Acknowledgements: '
-             '&amp;lt;/strong&amp;gt;The authors are grateful to the CSIC '
-             'financial support for international cooperation: I-LINK project '
-             'LINKA20203 &amp;amp;#8220;Development of a combined capacity of '
-             'numerical and experimental simulation of cosmic impacts with '
-             'special focus on effects of marine '
-             'targets&amp;amp;#8221;.&amp;lt;/p&amp;gt;</jats:p>',
- 'author': [{'family': 'De Marchi', 'given': ['Leticia']},
-            {'family': 'King', 'given': ['David']},
-            {'family': 'Ormö',
-             'given': ['Jens'],
-             'orcid': 'http://orcid.org/0000-0002-5810-9442'},
-            {'family': 'Sturkell', 'given': ['Erik']},
-            {'family': 'Agrawal',
-             'given': ['Vinamra'],
-             'orcid': 'http://orcid.org/0000-0002-1698-1371'}],
- 'crossref': {'deposited': [2020, 10, 8],
-              'refs-in': 0,
-              'refs-out': 0,
-              'type': 'posted-content'},
- 'date': [2020, 10, 8],
- 'doi': '10.5194/epsc2020-431',
- 'publisher': 'Copernicus GmbH',
- 'title': 'Numerical simulations of Lockne impact crater formation using '
-          'iSALE-2D',
- 'type': 'online',
- 'url': 'http://dx.doi.org/10.5194/epsc2020-431'}
-
-
-
-{'DOI': '10.5194/hess-2019-142-sc1',
- 'URL': 'http://dx.doi.org/10.5194/hess-2019-142-sc1',
- 'author': [{'affiliation': [],
-             'family': 'Serinaldi',
-             'given': 'Francesco',
-             'sequence': 'first'}],
- 'content-domain': {'crossmark-restriction': False, 'domain': []},
- 'created': {'date-parts': [[2019, 4, 15]],
-             'date-time': '2019-04-15T19:53:48Z',
-             'timestamp': 1555358028000},
- 'deposited': {'date-parts': [[2020, 9, 15]],
-               'date-time': '2020-09-15T02:58:47Z',
-               'timestamp': 1600138727000},
- 'group-title': 'Engineering Hydrology/Stochastic approaches/hess-2019-142',
- 'indexed': {'date-parts': [[2020, 9, 15]],
-             'date-time': '2020-09-15T03:40:17Z',
-             'timestamp': 1600141217327},
- 'is-referenced-by-count': 0,
- 'issued': {'date-parts': [[2019, 4, 15]]},
- 'member': '3145',
- 'posted': {'date-parts': [[2019, 4, 15]]},
- 'prefix': '10.5194',
- 'publisher': 'Copernicus GmbH',
- 'reference-count': 0,
- 'references-count': 0,
- 'relation': {'is-comment-on': [{'asserted-by': 'subject',
-                                 'id': '10.5194/hess-2019-142',
-                                 'id-type': 'doi'}]},
- 'score': 1.0,
- 'source': 'Crossref',
- 'subtype': 'other',
- 'title': ['First-glance suggestion about preserving ACF/CCF'],
- 'type': 'posted-content'}
---
-{'author': [{'family': 'Serinaldi', 'given': ['Francesco']}],
- 'crossref': {'deposited': [2020, 9, 15],
-              'refs-in': 0,
-              'refs-out': 0,
-              'type': 'posted-content'},
- 'date': [2019, 4, 15],
- 'doi': '10.5194/hess-2019-142-sc1',
- 'publisher': 'Copernicus GmbH',
- 'title': 'First-glance suggestion about preserving ACF/CCF',
- 'type': 'online',
- 'url': 'http://dx.doi.org/10.5194/hess-2019-142-sc1'}
-
-
-
-{'DOI': '10.20944/preprints201809.0471.v1',
- 'URL': 'http://dx.doi.org/10.20944/preprints201809.0471.v1',
- 'abstract': '<jats:p>Algaecides are chemicals that cause serious health '
-             'problems. Conventional paints contain algaecides to improve the '
-             'algae resistance on the paint film. Present research has '
-             'suggested an environmental friendly paint formulation that '
-             'focuses on developing algae resistance without having '
-             'algaecides. In this research, Algae growth on newly developed '
-             'paint is modeled by incorporating dirt resistance of paint and '
-             'natural phenomena including humidity, temperature and time '
-             'respectively. The fitted Model revealed explained variation of '
-             '59.65% in the average algae growth, of which, Dirt Resistance, '
-             'Humidity and temperature and some of their interactions play '
-             'significant role in this variation. Model suggests that the '
-             'proposed newly developed paint without algaecides is more '
-             'resilient to algae growth and significantly decreased the '
-             'average algae growth rate by 0.53% as compared to conventional '
-             'paints. Keeping the effect of all other factors constant, if '
-             'dirt resistance of paint (Dc value) increases by one percent, '
-             'average algae growth decreases by 12.98%; when temperature '
-             'increases by 1oC, average algae growth decreases by 22.4%; a '
-             'positive unit change in the joint linear effect dirt resistance, '
-             'temperature and humidity caused a decrease in average algae '
-             'growth by 0.0031%. It was also observed that the individual '
-             'effect of humidity variable was inversely related with average '
-             'algae growth. However the combination of humidity and '
-             'temperature, humidity and dirt resistance, humidity and time, '
-             'and the quadratic effect of humidity were found to increase the '
-             'average algae growth rate. The cubic effect of temperature '
-             'variable by one degree centigrade resulted in decrease of '
-             'average algae growth by 0.000907%.</jats:p>',
- 'accepted': {'date-parts': [[2018, 9, 12]]},
- 'author': [{'affiliation': [],
-             'family': 'Qureshi',
-             'given': 'Sheraz Ahmed',
-             'sequence': 'first'},
-            {'ORCID': 'http://orcid.org/0000-0003-3986-1310',
-             'affiliation': [],
-             'authenticated-orcid': False,
-             'family': 'Shafeeq',
-             'given': 'Amir',
-             'sequence': 'additional'},
-            {'affiliation': [],
-             'family': 'Ijaz',
-             'given': 'Aamir',
-             'sequence': 'additional'},
-            {'affiliation': [],
-             'family': 'Butt',
-             'given': 'Muhammad Moeen',
-             'sequence': 'additional'}],
- 'content-domain': {'crossmark-restriction': False, 'domain': []},
- 'created': {'date-parts': [[2018, 9, 27]],
-             'date-time': '2018-09-27T09:11:15Z',
-             'timestamp': 1538039475000},
- 'deposited': {'date-parts': [[2019, 11, 7]],
-               'date-time': '2019-11-07T09:02:08Z',
-               'timestamp': 1573117328000},
- 'group-title': 'CHEMISTRY',
- 'indexed': {'date-parts': [[2020, 8, 1]],
-             'date-time': '2020-08-01T04:45:45Z',
-             'timestamp': 1596257145942},
- 'is-referenced-by-count': 0,
- 'issued': {'date-parts': [[2018, 9, 25]]},
- 'license': [{'URL': 'http://creativecommons.org/licenses/by/4.0',
-              'content-version': 'unspecified',
-              'delay-in-days': 0,
-              'start': {'date-parts': [[2018, 9, 25]],
-                        'date-time': '2018-09-25T00:00:00Z',
-                        'timestamp': 1537833600000}}],
- 'member': '1968',
- 'posted': {'date-parts': [[2018, 9, 25]]},
- 'prefix': '10.20944',
- 'publisher': 'MDPI AG',
- 'reference-count': 0,
- 'references-count': 0,
- 'relation': {'is-preprint-of': [{'asserted-by': 'subject',
-                                  'id': '10.3390/coatings8120440',
-                                  'id-type': 'doi'}]},
- 'score': 1.0,
- 'source': 'Crossref',
- 'subtype': 'preprint',
- 'title': ['Development of Algae Guard Fa&ccedil;ade Paint with Statistical '
-           'Modeling under Natural Phenomena'],
- 'type': 'posted-content'}
---
-{'abstract': '<jats:p>Algaecides are chemicals that cause serious health '
-             'problems. Conventional paints contain algaecides to improve the '
-             'algae resistance on the paint film. Present research has '
-             'suggested an environmental friendly paint formulation that '
-             'focuses on developing algae resistance without having '
-             'algaecides. In this research, Algae growth on newly developed '
-             'paint is modeled by incorporating dirt resistance of paint and '
-             'natural phenomena including humidity, temperature and time '
-             'respectively. The fitted Model revealed explained variation of '
-             '59.65% in the average algae growth, of which, Dirt Resistance, '
-             'Humidity and temperature and some of their interactions play '
-             'significant role in this variation. Model suggests that the '
-             'proposed newly developed paint without algaecides is more '
-             'resilient to algae growth and significantly decreased the '
-             'average algae growth rate by 0.53% as compared to conventional '
-             'paints. Keeping the effect of all other factors constant, if '
-             'dirt resistance of paint (Dc value) increases by one percent, '
-             'average algae growth decreases by 12.98%; when temperature '
-             'increases by 1oC, average algae growth decreases by 22.4%; a '
-             'positive unit change in the joint linear effect dirt resistance, '
-             'temperature and humidity caused a decrease in average algae '
-             'growth by 0.0031%. It was also observed that the individual '
-             'effect of humidity variable was inversely related with average '
-             'algae growth. However the combination of humidity and '
-             'temperature, humidity and dirt resistance, humidity and time, '
-             'and the quadratic effect of humidity were found to increase the '
-             'average algae growth rate. The cubic effect of temperature '
-             'variable by one degree centigrade resulted in decrease of '
-             'average algae growth by 0.000907%.</jats:p>',
- 'author': [{'family': 'Qureshi', 'given': ['Sheraz', 'Ahmed']},
-            {'family': 'Shafeeq',
-             'given': ['Amir'],
-             'orcid': 'http://orcid.org/0000-0003-3986-1310'},
-            {'family': 'Ijaz', 'given': ['Aamir']},
-            {'family': 'Butt', 'given': ['Muhammad', 'Moeen']}],
- 'crossref': {'deposited': [2019, 11, 7],
-              'refs-in': 0,
-              'refs-out': 0,
-              'type': 'posted-content'},
- 'date': [2018, 9, 25],
- 'doi': '10.20944/preprints201809.0471.v1',
- 'publisher': 'MDPI AG',
- 'title': 'Development of Algae Guard Fa&ccedil;ade Paint with Statistical '
-          'Modeling under Natural Phenomena',
- 'type': 'online',
- 'url': 'http://dx.doi.org/10.20944/preprints201809.0471.v1'}
-#+end_example
 
 * Type conversion
 
@@ -1226,15 +380,17 @@ For the intended use in ook, many of these are not relevant
 
 {"id":"other","label":"Other"},
 {"id":"dataset","label":"Dataset"},
+{"id":"component","label":"Component"},
+{"id":"standard","label":"Standard"},
+{"id":"reference-entry","label":"Reference Entry"},
+
+These could be put in a 'collection' type:
 
 {"id":"book-series","label":"Book Series"},
 {"id":"standard-series","label":"Standard Series"}
-{"id":"component","label":"Component"},
 {"id":"report-series","label":"Report Series"},
 {"id":"journal-issue","label":"Journal Issue"},
-{"id":"standard","label":"Standard"},
 {"id":"journal","label":"Journal"},
-{"id":"reference-entry","label":"Reference Entry"},
 {"id":"book-set","label":"Book Set"},
 {"id":"peer-review","label":"Peer Review"},
 {"id":"journal-volume","label":"Journal Volume"},
