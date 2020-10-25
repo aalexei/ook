@@ -113,6 +113,9 @@ An article in a conference proceedings.
 - optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[howpublished]]
 - separate: [[_publisher]]
 
+crossref: event, container-title
+
+
 ** thesis
 A PhD, Master's, Honours thesis or other. Written for an educational institution to satisfy the requirements for a degree.
 
@@ -152,6 +155,11 @@ For use when nothing else fits. Avoid if possible.
 - required: [[title]]
 - optional: [[author]] [[howpublished]] [[date]] [[subtype]]
 
+** collection?
+
+i.e. book series, proceedings etc ... collections that would be reference items but not actual objects in ook?
+
+crossref defines the following that fit this category: book-series, standard-series, report-series, journal-issue, journal, book-set, journal-volume, proceedings-series.
 
 * Additional bibliographic fields (depending on /type/)
 ** author
