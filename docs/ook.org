@@ -119,17 +119,34 @@ The following information is deprecated:
      ==citekey3[localkey3] reference for 3
 
 *** Source
+
+The source for the Document
+
+**** type
+
+|-------------+---------------|
+| type        | for           |
+|-------------+---------------|
+| journal     | article       |
+| institution | thesis        |
+| publisher   | book inbook   |
+| conference  | inproceedings |
+|-------------+---------------|
+
 **** title
+    TODO: Make this 'name' for more uniformity with institution etc?
     e.g. International Journal of Quantum Information
 **** abbreviation
     e.g. IBM Journal of Research and Development
     e.g. J. Phys. A
 **** publisher
+    Only valid for journal and then it should be a link and/or metadata field
     e.g. Cornell University Library
     e.g. Springer US
 **** summary
     e.g. Open access to e-prints in Physics, Mathematics, Computer Science, Quantitative Biology, Quantitative Finance and Statistics
 **** place
+    TODO: change to location
     e.g. Chamonix, (France)
     e.g. San Jose, California (USA)
     e.g. Växjö (Sweden)
@@ -137,7 +154,9 @@ The following information is deprecated:
 **** citekey_base
     e.g. CONFERENCEONL
 **** papersuuid
+TODO move to ookdev
     e.g. CBCA4562-4B93-4E43-9C1F-9AE86D4BD9D5
+
 *** Group
 
     | Field | Type   | e.g.          |
@@ -146,10 +165,10 @@ The following information is deprecated:
 
 *** Person
      
-    | Field  | Type            | e.g.                   |
-    |--------+-----------------+------------------------|
-    | given  | list of strings | ["John", "J", "Eugene" |
-    | family | string          | "Smith"                |
+    | Field  | Type            | e.g.                    |
+    |--------+-----------------+-------------------------|
+    | given  | list of strings | ["John", "J", "Eugene"] |
+    | family | string          | "Smith"                 |
 
 **** papersuuid
      string

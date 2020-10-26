@@ -63,10 +63,16 @@ def add(dbdirpath, filepaths):
             dnode = result['document']
             print(dnode.data)
 
+        # TODO Find/Add Person Nodes with links
+        for author in dnode.get('author',[]):
+            # Search on family and given, link is match otherwise create new
+            pass
 
-    # TODO Also need:
-    # Find/Add Person Nodes with links
-    # Find/Add source Node with links
+
+        # TODO Find/Add source Node with links
+        # Link in source (journal, publisher, institution)
+        # base it on name field only
+        # copy across other fields (e.g. location, short etc) if new
 
 
 

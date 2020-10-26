@@ -358,42 +358,15 @@ def addDocumentNodeFromFile(graph, source):
 
     data = result['data']
 
-    print()
-    print(data)
-    print()
-    # now make sense of the data gathered
-    # First common fields
-    copyExistingKeys(['author','title','abstract','url','urls','doi','isbn', 'year'],
-                     data, dnode)
+    # merge in the discovered data
+    copyUserKeys(data, dnode)
 
-    # now identify type and copy common fields
-    # class key from doi has type info
-    if dnode['type'] == 'preprint':
-        # already identified as a preprint
-        copyExistingKeys(['preprintclass','comment'],
-                         data, dnode)
-        # TODO link to preprint source
-       
-    elif dnode['type'] == 'book' or data.get('class','')=='book':
-        dnode['type'] = 'book'
-        copyExistingKeys(['publisher'], data, dnode)
+    dnode.save()
 
-    elif 'journal' in data or data.get('class','')=='article':
-        dnode['type'] = 'article'
-        copyExistingKeys(['doi','isbn'], data, dnode)
-        if 'month' in data:
-            m = monthNumber(data['month'])
-            dnode['month'] = m
-
-    # copyUserKeys(data, dnode, overwrite=False)
-    # TODO year should be an int
-    # TODO wrap month in try: clause
-    # TODO refactor to a 'sanitise' function? i.e. raw input to matching bibligraphic fields
-
-    # dnode.save()
-    # e=graph.Edge(dnode,'Attached',fnode)
-    # e['order'] = 1
-    # e.save()
+    # create edge Document->File
+    e=graph.Edge(dnode,'Attached',fnode)
+    e['order'] = 1
+    e.save()
     logging.debug("Created new node %s",dnode)
 
     return {'status':'ok', 'document':dnode}
