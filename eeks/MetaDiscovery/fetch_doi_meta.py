@@ -6,8 +6,6 @@ import urllib.request, urllib.parse
 #import ook.bibtex
 from crossref_commons import retrieval
 
-# TODO parse collections
-
 def copyKey(source, sk, target, tk=None, convert=None):
     '''
     Copy item from source to target if it exists
@@ -101,8 +99,10 @@ def crossref2ook(r):
                 ins[k] = flatten(v)
             data['institution'] = ins
 
-    elif T in ["proceedings"]:
-        data['type'] = 'proceedings'
+    elif T in ["book-series", "standard-series", "report-series", "journal-issue",
+               "journal", "book-set", "journal-volume", "proceedings-series", "proceedings"]:
+        data['type'] = 'collection'
+        # TODO differentiate more?
 
     elif T in ["proceedings-article"]:
         data['type'] = 'inproceedings'
@@ -149,26 +149,27 @@ def crossref2ook(r):
 
     copyKey(r,'volume',data)
 
-    # Masage the authors in ook format
-    if 'author' in r:
-        authors = []
-        for araw in r['author']:
-            a = {}
-            copyKey(araw, 'family', a)
-            if 'affiliation' in araw and len(araw['affiliation'])>0:
-                a['affiliation'] = araw['affiliation']
-            copyKey(araw, 'ORCID', a, 'orcid')
-            if 'given' in araw:
-                bits = re.split(r'[\s\.]+',araw['given'])
-                given = []
-                for b in bits:
-                    b = b.strip(' .').capitalize()
-                    if len(b)>0:
-                        given.append(b)
-                a['given'] = given
-            authors.append(a)
-        if len(authors)>0:
-            data['author'] = authors
+    # Massage the authors to ook format
+    for role in ['author', 'editor']:
+        if role in r:
+            people = []
+            for araw in r[role]:
+                a = {}
+                copyKey(araw, 'family', a)
+                if 'affiliation' in araw and len(araw['affiliation'])>0:
+                    a['affiliation'] = araw['affiliation']
+                copyKey(araw, 'ORCID', a, 'orcid')
+                if 'given' in araw:
+                    bits = re.split(r'[\s\.]+',araw['given'])
+                    given = []
+                    for b in bits:
+                        b = b.strip(' .').capitalize()
+                        if len(b)>0:
+                            given.append(b)
+                    a['given'] = given
+                people.append(a)
+            if len(people)>0:
+                data[role] = people
 
 
     if 'link' in r:
