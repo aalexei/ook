@@ -18,8 +18,8 @@ NODE_SCHEMAS = {
     },
     'Document':{
         'type':{'type':'string', 'required': True,
-                'allowed':['preprint', 'inproceedings', 'article', 'book', 'pdfthesis', 'techreport']}, # XXX limited
-        'year':{'type':'integer', 'coerce': int},
+                'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc']},
+        'date':{'type':'list', 'schema': {'type': 'integer', 'coerce': int} },
         'address':{'type':'string'},
         'doi':{'type':'string'},
         'times_read':{'type':'integer', 'coerce': int},
@@ -47,6 +47,7 @@ NODE_SCHEMAS = {
         'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
         'family':{'type':'string'},
         'papersuuid':{'type':'string'},
+        'orcid':{'type':'string'},
     },
     'Source':{
         'abbreviation':{'type':'string'},

@@ -103,12 +103,6 @@ A part of a book. May be a chapter (or section, etc.) and/or a range of pages.
 - optional: [[chapter]] [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[howpublished]]
 - separate: [[_publisher]]
 
-** proceedings
-The proceedings of a conference. Contains contributions by distinct authors which have their own title. The work as a whole has no overall author but it will usually have an editor.
-
-- required: [[title]] [[date]]
-- optional: [[editor]] [[volume]] [[number]] [[series]] organization [[howpublished]]
-- separate: [[_publisher]]
 
 ** inproceedings
 An article in a conference proceedings.
@@ -153,17 +147,23 @@ N.B. the /url/ field (used in reference) is different from the /urls/ field (not
 
 The linked file (if present) may be of a wide variety of types.
 
+** collection
+A collection of works. e.g. book series, proceedings etc ... these collections are reference items but unlikely to link to File nodes in Ook.
+
+Could be the proceedings of a conference. Contains contributions by distinct authors which have their own title. The work as a whole has no overall author but it will usually have an editor.
+
+- required: [[title]] [[subtype]]
+- optional: [[author]] [[publisher]] [[howpublished]] [[date]] [[editor]] [[volume]] [[number]] [[series]] [[institution]]
+
+Crossref defines the following that fit this category: book-series, standard-series, report-series, journal-issue, journal, book-set, journal-volume, proceedings-series.
+
+*** TODO Is this the right classification?
+
 ** misc
 For use when nothing else fits. Avoid if possible.
 
 - required: [[title]]
 - optional: [[author]] [[howpublished]] [[date]] [[subtype]]
-
-** collection?
-
-i.e. book series, proceedings etc ... collections that would be reference items but not actual objects in ook?
-
-crossref defines the following that fit this category: book-series, standard-series, report-series, journal-issue, journal, book-set, journal-volume, proceedings-series.
 
 * Additional bibliographic fields (depending on /type/)
 ** author

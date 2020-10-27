@@ -6,6 +6,8 @@ import urllib.request, urllib.parse
 #import ook.bibtex
 from crossref_commons import retrieval
 
+# TODO parse collections
+
 def copyKey(source, sk, target, tk=None, convert=None):
     '''
     Copy item from source to target if it exists
