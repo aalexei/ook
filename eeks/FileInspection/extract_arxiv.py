@@ -29,7 +29,7 @@ def extractArxivInfo(line):
     if so:
         data['preprintversion'] = int(so.group('v')[1:])
         data['preprintclass'] = so.group('class')
-        data['preprintid'] = so.group('eprint')+'v{}'.format(data['preprintversion'])
+        data['preprintid'] = so.group('eprint')
 
     # Date string
     so = re.search(r'(?P<day>\d{1,2})\s+(?P<month>\w{3})\s+(?P<year>\d{4})', line)

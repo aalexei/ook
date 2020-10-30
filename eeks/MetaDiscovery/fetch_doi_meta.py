@@ -76,15 +76,16 @@ def crossref2ook(r):
     elif T in ['journal-article']:
         data['type'] = 'article'
         copyKey(r,'article-number',data,'articleid')
-        copyKey(r,'issue',data)
+        copyKey(r,'issue', data)
 
-        J = {}
+        # the journal is contained in 'container' fields
+        J = {'type':'journal'}
         if 'container-title' in r:
             J['name'] = firstIfList(r['container-title'])
         if 'container-title-short' in r:
             J['short'] = firstIfList(r['container-title-short'])
         if len(J)>0:
-            data['journal'] = J
+            data['source'] = J
 
     elif T in ["book-track","book-part","book-section","book-chapter"]:
         data['type'] = 'inbook'
@@ -94,10 +95,10 @@ def crossref2ook(r):
         copyKey(r, 'degree', data, convert=firstIfList)
         copyKey(r,'approved', data, 'date', convert=convertDate)
         if 'institution' in r:
-            ins={}
+            ins={'type':'institution'}
             for k,v in r['institution'].items():
                 ins[k] = flatten(v)
-            data['institution'] = ins
+            data['source'] = ins
 
     elif T in ["book-series", "standard-series", "report-series", "journal-issue",
                "journal", "book-set", "journal-volume", "proceedings-series", "proceedings"]:
@@ -106,14 +107,18 @@ def crossref2ook(r):
 
     elif T in ["proceedings-article"]:
         data['type'] = 'inproceedings'
+
+        # will make the publisher the official source
+        # but keep the event data in item
         if 'event' in r:
-            ev = {}
+            ev = {'type':'conference'}
             for k,v in r['event'].items():
                 if k in ['start','end']:
                     ev[k] = convertDate(v)
                 else:
                     ev[k]=v
             data['event'] = ev
+            # TODO the source is the event or the publisher? check data.
 
         copyKey(r, 'container-title', data, 'booktitle',convert=firstIfList)
 
@@ -138,16 +143,16 @@ def crossref2ook(r):
         data['isbn'] = [data['isbn']]
 
     copyKey(r,'URL',data,'url')
+    copyKey(r,'volume',data)
 
-    if data['type'] not in ['article']:
+    # if no source has been set above use publisher if available
+    if 'source' not in data:
         # for articles keep journal info not publisher
         if 'publisher' in r:
-            pub={}
+            pub={'type':'publisher'}
             copyKey(r,'publisher',pub,'name')
             copyKey(r,'publisher-location',pub,'location')
-        data['publisher'] = pub
-
-    copyKey(r,'volume',data)
+        data['source'] = pub
 
     # Massage the authors to ook format
     for role in ['author', 'editor']:
