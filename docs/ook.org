@@ -131,10 +131,10 @@ The source for the Document
 | institution | thesis        |
 | publisher   | book inbook   |
 | conference  | inproceedings |
+| archive     | preprint      |
 |-------------+---------------|
 
-**** title
-    TODO: Make this 'name' for more uniformity with institution etc?
+**** name
     e.g. International Journal of Quantum Information
 **** abbreviation
     e.g. IBM Journal of Research and Development
@@ -145,6 +145,7 @@ The source for the Document
     e.g. Springer US
 **** summary
     e.g. Open access to e-prints in Physics, Mathematics, Computer Science, Quantitative Biology, Quantitative Finance and Statistics
+**** url
 **** place
     TODO: change to location
     e.g. Chamonix, (France)

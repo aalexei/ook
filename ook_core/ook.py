@@ -8,6 +8,7 @@ from . import graphydb, eek
 
 import logging
 
+# these schemas are maily for editing checks
 NODE_SCHEMAS = {
     '_BASE':{
         'uid':{'type':'string', 'required': True},
@@ -19,10 +20,15 @@ NODE_SCHEMAS = {
     'Document':{
         'type':{'type':'string', 'required': True,
                 'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc']},
-        'date':{'type':'list', 'schema': {'type': 'integer', 'coerce': int} },
-        'address':{'type':'string'},
+        'date':{'type':'list', 'items': [
+            {'type': 'integer', 'min': 1000, 'max': 3000, 'coerce': int},
+            {'type': 'integer', 'min': 1, 'max': 12, 'coerce': int},
+            {'type': 'integer', 'min': 1, 'max': 31, 'coerce': int},
+        ]},
+        'author':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
+        'editor':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
+        'location':{'type':'string'},
         'doi':{'type':'string'},
-        'times_read':{'type':'integer', 'coerce': int},
         'citekey':{'type':'string'},
         'publisher':{'type':'string'},
         'eprinttype':{'type':'string'},
@@ -33,14 +39,11 @@ NODE_SCHEMAS = {
         'title':{'type':'string'},
         'abstract':{'type':'string'},
         'number':{'type':'string', 'coerce': str},
-        'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int}, # XXX check current range
+        'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
         'startpage':{'type':'string', 'coerce': str},
         'issn':{'type':'string', 'coerce': str},
         'isbn':{'type':'string', 'coerce': str},
         'endpage':{'type':'string', 'coerce': str},
-        'papersuuid':{'type':'string'},
-        'xxx_editor_string':{'type':'string'},
-        'xxx_author_string':{'type':'string'},
         'citations':{'type':'string', 'coerce': str},
     },
     'Person':{
@@ -259,6 +262,45 @@ def getAuthorList(n):
         author_list.append(author_summary)
     return author_list
 
+
+def matchPerson(graph, name):
+    '''
+    Find a matching Person node to a name dict {given:[str], family:str, orcid:str}
+    '''
+
+    # First try matching on ORCID
+    # Should also check name?
+    if 'orcid' in name:
+        orcmatch = graph.fetch('(n:Person)', WHERE='n.data.orcid = :orcid', orcid=name['orcid']).one
+
+        if orcmatch is not None:
+            return orcmatch
+
+    # fetch all the people with same family names
+    ps=graph.fetch('(n:Person)', WHERE='n.data.family = :family', family=name['family'])
+
+    # now step through all authors till first exact match on given names
+    for p in ps:
+        if p['given'] == name['given']:
+            print('Exact match')
+            return p
+
+    # Nothing matched exactly now
+    # match against reduced forms e.g. John Smith (on paper) -> J Smith (Person Node)
+    for p in ps:
+        if len(p['given'])!=len(name['given']):
+            # Names differ in number of givens so assume not the same
+            continue
+
+        matched = True
+        for given,target in zip(p['given'],name['given']):
+            if given!=target and given[0]!=target:
+                matched = False
+        if matched:
+            print('Partial match')
+            return p
+
+    return None
 
 def copyExistingKeys(keys, source, target):
     '''
