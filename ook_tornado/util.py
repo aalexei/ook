@@ -5,14 +5,17 @@ log = logging.getLogger("tornado.application")
 
 def formatReference(doc):
     if doc['type']=='preprint':
-        page = doc.get('eprint','???')
-        volume = doc.get('eprinttype','???')
+        page = doc.get('preprintid','P???')
+        volume = doc.get('preprintclass','P???')
     elif doc['type']=='article':
-        page = doc.get('startpage','???')
-        volume = doc.get('volume','???')
+        if 'articleid' in doc:
+            page = doc['articleid']
+        else:
+            page = doc.get('startpage','A???')
+        volume = doc.get('volume','A???')
     else:
-        volume = "???"
-        page = "???"
+        volume = "U???"
+        page = "U???"
 
 
     source = doc.outN('n.kind=="Source"').one
@@ -24,9 +27,9 @@ def formatReference(doc):
         if 'abbreviation' in source:
             journal = source['abbreviation']
         else:
-            journal = source['title']
+            journal = source['name']
 
-    year = doc.get('year','???')
+    year = doc.get('date',[None])[0]
 
     formatted = "<b>{}</b>, {} ({})".format(volume, page, year)
     ref = {'ref': formatted, 'name':journal, 'uid':suid}

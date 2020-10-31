@@ -86,8 +86,8 @@ def collectDocumentInfo(n):
 
 sortorders = {'MD':'n.data.mtime ASC',
               'MDR':'n.data.mtime DESC',
-              'PD':'n.data.year ASC',
-              'PDR':'n.data.year DESC',
+              'PD':'n.data.date[0] ASC',
+              'PDR':'n.data.date[0] DESC',
               'DEFAULT':'n.data.mtime',
 }
 collections = {

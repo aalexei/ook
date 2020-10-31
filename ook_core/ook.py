@@ -16,15 +16,12 @@ NODE_SCHEMAS = {
                 'allowed':['Document','Person','Group','File','Source']},
         'mtime':{'type':'float', 'required': True, 'coerce': float},
         'ctime':{'type':'float', 'required': True, 'coerce': float},
+        'ookdev':{'type':'dict'},
     },
     'Document':{
         'type':{'type':'string', 'required': True,
                 'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc']},
-        'date':{'type':'list', 'items': [
-            {'type': 'integer', 'min': 1000, 'max': 3000, 'coerce': int},
-            {'type': 'integer', 'min': 1, 'max': 12, 'coerce': int},
-            {'type': 'integer', 'min': 1, 'max': 31, 'coerce': int},
-        ]},
+        'date':{'type':'list', 'minlength': 1, 'maxlength': 3, 'schema': {'type': 'integer', 'coerce': int} },
         'author':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
         'editor':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
         'location':{'type':'string'},
