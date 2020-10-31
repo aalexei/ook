@@ -259,6 +259,23 @@ def getAuthorList(n):
         author_list.append(author_summary)
     return author_list
 
+def matchSource(graph, source):
+    '''
+    Find a matching Source node to a source dict {type:str, name:str}
+    '''
+
+    # first try on full name
+    match = graph.fetch('(n:Source)', WHERE='n.data.name = :name', name=source['name']).one
+    if match is not None:
+        return match
+
+    # now try on abbreviation
+    if 'abbreviation' in source:
+        match = graph.fetch('(n:Source)', WHERE='n.data.abbreviation = :abbrev', abbrev=source['abbreviation']).one
+        if match is not None:
+            return match
+
+    return None
 
 def matchPerson(graph, name):
     '''
@@ -279,7 +296,7 @@ def matchPerson(graph, name):
     # now step through all authors till first exact match on given names
     for p in ps:
         if p['given'] == name['given']:
-            print('Exact match')
+            # print('Exact match')
             return p
 
     # Nothing matched exactly now
@@ -294,7 +311,7 @@ def matchPerson(graph, name):
             if given!=target and given[0]!=target:
                 matched = False
         if matched:
-            print('Partial match')
+            # print('Partial match')
             return p
 
     return None

@@ -2,7 +2,7 @@
 import os, sys
 from pathlib import Path
 import argparse, pprint
-from ook_core.ook import OokGraph, addDocumentNodeFromFile
+from ook_core.ook import OokGraph, addDocumentNodeFromFile, matchPerson, matchSource
 from ook_core.eek import collectEeks
 import logging
 
@@ -54,27 +54,35 @@ def add(dbdirpath, filepaths):
 
     for filepath in filepaths:
         if not filepath.exists():
-            print('file {} does not exist, skipping'.format(filepath))
+            logging.warn('file {} does not exist, skipping'.format(filepath))
             continue
 
         result = addDocumentNodeFromFile(g, filepath)
 
         if result['status'] != 'error':
             dnode = result['document']
-            print(dnode.data)
+            # print(dnode.data)
 
         # TODO Find/Add Person Nodes with links
-        for author in dnode.get('author',[]):
+        for a,author in enumerate(dnode.get('author',[])):
             # Search on family and given, link is match otherwise create new
-            pass
+            person = matchPerson(g, author)
+            if person is None:
+                person = g.Node('Person', **author).save()
+                logging.debug('Created Person %s (%s)', person['uid'], person['family'])
+            g.Edge(dnode, 'Author', person, order=a).save()
 
 
         # TODO Find/Add source Node with links
         # Link in source (journal, publisher, institution)
         # base it on name field only
         # copy across other fields (e.g. location, short etc) if new
-
-
+        if 'source' in dnode:
+            source = matchSource(g, dnode['source'])
+            if source is None:
+                source =  g.Node('Source', **dnode['source']).save()
+                logging.debug('Created Source %s (&s)', source['uid'], source['name'])
+            g.Edge(dnode, 'From', source).save()
 
 
 if __name__ == "__main__":
