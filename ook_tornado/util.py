@@ -4,18 +4,27 @@ from pathlib import Path
 log = logging.getLogger("tornado.application")
 
 def formatReference(doc):
+
+    year = doc.get('date',[None])[0]
+
     if doc['type']=='preprint':
-        page = doc.get('preprintid','P???')
-        volume = doc.get('preprintclass','P???')
+        pid = doc.get('preprintid','P???')
+        pclass = doc.get('preprintclass','P???')
+        formatted = "[{}] {} ({})".format(pclass, pid, year)
+
     elif doc['type']=='article':
         if 'articleid' in doc:
             page = doc['articleid']
         else:
             page = doc.get('startpage','A???')
         volume = doc.get('volume','A???')
+        formatted = "<b>{}</b>, {} ({})".format(volume, page, year)
+
+    elif doc['type']=='book':
+        formatted = '({})'.format(year)
+
     else:
-        volume = "U???"
-        page = "U???"
+        formatted = "??? ({})".format(year)
 
 
     source = doc.outN('n.kind=="Source"').one
@@ -29,9 +38,7 @@ def formatReference(doc):
         else:
             journal = source['name']
 
-    year = doc.get('date',[None])[0]
 
-    formatted = "<b>{}</b>, {} ({})".format(volume, page, year)
     ref = {'ref': formatted, 'name':journal, 'uid':suid}
 
     return ref

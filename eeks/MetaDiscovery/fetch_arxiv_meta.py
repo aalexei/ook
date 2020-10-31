@@ -33,6 +33,13 @@ class fetchArxivMeta(Eek):
             out['title'] = entry.find('{http://www.w3.org/2005/Atom}title').text.strip()
             out['abstract'] = entry.find('{http://www.w3.org/2005/Atom}summary').text.strip()
             out['url'] = entry.find('{http://www.w3.org/2005/Atom}id').text.strip()
+
+
+            D = entry.find('{http://www.w3.org/2005/Atom}published').text.strip()
+            so = re.search('(?P<year>\d{4})\-(?P<month>\d{2})\-(?P<day>\d{2})', D)
+            if so:
+                out['date']=[int(so['year']), int(so['month']), int(so['day'])]
+
             authors = []
             for a in entry.findall('{http://www.w3.org/2005/Atom}author'):
                 name = a.find('{http://www.w3.org/2005/Atom}name').text.strip()
@@ -92,7 +99,7 @@ class fetchArxivMeta(Eek):
             #
             # updated
             # schemas
-            
+           
             return out
 
         return {}    

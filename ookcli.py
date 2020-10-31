@@ -81,7 +81,7 @@ def add(dbdirpath, filepaths):
             source = matchSource(g, dnode['source'])
             if source is None:
                 source =  g.Node('Source', **dnode['source']).save()
-                logging.debug('Created Source %s (&s)', source['uid'], source['name'])
+                logging.debug('Created Source %s (%s)', source['uid'], source['name'])
             g.Edge(dnode, 'From', source).save()
 
 
