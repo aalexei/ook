@@ -5,7 +5,7 @@
         <a href="/file/{{item['var_fileuid']}}"><img src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"></a>
     </div>
     <div class="content">
-        <a class="header" href="/view/{{ item['uid'] }}">{{ item['title']}}</a>
+        <a class="header" href="/view/{{ item['uid'] }}">{{ item.get('title', '(title-undefined)')}}</a>
         <div class="meta">
             {% for i,a in enumerate(item['var_authors']) %}
             {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}
@@ -55,7 +55,7 @@
         <img src="/static/img/Source.svg" alt="Image">
     </div>
     <div class="content">
-        <a class=header href="/view/{{ item['uid'] }}"> {{ item['title'] }}</a>
+        <a class=header href="/view/{{ item['uid'] }}"> {{ item['name'] }}</a>
         <div class="description">
             <p>
                 <small>Papers: {{ item['var_count'] }}</small>

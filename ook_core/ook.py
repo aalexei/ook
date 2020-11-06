@@ -32,6 +32,7 @@ NODE_SCHEMAS = {
         'preprintclass':{'type':'string'},
         'preprintversion':{'type':'integer'},
         'volume':{'type':'string', 'coerce': str},
+        'issue':{'type':'string', 'coerce': str},
         'urls':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
         'url':{'type':'string'},
         'notes':{'type':'string'},
@@ -46,6 +47,7 @@ NODE_SCHEMAS = {
         'citations':{'type':'string', 'coerce': str},
         'crossref':{'type':'dict'},
         'source':{'type':'dict'},
+        'references':{'type':'list', 'schema': {'type': 'dict'} },
     },
     'Person':{
         'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
@@ -72,6 +74,11 @@ NODE_SCHEMAS = {
         'md5':{'type':'string'},
         'path':{'type':'string'},
         'pages':{'type':'integer', 'coerce': int},
+        'doi':{'type':'string'},
+        'isbn':{'type':'string'},
+        'preprintid':{'type':'string'},
+        'preprintclass':{'type':'string'},
+        'preprintsource':{'type':'string'},
         'paperspath':{'type':'string'},
         'papersuuid':{'type':'string'},
     },
@@ -347,7 +354,9 @@ def addDocumentNodeFromFile(graph, source):
     return: {status:ok, document}|{status:exists, document}|{status:error, error}
     '''
 
+    #
     # File node
+    #
 
     # If we were unable to create a file node report the error
     result = addFile(graph, source)
@@ -384,14 +393,15 @@ def addDocumentNodeFromFile(graph, source):
         copyUserKeys(result['data'], fnode)
         fnode.save()
 
-
+    #
     # Document node
+    #
 
-    # Based on the file inspection determine the document type
+    # Based on the file inspection determine the document type and copy some info across
     dnode = graph.Node('Document')
     if 'preprintsource' in fnode:
         dnode['type'] = 'preprint'
-        copyExistingKeys(['preprintid','preprintclass','preprintsource'], fnode, dnode)
+        copyExistingKeys(['preprintid','preprintclass'], fnode, dnode)
 
     elif 'isbn' in fnode:
         dnode['type'] = 'book'
@@ -405,14 +415,14 @@ def addDocumentNodeFromFile(graph, source):
 
 
     # arxiv items may also wrongly have a doi for the published article
-    item = {}
+    iteminfo = {}
     if 'preprintsource' in dnode:
-        copyExistingKeys(['preprintid','preprintclass','preprintsource'], dnode, item)
+        copyExistingKeys(['preprintid','preprintclass','preprintsource'], dnode, iteminfo)
     else:
-        copyExistingKeys(['doi','isbn'], dnode, item)
+        copyExistingKeys(['doi','isbn'], dnode, iteminfo)
        
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    result = eek.runEeks('Meta Discovery', item)
+    result = eek.runEeks('Meta Discovery', iteminfo)
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
     if result['status'] == 'error':

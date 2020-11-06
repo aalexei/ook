@@ -2,7 +2,7 @@
 
 {% block body %}
 <div class="container">
-    <h2 class="ui header"><img class="ui small image" src="/static/img/Source.svg" alt="Image"> {{ item['name'] }}</h2>
+    <h2 class="ui header"><img class="ui small image" src="/static/img/Source.svg" alt="Image"> {{ mainitem['name'] }}</h2>
     <div class="ui raised segment">
         <a class="ui blue ribbon label">Stats</a>
         <div class="ui statistic">
@@ -10,7 +10,7 @@
                 Documents
             </div>
             <div class="value">
-                {{ item['var_count'] }}
+                {{ mainitem['var_count'] }}
             </div>
         </div>
     </div>

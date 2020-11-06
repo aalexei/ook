@@ -2,43 +2,65 @@
 
 {% block body %}
 <div class="ui container">
-    <h2 class="ui header"><img class="ui small image" src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"> {{ item['title'] }}</h2>
+    <h2 class="ui header"><img class="ui small image" src="/static/img/{{mainitem['var_icon']}}" alt="Image" width="64" height="64"> {{ mainitem.get('title','(title-undefined)') }}</h2>
     <h3 class="ui header">
-        {% for i,a in enumerate(item['var_authors']) %}
-        {%  if i == 0 %}{% elif i == len(item['var_authors'])-1 %}, and{% else %}, {% end %}
+        {% for i,a in enumerate(mainitem['var_authors']) %}
+        {%  if i == 0 %}{% elif i == len(mainitem['var_authors'])-1 %}, and{% else %}, {% end %}
         <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
         {% end %}
     </h3>
     <div>
-        <a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}
+        <a href="/view/{{ mainitem['var_ref']['uid'] }}">{{ mainitem['var_ref']['name'] }}</a>, {% raw mainitem['var_ref']['ref'] %}
     </div>
     <div class="ui raised segment">
-        {{ item.get('abstract','') }}
+        {{ mainitem.get('abstract','') }}
     </div>
     <div class="ui centered row">
-        {% for g in item['var_groups'] %}
+        {% for g in mainitem['var_groups'] %}
             <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
                 {{g['name']}}
             <span class="detail label">{{g['var_count']}}</span></a>
         {% end %}
     </div>
+    <div class="ui centered row">
+        <form class="ui form" action="/view/{{ mainitem['uid'] }}" method="get">
+            <div class="ui action input fluid">
+                <select name="group" multiple="" class="ui search fluid dropdown">
+                    {% for gc in possiblegroupcmds %}
+                    <option class="ui detail label teal" value="{{gc}}">{{gc}}</option>
+                    {% end %}
+                </select>
+                <button class="ui button">Apply</button>
+            </div>
+        </form>
+    </div>
     <div class="ui cards">
-        {% for f in item['var_files'] %}
+        {% for f in mainitem['var_files'] %}
         <a class="card" href="/file/{{f['uid']}}">
             <div class="content">
                 <div class="center aligned header">
-                {% if 'pdf' in f['mime_type'] %}
-                <i class="file pdf icon"></i> PDF
-                {% else %}
-                <i class="file icon"></i> File
-                {% end %}
+                    {% if 'pdf' in f['mime_type'] %}
+                    <i class="file pdf icon"></i> PDF
+                    {% else %}
+                    <i class="file icon"></i> File
+                    {% end %}
                 </div>
                 <div class="center aligned meta">
-                ({{f.get('pages',0)}} pages)
+                    ({{f.get('pages',0)}} pages)
                 </div>
             </div>
         </a>
         {% end %}
     </div>
+
 </div>
+{% end %}
+{% block javascript %}
+<script>
+ $('.ui.dropdown').dropdown({
+     allowAdditions: true,
+     hideAdditions: false,
+     fullTextSearch: true,
+ });
+</script>
 {% end %}

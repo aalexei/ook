@@ -1,26 +1,57 @@
 {% extends "view.html" %}
 
 {% block body %}
-<div class="container">
-    <h2 class="ui header"><img class="ui small image" src="/static/img/Person.svg" alt="Image" width="64" height="64"> {{ item['var_name'] }}</h2>
-    <div class="ui raised segment">
-        <a class="ui blue ribbon label">Stats</a>
-        <div class="ui statistic">
-            <div class="label">
-                Documents
+<div class="ui one column grid">
+    <div class="ui one column row">
+        <div class="ui column">
+        <h2 class="ui header"><img class="ui small image" src="/static/img/Person.svg" alt="Image" width="64" height="64"> {{ mainitem['var_name'] }}</h2>
+        <div class="ui raised segment">
+            <a class="ui blue ribbon label">Stats</a>
+            <div class="ui statistic">
+                <div class="label">
+                    Documents
+                </div>
+                <div class="value">
+                    {{ mainitem['var_count'] }}
+                </div>
             </div>
-            <div class="value">
-                {{ item['var_count'] }}
+        </div>
+        </div>
+    </div>
+    <div class="ui one column row">
+        <div class="ui column">
+        <div class="ui raised segment">
+            <a class="ui teal ribbon label">History</a>
+            <div class="level-item has-text-centered">
+                <div id="barchart"></div>
+            </div>
+        </div>
+        </div>
+    </div>
+    <div class="ui one column row">
+        <div class="ui center aligned column">
+            <div class="ui center aligned row">
+            {% module Pagination(page,mainitem['_pages'],url) %}
             </div>
         </div>
     </div>
-    <div class="ui raised segment">
-        <a class="ui teal ribbon label">History</a>
-        <div class="level-item has-text-centered">
-            <div id="barchart"></div>
+    <div class="ui row">
+        <div class="ui column">
+            <div class="ui divided  items">
+                {% for item in mainitem['_documents'] %}
+                {% include format_item.html %}
+                {% end %}
+            </div>
         </div>
     </div>
+    <div class="ui one column row">
+        <div class="ui center aligned column">
+            <div class="ui center aligned row">
+            {% module Pagination(page,mainitem['_pages'],url) %}
+            </div>
+        </div>
     </div>
+</div>
     {% end %}
 
     {% block javascript %}
@@ -35,8 +66,8 @@
  }
  var bardata = [
      {
-         x: {% raw item['_papers_years'] %},
-         y: {% raw item['var_papers_counts'] %},
+         x: {% raw mainitem['_papers_years'] %},
+         y: {% raw mainitem['var_papers_counts'] %},
          type: 'bar'
      }
  ];

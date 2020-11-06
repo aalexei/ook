@@ -61,10 +61,14 @@ def add(dbdirpath, filepaths):
 
         if result['status'] != 'error':
             dnode = result['document']
+        else:
+            logging.warn('Error occured, skipping %s (%s)',filepath, result['error'] )
+            continue
             # print(dnode.data)
 
         # TODO Find/Add Person Nodes with links
-        for a,author in enumerate(dnode.get('author',[])):
+        authors = dnode.get('author',[])
+        for a,author in enumerate(authors):
             # Search on family and given, link is match otherwise create new
             person = matchPerson(g, author)
             if person is None:
