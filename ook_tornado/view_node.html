@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}
+{{ title }}
+{% end %}
+
+{% block context-menu %}
+<div class="divider"></div>
+<a class="item" href="/edit/{{node['uid']}}">Edit</a>
+{% end %}
+
+{% block body %}
+<div class="ui one column grid">
+    {% block nodebody %}
+    <div class="ui one column row">
+        <div class="ui column">
+            <h2 class="ui header">Node {{ node['uid'] }}</h2>
+        </div>
+    </div>
+    <div class="ui one column row">
+        <div class="ui column">
+            <div>{{ node.data }}</div>
+        </div>
+    </div>
+    {% end %}
+</div>
+{% end %}
+
