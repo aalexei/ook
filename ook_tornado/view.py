@@ -74,19 +74,46 @@ def pagefull(items, page, pagesize):
 
     return items[first:last]
 
+
+
+
 class Handler(tornado.web.RequestHandler):
     def get(self, uid):
-        g=self.settings['g']
-        page = self.get_argument('page', default='1')
-        page=int(page)
 
+        g=self.settings['g']
         item = g.getuid(uid)
         if item is None:
             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
 
+        # Dispatch to specialised handlers
+        if item['kind']=='Document':
+            self.renderDocument(item)
+        elif item['kind']=='Person':
+            self.renderPerson(item)
+        elif item['kind']=='Group':
+            self.renderGroup(item)
+        elif item['kind']=='Source':
+            self.renderSource(item)
+        else:
+            self.renderNode(item)
+
+
+    def renderPerson(self, node):
+        page = int(self.get_argument('page', default='1'))
+
+        search.collectPersonInfo(node)
+        moreInfoPerson(node, page)
+        url = "/view/{}?tmp=1".format(node['uid'])
+        self.render("view_person.html", title=util.defaultLabel(node),
+                    node=node, url=url, page=page)
+
+    def renderDocument(self, node):
+        page = int(self.get_argument('page', default='1'))
+
+        g=node.graph
         groupcmds = self.get_arguments('group')
 
-        groups = item.outN('e.kind == "In"')
+        groups = node.outN('e.kind == "In"')
         for cmdgrp in groupcmds:
             # Apply the commands in order
             cmd = cmdgrp[0]
@@ -102,32 +129,49 @@ class Handler(tornado.web.RequestHandler):
                 pass
 
         possiblegroupcmds = None
+        search.collectDocumentInfo(node)
+
+        groups = g.fetch('(n:Group)')
+        groups.sort(key=lambda x:x['name'])
+        currentgroups = [l['name'] for l in node['var_groups']]
+        possiblegroupcmds = []
+        for group in groups:
+            if group['name'] in currentgroups:
+                possiblegroupcmds.append("-"+group['name'])
+            else:
+                possiblegroupcmds.append("+"+group['name'])
 
         url=''
-        if item['kind']=='Document':
-            search.collectDocumentInfo(item)
+        self.render("view_document.html", title=util.defaultLabel(node),
+                    node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds)
 
-            groups = g.fetch('(n:Group)')
-            groups.sort(key=lambda x:x['name'])
-            currentgroups = [l['name'] for l in item['var_groups']]
-            possiblegroupcmds = []
-            for group in groups:
-                if group['name'] in currentgroups:
-                    possiblegroupcmds.append("-"+group['name'])
-                else:
-                    possiblegroupcmds.append("+"+group['name'])
+    def renderGroup(self, node):
+        page = int(self.get_argument('page', default='1'))
+        search.collectGroupInfo(node)
+        moreInfoGroup(node, page)
+        url = "/view/{}?tmp=1".format(node['uid'])
+        self.render("view_group.html", title=util.defaultLabel(node),
+                    node=node, url=url, page=page)
 
+    def renderSource(self, node):
+        page = int(self.get_argument('page', default='1'))
 
-        elif item['kind']=='Person':
-            search.collectPersonInfo(item)
-            moreInfoPerson(item, page)
-            url = "/view/{}?tmp=1".format(item['uid'])
-        elif item['kind']=='Group':
-            search.collectGroupInfo(item)
-            moreInfoGroup(item, page)
-            url = "/view/{}?tmp=1".format(item['uid'])
-        elif item['kind']=='Source':
-            search.collectSourceInfo(item)
+        search.collectSourceInfo(node)
 
-        self.render("view_{}.html".format(item['kind'].lower()), title=util.defaultLabel(item),
-                    mainitem=item, url=url, page=page, possiblegroupcmds=possiblegroupcmds)
+        url=''
+        self.render("view_source.html", title=util.defaultLabel(node),
+                    node=node, url=url, page=page)
+
+       
+    def renderNode(self, node):
+        '''
+        Generic view of a node in the graph
+        '''
+
+        self.render("view_node.html", node=node, title="Node View")
+
+    def renderEdge(self, edge):
+        '''
+        Generic view of an edge in the graph
+        '''
+        pass

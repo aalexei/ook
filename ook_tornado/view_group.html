@@ -1,10 +1,9 @@
-{% extends "view.html" %}
+{% extends "view_node.html" %}
 
-{% block body %}
-<div class="ui one column grid">
+{% block nodebody %}
     <div class="ui one column row">
         <div class="ui column">
-            <h2 class="ui header"><img class="ui small image" src="/static/img/Group.svg" alt="Image" width="64" height="64"> {{ mainitem['name'] }}</h2>
+            <h2 class="ui header"><img class="ui small image" src="/static/img/Group.svg" alt="Image" width="64" height="64"> {{ node['name'] }}</h2>
             <div class="ui raised segment">
                 <a class="ui blue ribbon label">Stats</a>
                 <div class="ui statistic">
@@ -12,7 +11,7 @@
                         Papers
                     </div>
                     <div class="value">
-                        {{ mainitem['var_count'] }}
+                        {{ node['var_count'] }}
                     </div>
                 </div>
             </div>
@@ -33,14 +32,14 @@
     <div class="ui one column row">
         <div class="ui center aligned column">
             <div class="ui center aligned row">
-                {% module Pagination(page,mainitem['_pages'],url) %}
+                {% module Pagination(page,node['_pages'],url) %}
             </div>
         </div>
     </div>
     <div class="ui row">
         <div class="ui column">
             <div class="ui divided  items">
-                {% for item in mainitem['_documents'] %}
+                {% for item in node['_documents'] %}
                 {% include format_item.html %}
                 {% end %}
             </div>
@@ -49,11 +48,10 @@
     <div class="ui one column row">
         <div class="ui center aligned column">
             <div class="ui center aligned row">
-                {% module Pagination(page,mainitem['_pages'],url) %}
+                {% module Pagination(page,node['_pages'],url) %}
             </div>
         </div>
     </div>
-</div>
 {% end %}
 
 {% block javascript %}
@@ -68,8 +66,8 @@
  }
  var bardata = [
      {
-         x: {% raw mainitem['_papers_years'] %},
-         y: {% raw mainitem['var_papers_counts'] %},
+         x: {% raw node['_papers_years'] %},
+         y: {% raw node['var_papers_counts'] %},
          type: 'bar'
      }
  ];
