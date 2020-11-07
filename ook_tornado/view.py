@@ -16,56 +16,6 @@ def getYearCounts(n, kind):
     return counts
 
 
-
-
-
-def moreInfoGroup(n, page=1):
-    counts = getYearCounts(n, "In")
-    years = list(range(min(counts), max(counts)+1))
-    n['_papers_years'] = years
-    n['var_papers_counts'] = [counts[y] for y in years]
-
-    PAGE_SIZE = search.PAGE_SIZE
-
-    # Collect documents by group
-    docs = n.inN('e.kind = "In"')
-    # sort docs
-    docs.sort(key=lambda x: x.get('date',[0])[0])
-
-    n['_documents'] = pagefull(docs, page, PAGE_SIZE)
-
-    for doc in n['_documents']:
-        search.collectDocumentInfo(doc)
-
-    pages = ceil(len(docs)/PAGE_SIZE)
-    n['_pages'] = pages
-
-
-    return n
-
-def moreInfoPerson(n, page=1):
-    counts = getYearCounts(n, "Author")
-    years = list(range(min(counts), max(counts)+1))
-    n['_papers_years'] = years
-    n['var_papers_counts'] = [counts[y] for y in years]
-
-    PAGE_SIZE = search.PAGE_SIZE
-
-    # Collect documents by person
-    docs = n.inN('e.kind = "Author"')
-    # sort docs
-    docs.sort(key=lambda x: x.get('date',[0])[0])
-
-    n['_documents'] = pagefull(docs, page, PAGE_SIZE)
-
-    for doc in n['_documents']:
-        search.collectDocumentInfo(doc)
-
-    pages = ceil(len(docs)/PAGE_SIZE)
-    n['_pages'] = pages
-
-    return n
-
 def pagefull(items, page, pagesize):
 
     N = len(items)
@@ -73,8 +23,6 @@ def pagefull(items, page, pagesize):
     last = min((page)*pagesize, N)
 
     return items[first:last]
-
-
 
 
 class Handler(tornado.web.RequestHandler):
@@ -102,7 +50,28 @@ class Handler(tornado.web.RequestHandler):
         page = int(self.get_argument('page', default='1'))
 
         search.collectPersonInfo(node)
-        moreInfoPerson(node, page)
+        counts = getYearCounts(node, "Author")
+        if len(counts)>0:
+            years = list(range(min(counts), max(counts)+1))
+        else:
+            years = []
+        node['_papers_years'] = years
+        node['var_papers_counts'] = [counts[y] for y in years]
+
+        PAGE_SIZE = search.PAGE_SIZE
+
+        # Collect documents by person
+        docs = node.inN('e.kind = "Author"')
+        # sort docs
+        docs.sort(key=lambda x: x.get('date',[0])[0])
+
+        node['_documents'] = pagefull(docs, page, PAGE_SIZE)
+
+        for doc in node['_documents']:
+            search.collectDocumentInfo(doc)
+
+        pages = ceil(len(docs)/PAGE_SIZE)
+        node['_pages'] = pages
         url = "/view/{}?tmp=1".format(node['uid'])
         self.render("view_person.html", title=util.defaultLabel(node),
                     node=node, url=url, page=page)
@@ -110,20 +79,30 @@ class Handler(tornado.web.RequestHandler):
     def renderDocument(self, node):
         page = int(self.get_argument('page', default='1'))
 
-        g=node.graph
+        # Check to see if there are any modification to the groups
         groupcmds = self.get_arguments('group')
 
-        groups = node.outN('e.kind == "In"')
+        currentgroups = node.outN('e.kind == "In"')
         for cmdgrp in groupcmds:
             # Apply the commands in order
             cmd = cmdgrp[0]
             name = cmdgrp[1:]
             if cmd == '+':
-                pass
+                if name not in currentgroups.get('name'):
+                    # Does the group exist?
+                    grp = node.graph.fetch('(n:Group)',WHERE='n.data.name = :name',name=name).one
+                    if grp is None:
+                        grp = node.graph.Node('Group', name=name).save()
+                    node.graph.Edge(node, 'In', grp).save()
+                    currentgroups.append(grp)
+
             elif cmd == '-':
-                pass
-            elif cmd == '#':
-                pass
+                if name in currentgroups.get('name'):
+                    grp = currentgroups.filter_fnmatch(name=name).one
+                    if grp is not None:
+                        for e in node.graph.fetch('(n1) -[e:In]> (n2)', WHERE=['n1.uid == :n1','n2.uid == :n2'], n1=node['uid'], n2=grp['uid']):
+                            e.delete()
+
             else:
                 # just ignore invalid commands
                 pass
@@ -131,6 +110,7 @@ class Handler(tornado.web.RequestHandler):
         possiblegroupcmds = None
         search.collectDocumentInfo(node)
 
+        g=node.graph
         groups = g.fetch('(n:Group)')
         groups.sort(key=lambda x:x['name'])
         currentgroups = [l['name'] for l in node['var_groups']]
@@ -148,7 +128,33 @@ class Handler(tornado.web.RequestHandler):
     def renderGroup(self, node):
         page = int(self.get_argument('page', default='1'))
         search.collectGroupInfo(node)
-        moreInfoGroup(node, page)
+
+
+        counts = getYearCounts(node, "In")
+        if len(counts)>0:
+            years = list(range(min(counts), max(counts)+1))
+        else:
+            years = []
+        node['_papers_years'] = years
+        node['var_papers_counts'] = [counts[y] for y in years]
+
+        PAGE_SIZE = search.PAGE_SIZE
+
+        # Collect documents by group
+        docs = node.inN('e.kind = "In"')
+        # sort docs
+        docs.sort(key=lambda x: x.get('date',[0])[0])
+
+        node['_documents'] = pagefull(docs, page, PAGE_SIZE)
+
+        for doc in node['_documents']:
+            search.collectDocumentInfo(doc)
+
+        pages = ceil(len(docs)/PAGE_SIZE)
+        node['_pages'] = pages
+
+
+        # moreInfoGroup(node, page)
         url = "/view/{}?tmp=1".format(node['uid'])
         self.render("view_group.html", title=util.defaultLabel(node),
                     node=node, url=url, page=page)

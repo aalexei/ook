@@ -16,6 +16,12 @@ log = logging.getLogger("tornado.general")
 #define("db", help="Path to ook DB directory")
 define("port", default=8888, help="port to listen on")
 
+class My404Handler(tornado.web.RequestHandler):
+    # Override prepare() instead of get() to cover all possible HTTP methods.
+    def prepare(self):
+        self.set_status(404)
+        self.render("ook_tornado/404.html")
+
 def makeApp(g):
     return tornado.web.Application([
         (r"/", search.Handler),
@@ -28,6 +34,7 @@ def makeApp(g):
     ],
         static_path=os.path.join(os.path.dirname(__file__), "ook_tornado/static"),
         ui_modules= uimodules,
+        default_handler_class=My404Handler,
 
         # for debugging:
         autoreload=True,
