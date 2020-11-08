@@ -1,28 +1,34 @@
 {% extends "view_node.html" %}
 
 {% block nodebody %}
-<div class="ui container">
-    <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64"> {{ node.get('title','(title-undefined)') }}</h2>
-    <h3 class="ui header">
-        {% for i,a in enumerate(node['var_authors']) %}
-        {%  if i == 0 %}{% elif i == len(node['var_authors'])-1 %}, and{% else %}, {% end %}
-        <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
-        {% end %}
-    </h3>
-    <div>
-        <a href="/view/{{ node['var_ref']['uid'] }}">{{ node['var_ref']['name'] }}</a>, {% raw node['var_ref']['ref'] %}
+<div class="ui one column row">
+    <div class="ui column">
+        <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64"> {{ node.get('title','(title-undefined)') }}</h2>
+        <h3 class="ui header">
+            {% for i,a in enumerate(node['var_authors']) %}
+            {%  if i == 0 %}{% elif i == len(node['var_authors'])-1 %}, and{% else %}, {% end %}
+            <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
+            {% end %}
+        </h3>
+        <div>
+            <a href="/view/{{ node['var_ref']['uid'] }}">{{ node['var_ref']['name'] }}</a>, {% raw node['var_ref']['ref'] %}
+        </div>
     </div>
-    <div class="ui raised segment">
-        {{ node.get('abstract','') }}
+</div>
+<div class="ui one column row">
+    <div class="ui column">
+        <div class="ui raised segment">
+            {{ node.get('abstract','') }}
+        </div>
     </div>
-    <div class="ui centered row">
+</div>
+<div class="ui one column row">
+    <div class="ui column">
         {% for g in node['var_groups'] %}
             <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
                 {{g['name']}}
             <span class="detail label">{{g['var_count']}}</span></a>
         {% end %}
-    </div>
-    <div class="ui centered row">
         <form class="ui form" action="/view/{{ node['uid'] }}" method="get">
             <div class="ui action input fluid">
                 <select name="group" multiple="" class="ui search fluid dropdown">
@@ -34,24 +40,29 @@
             </div>
         </form>
     </div>
-    <div class="ui cards">
-        {% for f in node['var_files'] %}
-        <a class="card" href="/file/{{f['uid']}}">
-            <div class="content">
-                <div class="center aligned header">
-                    {% if 'pdf' in f['mime_type'] %}
-                    <i class="file pdf icon"></i> PDF
-                    {% else %}
-                    <i class="file icon"></i> File
-                    {% end %}
+</div>
+<div class="ui one column row">
+    <div class="ui column">
+        <div class="ui cards">
+            {% for f in node['var_files'] %}
+            <a class="card" href="/file/{{f['uid']}}">
+                <div class="content">
+                    <div class="center aligned header">
+                        {% if 'pdf' in f['mime_type'] %}
+                        <i class="file pdf icon"></i> PDF
+                        {% else %}
+                        <i class="file icon"></i> File
+                        {% end %}
+                    </div>
+                    <div class="center aligned meta">
+                        ({{f.get('pages',0)}} pages)
+                    </div>
                 </div>
-                <div class="center aligned meta">
-                    ({{f.get('pages',0)}} pages)
-                </div>
-            </div>
-        </a>
-        {% end %}
+            </a>
+            {% end %}
+        </div>
     </div>
+</div>
 
 </div>
 {% end %}

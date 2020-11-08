@@ -1,57 +1,49 @@
 {% extends "view_node.html" %}
 
 {% block nodebody %}
-    <div class="ui one column row">
-        <div class="ui column">
-            <h2 class="ui header"><img class="ui small image" src="/static/img/Group.svg" alt="Image" width="64" height="64"> {{ node['name'] }}</h2>
-            <div class="ui raised segment">
-                <a class="ui blue ribbon label">Stats</a>
-                <div class="ui statistic">
-                    <div class="label">
-                        Papers
-                    </div>
-                    <div class="value">
-                        {{ node['var_count'] }}
-                    </div>
+<h2 class="ui header"><img class="ui small image" src="/static/img/Group.svg" alt="Image" width="64" height="64"> {{ node['name'] }}</h2>
+<div class="ui two column row">
+    <div class="ui column">
+        <div class="ui raised segment">
+            <a class="ui blue ribbon label">Stats</a>
+            <div class="ui statistic">
+                <div class="label">
+                    Papers
+                </div>
+                <div class="value">
+                    {{ node['var_count'] }}
                 </div>
             </div>
         </div>
     </div>
+    <!-- </div> -->
 
-    <div class="ui one column row">
-        <div class="ui column">
-            <div class="ui raised segment">
-                <a class="ui teal ribbon label">History</a>
-                <div class="level-item has-text-centered">
-                    <div id="barchart"></div>
-                </div>
+<!-- <div class="ui one column row"> -->
+    <div class="ui column">
+        <div class="ui raised segment">
+            <a class="ui teal ribbon label">History</a>
+            <div class="level-item has-text-centered">
+                <div id="barchart"></div>
             </div>
         </div>
     </div>
+</div>
 
-    <div class="ui one column row">
-        <div class="ui center aligned column">
-            <div class="ui center aligned row">
-                {% module Pagination(page,node['_pages'],url) %}
-            </div>
+<div class="ui one column row">
+    <div class="ui center aligned column">
+        {% module Pagination(page,node['_pages'],url) %}
+    </div>
+    <div class="ui column">
+        <div class="ui divided  items">
+            {% for item in node['_documents'] %}
+            {% include format_item.html %}
+            {% end %}
         </div>
     </div>
-    <div class="ui row">
-        <div class="ui column">
-            <div class="ui divided  items">
-                {% for item in node['_documents'] %}
-                {% include format_item.html %}
-                {% end %}
-            </div>
-        </div>
+    <div class="ui center aligned column">
+        {% module Pagination(page,node['_pages'],url) %}
     </div>
-    <div class="ui one column row">
-        <div class="ui center aligned column">
-            <div class="ui center aligned row">
-                {% module Pagination(page,node['_pages'],url) %}
-            </div>
-        </div>
-    </div>
+</div>
 {% end %}
 
 {% block javascript %}
