@@ -45,7 +45,7 @@
     <div class="ui column">
         <div class="ui cards">
             {% for f in node['var_files'] %}
-            <a class="card" href="/file/{{f['uid']}}">
+            <a class="card" href="/file/{{f['uid']}}" target="_blank">
                 <div class="content">
                     <div class="center aligned header">
                         {% if 'pdf' in f['mime_type'] %}
@@ -60,7 +60,7 @@
                 </div>
             </a>
             {% if 'var_annotuid' in f %}
-            <a class="card" href="/file/{{f['var_annotuid']}}">
+            <a class="card" href="/file/{{f['var_annotuid']}}" target="_blank">
                 <div class="content">
                     <div class="center aligned header">
                         {% if 'pdf' in f['mime_type'] %}

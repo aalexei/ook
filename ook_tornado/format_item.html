@@ -2,7 +2,8 @@
     <!-- ----------------------------------------------------------------------  -->
     {% if item['kind']=='Document' %}
     <div class="ui image tiny">
-        <a href="/file/{% if 'var_annotuid' in item %}{{item['var_annotuid']}}{% else %}{{item['var_fileuid']}}{% end %}"><img src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"></a>
+        <a href="/file/{% if 'var_annotuid' in item %}{{item['var_annotuid']}}{% else %}{{item['var_fileuid']}}{% end %}" target="_blank">
+            <img src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"></a>
     </div>
     <div class="content">
         <a class="header" href="/view/{{ item['uid'] }}">{{ item.get('title', '(title-undefined)')}}</a>
