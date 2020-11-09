@@ -46,9 +46,21 @@ def collectDocumentInfo(n):
 
     n['var_icon']='Unknown.svg'
     files = n.outN('n.kind=="File"', ORDER='e.data.order')
+
+    # look for annotated versions
+    for f in files:
+        af = f.outN('e.kind = "Annotated"').one
+        if af is not None:
+            f['var_annotuid']=af['uid']
+
+
     if len(files)>0:
+        # Base icons etc on first file
         f = files[0]
         n['var_fileuid']=f['uid']
+        if 'var_annotuid' in f:
+            n['var_annotuid']=f['var_annotuid']
+
         pages = f.get('pages',0)
         if n['type']=='preprint':
             if pages <=5:

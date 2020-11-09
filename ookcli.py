@@ -2,7 +2,7 @@
 import os, sys, shutil
 from pathlib import Path
 import argparse, pprint
-from ook_core.ook import OokGraph, addDocumentNodeFromFile, matchPerson, matchSource, addFile
+from ook_core.ook import OokGraph, addDocumentNodeFromFile, matchPerson, matchSource, addFile, addFileStats
 from ook_core.eek import collectEeks
 import logging
 
@@ -92,6 +92,10 @@ def add(dbdirpath, filepaths):
             g.Edge(dnode, 'From', source).save()
 
 
+
+def strip_nonalnum(text):
+    return ''.join(x for x in text if x.isalnum())
+
 def autocitekey(node):
 
     if 'citekey' in node:
@@ -106,7 +110,7 @@ def autocitekey(node):
         num = ''
         for k in ['articleid', 'preprintid', 'startpage']:
             if k in node:
-                num = ''.join(x for x in node[k] if x.isalnum())
+                num = strip_nonalnum(node[k])
                 break
 
         citekey = "{}{}{}".format(year, author, num)
@@ -137,50 +141,52 @@ def sync_annotate(path):
     # grab list of nodes marked for annotation
     nodes = g.fetch('(gn:Group) <(e)- [n:Document]', WHERE='gn.data.name = "annotate"')
     for node in nodes:
-        for f in node.outN('e.kind = "Attached"'):
-            # Is there already an annotation document?
-            a = f.outN('e.kind = "Annotated"').one
-            if a is None:
+        for fnode in node.outN('e.kind = "Attached"'):
+            # Is there already a copy to hold annotations?
+            afnode = fnode.outN('e.kind = "Annotated"').one
+            if afnode is None:
                 # create a copy of the file to be annotated
-                # and set 'a' to that copy node
+                # and set afnode to that copy node
                 logging.debug("Creating a copy of the file to annonate")
-                filepath = g.filepath(f)
-                out = addFile(g, filepath)
-                if out['status'] != 'error':
-                    # N.B. ignore warning that file exists in DB (we just made a copy so of course it does)
-                    a = out['node']
-                else:
+                fpath = g.filepath(fnode)
+                # copy filenode under new uid
+                out = addFile(g, fpath, allow_duplicates=True)
+                if out['status'] == 'error':
                     logging.warn("Unable to add annotation copy, error %s", out['error'])
-                g.Edge(f,'Annotated',a).save()
+                    continue
 
-            apath = g.filepath(a)
+                afnode = out['node']
+                g.Edge(fnode,'Annotated',afnode).save()
 
-            if a['uid'] not in annotfiles:
+            afpath = g.filepath(afnode)
+
+            if afnode['uid'] not in annotfiles:
                 # In DB but not in annot-dir: copy to annot-dir
-                title = ''.join(x for x in node.get('title','Unknown Title').title() if x.isalnum())
-                name = "{}_{}_{}{}".format(autocitekey(node), title, a['uid'], apath.suffix)
+                # Filname: <citekey>_<CamelCaseTitle>_<uid><suffix>
+                title = strip_nonalnum( node.get('title','Unknown Title').title() )
+                name = "{}_{}_{}{}".format(autocitekey(node), title, afnode['uid'], afpath.suffix)
                 logging.info("Exporting: %s", name)
-                shutil.copyfile(apath, ANNOTATEPATH/name)
+                shutil.copyfile(afpath, ANNOTATEPATH/name)
             else:
-                # In DB and in annot-dir: copy to DB overwriting
+                # In DB and in annot-dir: copy to DB overwriting if changed
                 # (annot-dir version may have annotations)
-                # TODO: update hashes and meta info
-                ap = Path(annotfiles[a['uid']]['annot-path'])
-                if apath.stat().st_size != ap.stat().st_size:
-                    shutil.copyfile(ap, apath)
-                    logging.info("Importing: %s", ap.name )
+                annotpath = Path(annotfiles[afnode['uid']]['annot-path'])
+                if afpath.stat().st_size != annotpath.stat().st_size:
+                    shutil.copyfile(annotpath, afpath)
+                    addFileStats(afnode, afpath)
+                    logging.info("Importing: %s", annotpath.name )
                 else:
-                    logging.info("Unchanged: %s", ap.name)
+                    logging.info("Unchanged: %s", annotpath.name)
 
-            # File dealt with
-            annotfiles[a['uid']] = {'sync':True}
+            # File dealt with (Exported/Imported/Unchanged)
+            annotfiles[afnode['uid']] = {'sync':True}
 
-    for af,v in annotfiles.items():
-        if 'sync' not in v:
+    for annotuid,annotdata in annotfiles.items():
+        if 'sync' not in annotdata:
             # Not in DB but in  annot-dir: delete annot-dir file (it's been removed from annotation group)
-            logging.info(" Deleting: %s", v['annot-path'].name)
-            v['annot-path'].unlink()
-            # TODO check to see if there are changes?
+            logging.info(" Deleting: %s", annotdata['annot-path'].name)
+            annotdata['annot-path'].unlink()
+            # TODO check to see if there are changes and warn? --force keyword?
 
 
 

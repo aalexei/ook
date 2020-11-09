@@ -445,7 +445,30 @@ def addDocumentNodeFromFile(graph, source):
 
 # --------------------------------------------------------------------------
 # Low level
-def addFile(graph, source):
+
+def addFileStats(filenode, source):
+    '''
+    Add basic file stats to a node
+    '''
+
+    # Used on file import
+    # Also used to update stats after annotation
+   
+    ext = source.suffix.lower()
+    filenode['ext'] = ext
+
+    stat = source.stat()
+    filenode['size'] = stat.st_size
+    filenode['ctime'] = stat.st_ctime
+
+    mime = mimetypes.guess_type(source.as_posix())
+    filenode['mime_type'] = mime[0]
+
+    filehash = hashFile(source.as_posix())
+    filenode['blake2b'] = filehash
+
+
+def addFile(graph, source, allow_duplicates=False):
     '''
     Add binary file and File node to database.
     Include some basic metadata such as size.
@@ -466,24 +489,16 @@ def addFile(graph, source):
     filehash = hashFile(source.as_posix())
 
     # check to see if file already in DB using the hash
-    filenode = graph.fetch('(n:File)', WHERE='n.data.blake2b = :hash', hash=filehash).one
-    if filenode is not None:
-        logging.warning("File '%s' already in DB as %s", source, filehash)
-        return {'status':'exists', 'node':filenode}
+    if not allow_duplicates:
+        filenode = graph.fetch('(n:File)', WHERE='n.data.blake2b = :hash', hash=filehash).one
+        if filenode is not None:
+            logging.warning("File '%s' already in DB as %s", source, filehash)
+            return {'status':'exists', 'node':filenode}
 
     # create a new filenode, defer saving till end
-    filenode = graph.Node('File', blake2b=filehash)
+    filenode = graph.Node('File')
 
-    ext = source.suffix.lower()
-    filenode['ext'] = ext
-
-    # get some basic stats for the file
-    stat = source.stat()
-    filenode['size'] = stat.st_size
-    filenode['ctime'] = stat.st_ctime
-
-    mime = mimetypes.guess_type(source.as_posix())
-    filenode['mime_type'] = mime[0]
+    addFileStats(filenode, source)
 
     target = graph.filepath(filenode)
     targetdir = target.parent
