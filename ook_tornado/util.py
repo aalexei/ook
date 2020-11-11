@@ -106,14 +106,14 @@ class HelpHandler(tornado.web.RequestHandler):
 class ReadFileHandler(tornado.web.StaticFileHandler):
     def initialize(self, g, **kwargs):
         self.g = g
-        self.filesroot = Path(g.path).parent/"Files"
         super().initialize(**kwargs)
 
     def get_absolute_path(cls, dummy, fileuid):
         # retrieve path from DB as accepting paths on url is a security risk
         fn=cls.g.getuid(fileuid)
-        #full_path = cls.filesroot/fn['path']
-        uid = fn['uid']
-        #full_path = cls.filesroot/uid[:2]/uid/fn['name']
         full_path = cls.g.filepath(fn)
         return full_path.as_posix()
+
+    def set_extra_headers(self, path):
+        # Disable cache, to catch annotation etc
+        self.set_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')

@@ -22,22 +22,23 @@ NODE_SCHEMAS = {
         'type':{'type':'string', 'required': True,
                 'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc']},
         'date':{'type':'list', 'minlength': 1, 'maxlength': 3, 'schema': {'type': 'integer', 'coerce': int} },
-        'author':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
-        'editor':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
-        'location':{'type':'string'},
-        'doi':{'type':'string'},
-        'citekey':{'type':'string'},
-        'publisher':{'type':'string'},
+        'author':{'type':'list', 'schema': {'type': 'dict'} },
+        'editor':{'type':'list', 'schema': {'type': 'dict'} },
+        'location':{'type':'string', 'coerce': str},
+        'doi':{'type':'string', 'coerce': str},
+        'citekey':{'type':'string', 'coerce': str},
+        'publisher':{'type':'string', 'coerce': str},
+        'articleid':{'type':'string', 'coerce': str},
         'preprintid':{'type':'string', 'coerce': str},
-        'preprintclass':{'type':'string'},
+        'preprintclass':{'type':'string', 'coerce': str},
         'preprintversion':{'type':'integer'},
         'volume':{'type':'string', 'coerce': str},
         'issue':{'type':'string', 'coerce': str},
-        'urls':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
-        'url':{'type':'string'},
-        'notes':{'type':'string'},
-        'title':{'type':'string'},
-        'abstract':{'type':'string'},
+        'urls':{'type':'list', 'schema': {'type': 'dict'}},
+        'url':{'type':'string', 'coerce': str},
+        'notes':{'type':'string', 'coerce': str},
+        'title':{'type':'string', 'coerce': str},
+        'abstract':{'type':'string', 'coerce': str},
         'number':{'type':'string', 'coerce': str},
         'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
         'startpage':{'type':'string', 'coerce': str},
@@ -180,7 +181,8 @@ def hashFile(path, blocksize=1024 * 512):
     # Block size directly depends on the block size of your filesystem
     # to avoid performances issues
     filehash = hashlib.blake2b(digest_size=20)
-    with open(path, 'rb') as f:
+    path = Path(path)
+    with path.open('rb') as f:
         for chunk in iter(lambda: f.read(blocksize), b''):
             filehash.update(chunk)
 
@@ -464,7 +466,7 @@ def addFileStats(filenode, source):
     mime = mimetypes.guess_type(source.as_posix())
     filenode['mime_type'] = mime[0]
 
-    filehash = hashFile(source.as_posix())
+    filehash = hashFile(source)
     filenode['blake2b'] = filehash
 
 
@@ -486,7 +488,7 @@ def addFile(graph, source, allow_duplicates=False):
         logging.warning("Ignoring non-file object: %s", source)
         return {'status':'error', 'error':'non-file object: %s'%source}
 
-    filehash = hashFile(source.as_posix())
+    filehash = hashFile(source)
 
     # check to see if file already in DB using the hash
     if not allow_duplicates:

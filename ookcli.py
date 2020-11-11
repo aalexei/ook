@@ -2,7 +2,7 @@
 import os, sys, shutil
 from pathlib import Path
 import argparse, pprint
-from ook_core.ook import OokGraph, addDocumentNodeFromFile, matchPerson, matchSource, addFile, addFileStats
+from ook_core.ook import OokGraph, addDocumentNodeFromFile, matchPerson, matchSource, addFile, addFileStats, hashFile
 from ook_core.eek import collectEeks
 import logging
 
@@ -170,10 +170,11 @@ def sync_annotate(path):
             else:
                 # In DB and in annot-dir: copy to DB overwriting if changed
                 # (annot-dir version may have annotations)
-                annotpath = Path(annotfiles[afnode['uid']]['annot-path'])
-                if afpath.stat().st_size != annotpath.stat().st_size:
+                annotpath = annotfiles[afnode['uid']]['annot-path']
+                if hashFile(afpath) != hashFile(annotpath):
                     shutil.copyfile(annotpath, afpath)
                     addFileStats(afnode, afpath)
+                    afnode.save()
                     logging.info("Importing: %s", annotpath.name )
                 else:
                     logging.info("Unchanged: %s", annotpath.name)
