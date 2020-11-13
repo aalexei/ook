@@ -5,6 +5,7 @@ import json
 
 from collections import Counter
 from . import search, util
+from ook_core.graphydb import NSet
 
 def getYearCounts(n, kind):
     papers = n.inN('e.data.kind==:k',k=kind)
@@ -71,11 +72,14 @@ class Handler(tornado.web.RequestHandler):
         for doc in node['_documents']:
             search.collectDocumentInfo(doc)
 
+        neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
         pages = ceil(len(docs)/PAGE_SIZE)
         node['_pages'] = pages
         url = "/view/{}?tmp=1".format(node['uid'])
         self.render("view_person.html", title=util.defaultLabel(node),
-                    node=node, url=url, page=page)
+                    node=node, url=url, page=page,
+                    neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet,
+                    )
 
     def renderDocument(self, node):
         page = int(self.get_argument('page', default='1'))
@@ -123,33 +127,12 @@ class Handler(tornado.web.RequestHandler):
                 possiblegroupcmds.append("+"+group['name'])
 
 
-        # cytoscape graph of neighbourhood
-
-        nodes = []
-        edges = []
-        nodes.append({"data":{"id":node['uid'], "name":node.get('title',''), 'kind':node['kind']}})
-
-        for e in node.outE():
-            n = e.end
-            edata = {'id':e['uid'], 'kind':e['kind'],'source':node['uid'], 'target':n['uid']}
-            ndata = {'id':n['uid'], 'kind':n['kind']}
-
-            if e['kind'] in ['Author','Editor']:
-                ndata['name'] = n.get('family','?')
-            elif e['kind'] == "Attached":
-                ndata['name'] = n.get('suffix','?')
-            elif e['kind'] in ["In", "From"]:
-                ndata['name'] = n.get('name','?')
-
-            nodes.append({'data':ndata})
-            edges.append({'data':edata})
-
-        elements = {"nodes":nodes, "edges":edges}
-        neighbourhood = json.dumps(elements)
+        neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
 
         url=''
         self.render("view_document.html", title=util.defaultLabel(node),
-                    node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds, neighbourhood=neighbourhood)
+                    node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds,
+                    neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet)
 
     def renderGroup(self, node):
         page = int(self.get_argument('page', default='1'))

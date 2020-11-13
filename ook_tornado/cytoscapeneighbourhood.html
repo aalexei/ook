@@ -1,0 +1,53 @@
+
+<style>
+#cy {
+    width: 100%;
+    height: 600px;
+    display: block;
+    border: 1px solid #cccccc;
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script>
+<script src="/static/js/cytoscape-cxtmenu.js"></script>
+<script>
+var cy = cytoscape({
+  container: document.getElementById('cy'), // container to render in
+  elements: {% raw neighbourhood %},
+  style: {% raw graph_stylesheet %},
+  layout: {name: 'cose'}
+});
+
+cy.cxtmenu({
+    selector: 'node, edge',
+    commands: [
+        { content: '<i class="eye icon"></i>View',
+          select: function(ele){
+              window.location.href = "/view/"+ele.id();
+          }},
+
+        { content: '<i class="edit icon"></i>Edit',
+          select: function(ele){
+              window.location.href = "/edit/"+ele.id();
+          }},
+
+        { content: '<i class="circle icon"></i>Select',
+          select: function(ele){
+              ele.select();
+          }},
+    ]});
+
+cy.cxtmenu({
+    selector: 'core',
+
+    commands: [
+        { content: '<i class="expand arrows alternate icon"></i>Fit',
+          select: function(){
+              cy.fit();
+          }},
+
+        { content: 'bg2',
+          select: function(){
+              console.log( 'bg2' );
+          }}
+    ]});
+</script>

@@ -49,32 +49,37 @@ graph_stylesheet=[
         'style': {'target-arrow-shape': 'triangle',
                 'curve-style': 'bezier',
                 'text-rotation':'autorotate',
-                'label':'data(label)',
+                'label':'data(kind)',
                 'text-wrap':'wrap',
-                'color':'gray',
+                'color':'white',
+                'width':5,
                 'font-size':4}},
 
     {'selector': 'node',
-        'style': {'content': 'data(label)', 'font-size':3,
+        'style': {'content': 'data(label)', 'font-size':4,
                 'width':'40px',
                 'text-wrap':'wrap', 'text-max-width':'30px',
                 'text-halign':'center', 'text-valign':'center'}},
 
-    {'selector': '.Document',
+    {'selector': 'node[kind="Document"]',
         'style': {'shape': 'rectangle',
-                  'background-color':'#B6CEB6'}},
+                  'background-color':'#D6EED6'}},
 
-    {'selector': '.Group',
-        'style': {'shape': 'oval',
-                  'background-color':'#82A396'}},
+    {'selector': 'node[kind="Group"]',
+        'style': {'shape': 'hexagon',
+                  'background-color':'#92B3A6'}},
 
-    {'selector': '.Person',
-        'style': {'shape': 'circle',
-                  'background-color':'#708BA3'}},
+    {'selector': 'node[kind="Person"]',
+        'style': {'shape': 'ellipse',
+                  'background-color':'#90ABC3'}},
 
-    {'selector': '.Source',
+    {'selector': 'node[kind="Source"]',
         'style': {'shape': 'octagon',
-                  'background-color':'#737492'}},
+                  'background-color':'#A3A4C2'}},
+
+    {'selector': 'node[kind="File"]',
+        'style': {'background-color': '#eee',
+                  'shape': 'diamond'}},
 
     {'selector': 'node:selected',
         'style': {'background-color':'#f0eaaf'}},
@@ -90,7 +95,7 @@ def defaultLabel(n):
     elif n['kind']=='Person':
         label = n.get('family', '???')
     elif n['kind']=='Source':
-        label = n.get('title', '???')
+        label = n.get('name', '???')
     elif n['kind']=='Group':
         label = n.get('name', '???')
     elif n['kind']=='File':
@@ -98,6 +103,44 @@ def defaultLabel(n):
     else:
         label = '???'
     return label
+
+
+def neighbouthooddata(basenodes):
+    '''
+    Collect data on graph neighbourhood for cytoscape
+    '''
+
+    # grab all the edges
+    edges = basenodes.bothE()
+
+    # union of edge nodes and original set
+    nodes = basenodes | edges.start | edges.end
+
+    # add annotated files
+    for node in nodes:
+        if node['kind']=="File":
+            e = node.outE('e.kind = "Annotated"')
+            edges |= e
+            nodes |= e.start | e.end
+
+    nodedata = []
+    edgedata = []
+
+    for n in nodes:
+        ndata = {"id":n['uid'], 'kind':n['kind']}
+        ndata['label'] = defaultLabel(n)
+        nodedata.append({'data':ndata})
+
+    for e in edges:
+        edata = {'id':e['uid'], 'kind':e['kind'], 'source':e['startuid'], 'target':e['enduid']}
+        edgedata.append({'data':edata})
+
+
+    elements = {"nodes":nodedata, "edges":edgedata}
+
+    return elements
+
+
 
 class HelpHandler(tornado.web.RequestHandler):
     def get(self):
