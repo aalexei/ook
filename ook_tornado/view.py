@@ -1,6 +1,7 @@
 from math import ceil
 import tornado.ioloop
 import tornado.web
+import json
 
 from collections import Counter
 from . import search, util
@@ -121,9 +122,34 @@ class Handler(tornado.web.RequestHandler):
             else:
                 possiblegroupcmds.append("+"+group['name'])
 
+
+        # cytoscape graph of neighbourhood
+
+        nodes = []
+        edges = []
+        nodes.append({"data":{"id":node['uid'], "name":node.get('title',''), 'kind':node['kind']}})
+
+        for e in node.outE():
+            n = e.end
+            edata = {'id':e['uid'], 'kind':e['kind'],'source':node['uid'], 'target':n['uid']}
+            ndata = {'id':n['uid'], 'kind':n['kind']}
+
+            if e['kind'] in ['Author','Editor']:
+                ndata['name'] = n.get('family','?')
+            elif e['kind'] == "Attached":
+                ndata['name'] = n.get('suffix','?')
+            elif e['kind'] in ["In", "From"]:
+                ndata['name'] = n.get('name','?')
+
+            nodes.append({'data':ndata})
+            edges.append({'data':edata})
+
+        elements = {"nodes":nodes, "edges":edges}
+        neighbourhood = json.dumps(elements)
+
         url=''
         self.render("view_document.html", title=util.defaultLabel(node),
-                    node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds)
+                    node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds, neighbourhood=neighbourhood)
 
     def renderGroup(self, node):
         page = int(self.get_argument('page', default='1'))
