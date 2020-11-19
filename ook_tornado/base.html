@@ -47,10 +47,12 @@
                 </div>
             </div>
         </div>
-        
+
+        {% block peribody %}
         <div class="ui main container">
             {% block body %}{% end %}
         </div>
+        {% end %}
 
         {% block javascript %}{% end %}
     </body>

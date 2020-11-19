@@ -76,7 +76,7 @@ class Handler(tornado.web.RequestHandler):
         pages = ceil(len(docs)/PAGE_SIZE)
         node['_pages'] = pages
         url = "/view/{}?tmp=1".format(node['uid'])
-        self.render("view_person.html", title=util.defaultLabel(node),
+        self.render("view_person.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page,
                     neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet,
                     )
@@ -127,12 +127,14 @@ class Handler(tornado.web.RequestHandler):
                 possiblegroupcmds.append("+"+group['name'])
 
 
+        graphdata = json.dumps({'nodes':[node['uid']]})
         neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
 
         url=''
-        self.render("view_document.html", title=util.defaultLabel(node),
+        self.render("view_document.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds,
-                    neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet)
+                    neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet,
+                    graphdata=graphdata)
 
     def renderGroup(self, node):
         page = int(self.get_argument('page', default='1'))
@@ -165,7 +167,7 @@ class Handler(tornado.web.RequestHandler):
 
         # moreInfoGroup(node, page)
         url = "/view/{}?tmp=1".format(node['uid'])
-        self.render("view_group.html", title=util.defaultLabel(node),
+        self.render("view_group.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page)
 
     def renderSource(self, node):
@@ -174,7 +176,7 @@ class Handler(tornado.web.RequestHandler):
         search.collectSourceInfo(node)
 
         url=''
-        self.render("view_source.html", title=util.defaultLabel(node),
+        self.render("view_source.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page)
 
        

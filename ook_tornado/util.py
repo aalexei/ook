@@ -49,7 +49,7 @@ graph_stylesheet=[
         'style': {'target-arrow-shape': 'triangle',
                 'curve-style': 'bezier',
                 'text-rotation':'autorotate',
-                'label':'data(kind)',
+                'label':'data(label)',
                 'text-wrap':'wrap',
                 'color':'white',
                 'width':5,
@@ -58,38 +58,54 @@ graph_stylesheet=[
     {'selector': 'node',
         'style': {'content': 'data(label)', 'font-size':4,
                 'width':'40px',
-                'text-wrap':'wrap', 'text-max-width':'30px',
-                'text-halign':'center', 'text-valign':'center'}},
+                'text-wrap':'wrap',
+                'text-max-width':'30px',
+                'text-outline-width': 1,
+                'text-halign':'center',
+                'text-valign':'center'}},
 
     {'selector': 'node[kind="Document"]',
         'style': {'shape': 'rectangle',
-                  'background-color':'#D6EED6'}},
+                  'background-color':'#D6EED6',
+                  'text-outline-color':'#D6EED6',
+                  }},
 
     {'selector': 'node[kind="Group"]',
         'style': {'shape': 'hexagon',
-                  'background-color':'#92B3A6'}},
+                  'background-color':'#92B3A6',
+                  'text-outline-color':'#92B3A6',
+                  }},
 
     {'selector': 'node[kind="Person"]',
         'style': {'shape': 'ellipse',
-                  'background-color':'#90ABC3'}},
+                  'background-color':'#90ABC3',
+                  'text-outline-color':'#90ABC3',
+                  }},
 
     {'selector': 'node[kind="Source"]',
         'style': {'shape': 'octagon',
-                  'background-color':'#A3A4C2'}},
+                  'background-color':'#A3A4C2',
+                  'text-outline-color':'#A3A4C2',
+                  }},
 
     {'selector': 'node[kind="File"]',
         'style': {'background-color': '#eee',
-                  'shape': 'diamond'}},
+                  'shape': 'diamond',
+                  'text-outline-color':'#eee',
+                  }},
 
     {'selector': 'node:selected',
-        'style': {'background-color':'#f0eaaf'}},
+        'style': {'background-color':'#f0eaaf',
+                  'text-outline-color':'#f0eaaf',
+                  }},
 
     {'selector': 'edge:selected',
         'style': {'line-color':'#f0eaaf',
-                  'target-arrow-color': '#f0eaaf'}},
+                  'target-arrow-color': '#f0eaaf',
+                  }},
 ]
 
-def defaultLabel(n):
+def defaultNodeLabel(n):
     if n['kind']=='Document':
         label = n.get('title','???')
     elif n['kind']=='Person':
@@ -104,6 +120,14 @@ def defaultLabel(n):
         label = '???'
     return label
 
+def defaultEdgeLabel(e):
+
+    if e['kind'] == "Author" and 'order' in e:
+        label = "{kind} {order}".format(**e)
+    else:
+        label = e['kind']
+
+    return label
 
 def neighbouthooddata(basenodes):
     '''
@@ -128,11 +152,12 @@ def neighbouthooddata(basenodes):
 
     for n in nodes:
         ndata = {"id":n['uid'], 'kind':n['kind']}
-        ndata['label'] = defaultLabel(n)
+        ndata['label'] = defaultNodeLabel(n)
         nodedata.append({'data':ndata})
 
     for e in edges:
         edata = {'id':e['uid'], 'kind':e['kind'], 'source':e['startuid'], 'target':e['enduid']}
+        edata['label'] = defaultEdgeLabel(e)
         edgedata.append({'data':edata})
 
 

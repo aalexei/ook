@@ -27,12 +27,12 @@
 <div class="ui one column row">
     <div class="ui column">
         {% for g in node['var_groups'] %}
-            <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
-                {{g['name']}}
+        <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
+            {{g['name']}}
             <span class="detail label">{{g['var_count']}}</span></a>
         {% end %}
-            <br/>
-            Add(+)/Remove(-) groups:
+        <br/>
+        Add(+)/Remove(-) groups:
         <form class="ui form" action="/view/{{ node['uid'] }}" method="get">
             <div class="ui action input fluid">
                 <select name="group" multiple="" class="ui search fluid dropdown">
@@ -88,16 +88,22 @@
         <div id="cy" class="ui segment"> </div>
     </div>
 </div>
-
+<div class="ui one column row">
+    <div class="ui column">
+        <form method="POST" action="/graph">
+            <input type="hidden" name="data" value="{{ graphdata }}">
+            <button class="ui button">Graph Neighbourhood</button>
+        </form>
+    </div>
 </div>
 {% end %}
 {% block javascript %}
 <script>
-$('.ui.dropdown').dropdown({
-    allowAdditions: true,
-    hideAdditions: false,
-    fullTextSearch: true,
-});
+ $('.ui.dropdown').dropdown({
+     allowAdditions: true,
+     hideAdditions: false,
+     fullTextSearch: true,
+ });
 </script>
 
 {% include "cytoscapeneighbourhood.html" %}

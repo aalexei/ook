@@ -20,7 +20,8 @@ class Handler(tornado.web.RequestHandler):
             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
 
         content = ook.unparse(item)
-        label = util.defaultLabel(item)
+        # TODO handle edges too
+        label = util.defaultNodeLabel(item)
 
         self.render("edit.html", item=item, content=content, label=label, message='')
 
@@ -30,7 +31,8 @@ class Handler(tornado.web.RequestHandler):
         item = g.getuid(uid)
         if item is None:
             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
-        label = util.defaultLabel(item)
+        # TODO handle edges too
+        label = util.defaultNodeLabel(item)
 
         src = self.get_body_argument('src')
         try:
