@@ -78,7 +78,6 @@ class Handler(tornado.web.RequestHandler):
         url = "/view/{}?tmp=1".format(node['uid'])
         self.render("view_person.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page,
-                    neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet,
                     )
 
     def renderDocument(self, node):
@@ -133,8 +132,7 @@ class Handler(tornado.web.RequestHandler):
         url=''
         self.render("view_document.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds,
-                    neighbourhood=neighbourhood, graph_stylesheet=util.graph_stylesheet,
-                    graphdata=graphdata)
+                    )
 
     def renderGroup(self, node):
         page = int(self.get_argument('page', default='1'))

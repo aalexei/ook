@@ -34,7 +34,7 @@
 <script>
  var cy = cytoscape({
      container: document.getElementById('cy'), // container to render in
-     elements: {% raw neighbourhood %},
+     elements: {% raw elements %},
      style: {% raw graph_stylesheet %},
      layout: {name: 'cose'}
  });
@@ -47,9 +47,9 @@
                window.open("/view/"+ele.id());
          }},
 
-         { content: '<i class="eye icon"></i>Neibourhood',
+         { content: '<i class="eye icon"></i>Nearest Neighbours',
            select: function(ele){
-               window.open('/graph?data={"nodes": ["'+ele.id()+'"]}');
+               window.open('/graph/nn/'+ele.id());
           }},
 
         { content: '<i class="edit icon"></i>Edit',

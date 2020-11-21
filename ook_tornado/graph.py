@@ -5,7 +5,7 @@ import json
 
 from collections import Counter
 from . import search, util
-from ook_core.graphydb import NSet, ESet
+from ook_core.graphydb import NSet, ESet, Node, Edge
 
 # def getYearCounts(n, kind):
 #     papers = n.inN('e.data.kind==:k',k=kind)
@@ -26,13 +26,14 @@ from ook_core.graphydb import NSet, ESet
 
 #     return items[first:last]
 
-def neighbouthooddata(basenodes):
+def neighbouthooddata(basenodes, baseedges):
     '''
     Collect data on graph neighbourhood for cytoscape
+    basenodes is an NSet, edgenodes is an ESet
     '''
 
     # grab all the edges
-    edges = basenodes.bothE()
+    edges = basenodes.bothE() | baseedges
 
     # union of edge nodes and original set
     nodes = basenodes | edges.start | edges.end
@@ -44,6 +45,7 @@ def neighbouthooddata(basenodes):
             edges |= e
             nodes |= e.start | e.end
 
+    # collect data for graph
     nodedata = []
     edgedata = []
 
@@ -62,6 +64,33 @@ def neighbouthooddata(basenodes):
 
     return elements
 
+class NnHandler(tornado.web.RequestHandler):
+    '''
+    Generate a starting graph from nearest neighbours of given node/edge
+    '''
+
+    def get(self, uid):
+        g=self.settings['g']
+        item = g.getuid(uid)
+        if item is None:
+            raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
+
+        if isinstance(item, Node):
+            nodes = NSet([item])
+            edges = ESet()
+        else:
+            nodes = NSet()
+            edges = ESet([item])
+
+        
+        elements = neighbouthooddata(nodes, edges)
+        elements = json.dumps(elements)
+
+        self.render("graph.html", title="graph",
+                    elements = elements, graph_stylesheet=util.graph_stylesheet,
+                    )
+
+       
 class Handler(tornado.web.RequestHandler):
 
     def get(self):

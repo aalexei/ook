@@ -26,6 +26,7 @@ def makeApp(g):
     return tornado.web.Application([
         (r"/", search.Handler),
         (r"/view/(\w+)", view.Handler),
+        (r"/graph/nn/(\w+)", graph.NnHandler),
         (r"/graph", graph.Handler),
         (r"/edit/(\w+)", edit.Handler),
         (r"/info", info.Handler),
