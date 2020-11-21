@@ -29,22 +29,27 @@
     border: 1px solid #cccccc;
 }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script>
+<script src="/static/js/cytoscape.min.js"></script>
 <script src="/static/js/cytoscape-cxtmenu.js"></script>
 <script>
-var cy = cytoscape({
-  container: document.getElementById('cy'), // container to render in
-  elements: {% raw neighbourhood %},
-  style: {% raw graph_stylesheet %},
-  layout: {name: 'cose'}
-});
+ var cy = cytoscape({
+     container: document.getElementById('cy'), // container to render in
+     elements: {% raw neighbourhood %},
+     style: {% raw graph_stylesheet %},
+     layout: {name: 'cose'}
+ });
 
-cy.cxtmenu({
-    selector: 'node, edge',
-    commands: [
-        { content: '<i class="eye icon"></i>View',
-          select: function(ele){
-              window.open("/view/"+ele.id());
+ cy.cxtmenu({
+     selector: 'node, edge',
+     commands: [
+         { content: '<i class="eye icon"></i>View Page',
+           select: function(ele){
+               window.open("/view/"+ele.id());
+         }},
+
+         { content: '<i class="eye icon"></i>Neibourhood',
+           select: function(ele){
+               window.open('/graph?data={"nodes": ["'+ele.id()+'"]}');
           }},
 
         { content: '<i class="edit icon"></i>Edit',
@@ -70,7 +75,7 @@ cy.cxtmenu({
         { content: 'bg2',
           select: function(){
               console.log( 'bg2' );
-          }}
-    ]});
+         }}
+ ]});
 </script>
 {% end %}

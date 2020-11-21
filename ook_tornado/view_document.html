@@ -83,17 +83,18 @@
         </div>
     </div>
 </div>
+<!-- <div class="ui one column row">
+     <div class="ui column">
+     <div id="cy" class="ui segment"> </div>
+     </div>
+     </div> -->
 <div class="ui one column row">
-    <div class="ui column">
-        <div id="cy" class="ui segment"> </div>
-    </div>
-</div>
-<div class="ui one column row">
-    <div class="ui column">
-        <form method="POST" action="/graph">
-            <input type="hidden" name="data" value="{{ graphdata }}">
-            <button class="ui button">Graph Neighbourhood</button>
-        </form>
+    <div class="ui center aligned column">
+        <!-- <form method="POST" action="/graph">
+             <input type="hidden" name="data" value="{{ graphdata }}">
+             <button class="ui button">Graph Neighbourhood</button>
+             </form> -->
+        <a class="ui button" href="/graph?data={{graphdata}}" target="_blank">Graph Neighbourhood</a>
     </div>
 </div>
 {% end %}

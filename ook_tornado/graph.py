@@ -64,6 +64,9 @@ def neighbouthooddata(basenodes):
 
 class Handler(tornado.web.RequestHandler):
 
+    def get(self):
+        self.post()
+
     def post(self):
         datastr = self.get_argument('data', '')
         # body = self.request.body.decode('utf-8')
