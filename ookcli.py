@@ -7,7 +7,7 @@ from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
 from ook_core.eek import collectEeks
 import logging
 
-ANNOTATEPATH = Path("~/Library/Mobile Documents/com~apple~CloudDocs/annotate/").expanduser()
+ANNOTATEBASEPATH = Path("~/Library/Mobile Documents/com~apple~CloudDocs/annotate/").expanduser()
 
 
 logging.basicConfig(level=logging.DEBUG)
@@ -71,24 +71,8 @@ def add(dbdirpath, filepaths):
             # print(dnode.data)
 
         linkOrCreatePeople(dnode)
-        # # TODO Find/Add Person Nodes with links
-        # authors = dnode.get('author',[])
-        # for a,author in enumerate(authors):
-        #     # Search on family and given, link is match otherwise create new
-        #     person = matchPerson(g, author)
-        #     if person is None:
-        #         person = g.Node('Person', **author).save()
-        #         logging.debug('Created Person %s (%s)', person['uid'], person['family'])
-        #     g.Edge(dnode, 'Author', person, order=a).save()
 
         linkOrCreateSource(dnode)
-        # TODO Find/Add source Node with links
-        # if 'source' in dnode:
-        #     source = matchSource(g, dnode['source'])
-        #     if source is None:
-        #         source =  g.Node('Source', **dnode['source']).save()
-        #         logging.debug('Created Source %s (%s)', source['uid'], source['name'])
-        #     g.Edge(dnode, 'From', source).save()
 
 
 
@@ -129,8 +113,9 @@ def sync_annotate(path):
 
     g = OokGraph(gpath.as_posix())
 
+    ANNOTATEPATH = ANNOTATEBASEPATH/path.stem
     if not ANNOTATEPATH.exists():
-        ANNOTATEPATH.mkdir()
+        ANNOTATEPATH.mkdir(parents=True)
 
     annotfiles = {}
     for af in ANNOTATEPATH.glob('*.pdf'):

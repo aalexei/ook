@@ -16,11 +16,18 @@ class fetchArxivMeta(Eek):
         except:
             return {}
 
-        query = {
-            'search_query':item['preprintid'],
-            'start':0,
-            'max_results':1,
-        }
+        if 'preprintclass' in item:
+            query = {
+                'id_list':'{preprintclass}/{preprintid}'.format(**item),
+                'start':0,
+                'max_results':1,
+            }
+        else:
+            query = {
+                'search_query':item['preprintid'],
+                'start':0,
+                'max_results':1,
+            }
 
         url = 'http://export.arxiv.org/api/query?'+urllib.parse.urlencode(query)
 
