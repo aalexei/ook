@@ -273,6 +273,55 @@ def getAuthorList(n):
         author_list.append(author_summary)
     return author_list
 
+def linkOrCreatePeople(dnode):
+    '''
+    Either link or create Person nodes based on "author" or "editor" data
+    '''
+
+    g = dnode.graph
+    for role in ['Author','Editor']:
+
+        # remove edges and search again
+        # This assumes there is no data stored in the edges beside author order
+        # so can be deleted without loss of data
+        currentedges = dnode.outE('e.kind = "{}"'.format(role))
+        for e in currentedges:
+            e.delete()
+
+        people = dnode.get(role.lower(),[])
+        # Assumes: Author (kind) <-> author (key) and Editor (kind) <-> editor (key)
+        for a,author in enumerate(people):
+            # Search on family and given, link is match otherwise create new
+            person = matchPerson(g, author)
+            if person is None:
+                person = g.Node('Person', **author).save()
+                logging.debug('Created Person %s (%s)', person['uid'], person['family'])
+            g.Edge(dnode, role, person, order=a).save()
+
+def linkOrCreateSource(dnode):
+    '''
+    Either link or create Source nodes
+    '''
+    # Link in source (journal, publisher, institution)
+    # base it on name field only
+    # copy across other fields (e.g. location, short etc) if new
+    g = dnode.graph
+
+    # remove edges and search again
+    # This assumes there is no data stored in the edges beside author order
+    # so can be deleted without loss of data
+    currentedges = dnode.outE('e.kind = "From"')
+    for e in currentedges:
+        e.delete()
+
+    if 'source' in dnode:
+        source = matchSource(g, dnode['source'])
+        if source is None:
+            source =  g.Node('Source', **dnode['source']).save()
+            logging.debug('Created Source %s (%s)', source['uid'], source['name'])
+        g.Edge(dnode, 'From', source).save()
+
+       
 def matchSource(graph, source):
     '''
     Find a matching Source node to a source dict {type:str, name:str}
@@ -348,6 +397,35 @@ def copyUserKeys(source, target, overwrite=False):
             target[k] = source[k]
 
 
+def fetchMeta(dnode):
+    '''
+    Fetch metadata for Document node
+    '''
+
+    # arxiv items may also wrongly have a doi for the published article
+    iteminfo = {}
+    if 'source' in dnode and dnode['source'].get('name','').lower()=='arxiv':
+        copyExistingKeys(['preprintid','preprintclass','source'], dnode, iteminfo)
+    else:
+        copyExistingKeys(['doi','isbn'], dnode, iteminfo)
+
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    result = eek.runEeks('Meta Discovery', iteminfo)
+    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+
+    if result['status'] == 'error':
+        return result
+
+    data = result['data']
+
+    # merge in the discovered data
+    copyUserKeys(data, dnode)
+
+    dnode.save()
+
+    return {'status':'ok'}
+    
+
 def addDocumentNodeFromFile(graph, source):
     '''
     Add File and Document nodes from an external source file
@@ -415,27 +493,7 @@ def addDocumentNodeFromFile(graph, source):
 
     copyExistingKeys(['doi','issn'], fnode, dnode)
 
-
-    # arxiv items may also wrongly have a doi for the published article
-    iteminfo = {}
-    if 'preprintsource' in dnode:
-        copyExistingKeys(['preprintid','preprintclass','preprintsource'], dnode, iteminfo)
-    else:
-        copyExistingKeys(['doi','isbn'], dnode, iteminfo)
-       
-    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    result = eek.runEeks('Meta Discovery', iteminfo)
-    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-
-    if result['status'] == 'error':
-        return result
-
-    data = result['data']
-
-    # merge in the discovered data
-    copyUserKeys(data, dnode)
-
-    dnode.save()
+    fetchMeta(dnode)
 
     # create edge Document->File
     e=graph.Edge(dnode,'Attached',fnode)

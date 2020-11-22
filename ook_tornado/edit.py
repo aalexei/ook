@@ -2,6 +2,7 @@ import tornado.ioloop
 import tornado.web
 from ook_core import ook
 from . import util
+import logging
 
 def formatError(error):
     out = []
@@ -15,9 +16,19 @@ class Handler(tornado.web.RequestHandler):
     def get(self, uid):
         g=self.settings['g']
 
+
         item = g.getuid(uid)
         if item is None:
             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
+
+        cmd = self.get_argument('cmd', default=None)
+        logging.info('Got command "%s"',cmd)
+        if cmd in ['meta','metalink']:
+            status = ook.fetchMeta(item)
+        if cmd in ['relinkpeople','relink','metalink']:
+            ook.linkOrCreatePeople(item)
+        if cmd in ['relinksource','relink','metalink']:
+            ook.linkOrCreateSource(item)
 
         content = ook.unparse(item)
         # TODO handle edges too

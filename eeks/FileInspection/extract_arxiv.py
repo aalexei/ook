@@ -8,7 +8,7 @@ def extractArxivInfo(line):
 
     # Include the arxiv line so we can refine the regex
     data = {'src_preprint':line}
-    data['preprintsource'] = 'arXiv'
+    data['source'] = {'name':'arXiv', 'type':'archive'}
 
     # ID style from 2007
     so = re.search(r'arXiv:(?P<eprint>\d{4}\.\d{4,5})(?P<v>(v\d+))', line)

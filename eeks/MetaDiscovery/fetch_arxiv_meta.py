@@ -9,8 +9,11 @@ class fetchArxivMeta(Eek):
     priority = 1.2
     
     def run(self, item):
-        
-        if item.get('preprintsource','').lower() != 'arxiv':
+
+        print(item)
+        try:
+            assert item['source']['name'].lower() == 'arxiv'
+        except:
             return {}
 
         query = {
@@ -29,7 +32,8 @@ class fetchArxivMeta(Eek):
         entry = root.find('{http://www.w3.org/2005/Atom}entry')
         if entry is not None:
 
-            out = {'source':{'type':'archive','name':item['preprintsource']}}
+            #out = {'source':{'type':'archive','name':item['preprintsource']}}
+            out = {}
             out['title'] = entry.find('{http://www.w3.org/2005/Atom}title').text.strip()
             out['abstract'] = entry.find('{http://www.w3.org/2005/Atom}summary').text.strip()
             out['url'] = entry.find('{http://www.w3.org/2005/Atom}id').text.strip()

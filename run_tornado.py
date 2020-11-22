@@ -9,9 +9,12 @@ from ook_tornado import search, info, view, edit, uimodules, util, ip, graph
 
 #from ook_core.graphydb import Graph
 from ook_core.ook import OokGraph
+from ook_core.eek import collectEeks
 
 import logging
 log = logging.getLogger("tornado.general")
+
+logging.basicConfig(level=logging.DEBUG)
 
 #define("db", help="Path to ook DB directory")
 define("port", default=8888, help="port to listen on")
@@ -54,6 +57,7 @@ if __name__ == "__main__":
 
     g = OokGraph((dbdirpath/"graph.db").as_posix())
 
+    collectEeks(g.ookeekdir)
     app = makeApp(g)
     app.listen(options.port)
     tornado.ioloop.IOLoop.current().start()

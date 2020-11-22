@@ -6,27 +6,67 @@
 {% end %}
 
 {% block body %}
-<div class="container">
+<div class="ui one column row">
+    <div class="ui center aligned column">
     <h2 class="ui heading"><i class="pencil icon"></i>Editing: {{label}}</h2>
     <h3 class="ui heading">
         <i>({{item['kind']}}:{{ item['uid'] }})</i> <br>Last modified: {{ datetime.datetime.fromtimestamp(item['mtime']) }}
     </h3>
-    {% if len(message)>0 %}
-    <div class="ui message {{message_type}}">
-        {% raw message %}
     </div>
-    {% end %}
-    <form class="ui form" name="editform" action="/edit/{{ item['uid'] }}" method="post">
-        <div class="ui field">
-            <label>Item Data:</label>
-            <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
-        </div>
-        <div class="field">
-            <button class="ui button" type="submit">Submit</button>
-            <a class="button is-light" href="/view/{{ item['uid'] }}">
-                Cancel
-            </a>
-        </div>
-    </form>
 </div>
+<div class="ui one column row">
+    <div class="ui center aligned column">
+        {% if len(message)>0 %}
+        <div class="ui message {{message_type}}">
+            {% raw message %}
+        </div>
+        {% end %}
+        <form class="ui form" name="editform" action="/edit/{{ item['uid'] }}" method="post">
+            <div class="ui field">
+                <label>Item Data:</label>
+                <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
+            </div>
+            <div class="field">
+                <button class="ui button" type="submit">Submit</button>
+                <a class="button is-light" href="/view/{{ item['uid'] }}">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% if item['kind'] == "Document" %}
+<div class="ui one column row">
+    <div class="ui center aligned column">
+        <table class="ui celled padded table">
+            <thead>
+                <tr><th class="single line">Commands</th>
+                    <th>Comments</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a class="ui button" href="/edit/{{ item['uid'] }}?cmd=getMetaKeys">Get Meta keys from file node</a></td>
+                    <td>Grab meta keys</td>
+                </tr>
+                <tr>
+                    <td>
+                        <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=meta">Meta information</a>
+                        <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=metalink">Meta and relink</a>
+                    </td>
+                    <td>Look up meta information for document base oon e.f. 'doi'. Possibly relink node (see below)</td>
+                </tr>
+                <tr>
+                    <td>
+                        <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=relinkpeople">Relink People</a>
+                        <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=relinksource">Relink Source</a>
+                        <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=relink">Relink All</a>
+                    </td>
+                    <td>Remove links then relink authors, editors or source, creating Person nodes and Source nodes if necessary. Works off the 'author', 'editor', and 'source' fields.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% end %}
 {% end %}
