@@ -3,7 +3,7 @@
 {% block nodebody %}
 <div class="ui one column row">
     <div class="ui column">
-        <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64"> {{ node.get('title','(title-undefined)') }}</h2>
+        <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64">{{ node.get('title','(title-undefined)') }}</h2>
         <h3 class="ui header">
             {% for i,a in enumerate(node['var_authors']) %}
             {%  if i == 0 %}{% elif i == len(node['var_authors'])-1 %}, and{% else %}, {% end %}
@@ -13,6 +13,11 @@
         <div>
             <a href="/view/{{ node['var_ref']['uid'] }}">{{ node['var_ref']['name'] }}</a>, {% raw node['var_ref']['ref'] %}
         </div>
+    </div>
+</div>
+<div class="ui one column row">
+    <div class="ui column">
+        {% if 'citekey' in node %} <span class="ui label gray">{{node['citekey']}} </span>{%end%}
     </div>
 </div>
 {% if 'abstract' in node %}
