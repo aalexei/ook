@@ -46,8 +46,10 @@ NODE_SCHEMAS = {
         'isbn':{'type':'string', 'coerce': str},
         'endpage':{'type':'string', 'coerce': str},
         'citations':{'type':'string', 'coerce': str},
+        'comment':{'type':'string', 'coerce': str},
         'crossref':{'type':'dict'},
         'source':{'type':'dict'},
+        'published':{'type':'dict'},
         'references':{'type':'list', 'schema': {'type': 'dict'} },
     },
     'Person':{
@@ -631,6 +633,7 @@ def parseCitations(data):
     pieces = re.split('==', data)
 
     # parse the labels and references
+    # skip everything before first ==
     for p in pieces[1:]:
         so=re.search(r'(?P<citekey>[^[]+)\[(?P<localkey>[^\]]+)\](?P<ref>.+)', p)
         if so:

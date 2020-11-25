@@ -110,13 +110,21 @@ The following information is deprecated:
 **** citations
      specially formatted field that automatically generates Cite links with context. Format is:
 
+     #+BEGIN_SRC
      Some random text that references [localkey1] and also [localkey2, localkey3]
-     ---    
+     ---
      Another reference to [localkey2]
 
-     ===citekey1=[localkey1] reference for 1
-     ==citekey2[localkey2] reference for 2
-     ==citekey3[localkey3] reference for 3
+     ==citekey1[localkey1] reference for 1
+     ==citekey2 [localkey2] reference for 2
+     ==  citekey3  [localkey3] reference for 3
+     #+END_SRC
+
+    - citation chunks are separated by 2 or more -- on a line (white space striped)
+    - The inline citations have to be in square brackets and comma separated but can be any local system e.g. [2], [2,3,4], [Jones1999] etc
+    - at the end there should be a citekey-localkey-reference list. First == signifies start of this list.
+    - The citekey should match that used in the rest of the DB to automatically link articles
+
 
 *** Source
 
