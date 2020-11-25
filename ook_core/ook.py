@@ -194,6 +194,50 @@ def hashFile(path, blocksize=1024 * 512):
 
     return comp
 
+
+def strip_nonalnum(text):
+    '''
+    strip out all non-ascii or numeric characters
+    '''
+    return ''.join(x for x in text if x.isalnum())
+
+def makeCitekey(node):
+    '''
+    Generate a citekey
+    '''
+
+    year = node.get('date', [0])[0]
+    if year == 0:
+        year = '_'
+       
+    author=''
+    try:
+        if 'author' in node:
+            author = strip_nonalnum(node.get('author', [{'family':''}])[0]['family'].lower())
+        elif 'editor' in node:
+            author = strip_nonalnum(node.get('editor', [{'family':''}])[0]['family'].lower())
+    except:
+        pass
+    if author == '':
+        author = '_'
+
+    # something that can be determined from a princed reference to make key pseudo-unique
+    num = ''
+    for k in ['articleid', 'preprintid', 'startpage']:
+        if k in node:
+            num = strip_nonalnum(node[k])
+            break
+    else:
+         # go for title if we don;t have id (eg book)
+         num=''.join([l[0].upper() for l in node.get('title','') if l[0].isalnum()])
+    if num == '':
+        num = '_'
+
+    citekey = "{}{}{}".format(year, author, num)
+
+    return citekey
+
+
 # these fields do not show up as editable
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
 

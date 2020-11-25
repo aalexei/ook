@@ -3,8 +3,10 @@ import os, sys, shutil
 from pathlib import Path
 import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
-    addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource
+    addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
+    strip_nonalnum, makeCitekey
 from ook_core.eek import collectEeks
+
 import logging
 
 ANNOTATEBASEPATH = Path("~/Library/Mobile Documents/com~apple~CloudDocs/annotate/").expanduser()
@@ -76,29 +78,6 @@ def add(dbdirpath, filepaths):
 
 
 
-def strip_nonalnum(text):
-    return ''.join(x for x in text if x.isalnum())
-
-def autocitekey(node):
-
-    if 'citekey' in node:
-        citekey = node['citekey']
-    else:
-        year = node.get('date', [0])[0]
-        try:
-            author = node.get('author', [{'family':''}])[0]['family'].lower()
-        except:
-            author = ''
-
-        num = ''
-        for k in ['articleid', 'preprintid', 'startpage']:
-            if k in node:
-                num = strip_nonalnum(node[k])
-                break
-
-        citekey = "{}{}{}".format(year, author, num)
-
-    return citekey
 
 
 def sync_annotate(path):
@@ -148,7 +127,8 @@ def sync_annotate(path):
                 # In DB but not in annot-dir: copy to annot-dir
                 # Filname: <citekey>_<CamelCaseTitle>_<uid><suffix>
                 title = strip_nonalnum( node.get('title','Unknown Title').title() )
-                name = "{}_{}_{}{}".format(autocitekey(node), title, afnode['uid'], afpath.suffix)
+                citekey = node.get('citekey', makeCitekey(node))
+                name = "{}_{}_{}{}".format(citekey, title, afnode['uid'], afpath.suffix)
                 logging.info("Exporting: %s", name)
                 shutil.copyfile(afpath, ANNOTATEPATH/name)
             else:
