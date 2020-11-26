@@ -18,9 +18,10 @@
             <a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}
         </div>
         <div class="extra">
+            {% if 'citations' in item %}<i class="sitemap icon"></i>{% end %}
             {% for g in item['var_groups'] %}
-                <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
-                    {{g['name']}}
+            <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
+                {{g['name']}}
                 <span class="detail label">{{g['var_count']}}</span></a>
             {% end %}
         </div>
