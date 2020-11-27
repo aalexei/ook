@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
-    strip_nonalnum, makeCitekey
+    linkOrCreateGroups, strip_nonalnum, makeCitekey
 from ook_core.eek import collectEeks
 
 import logging
@@ -45,7 +45,7 @@ def info(path):
     pprint.pprint(g.stats)
 
 
-def add(dbdirpath, filepaths):
+def add(dbdirpath, filepaths, groups):
 
     dbpath = dbdirpath/"graph.db"
 
@@ -73,11 +73,8 @@ def add(dbdirpath, filepaths):
             # print(dnode.data)
 
         linkOrCreatePeople(dnode)
-
         linkOrCreateSource(dnode)
-
-
-
+        linkOrCreateGroups(dnode, groups)
 
 
 def sync_annotate(path):
@@ -169,6 +166,7 @@ if __name__ == "__main__":
     parser_add = sub.add_parser('add', help='Add file to Ook database')
     parser_add.add_argument('dbpath', nargs='?', help='path to ook database',type=Path)
     parser_add.add_argument('filepaths', nargs='+', help='files to add Ook', type=Path)
+    parser_add.add_argument('-g', nargs='?', action='append', default=[], help='Add group (repeat to add several groups)')
 
     parser_annotate = sub.add_parser('annotate', help='Sync files to annotate')
     parser_annotate.add_argument('dbpath', nargs='?', help='path to ook database', type=Path)
@@ -182,6 +180,6 @@ if __name__ == "__main__":
     elif args.cmd == 'info':
         info(args.dbpath)
     elif args.cmd == 'add':
-        add(args.dbpath, args.filepaths)
+        add(args.dbpath, args.filepaths, args.g)
     elif args.cmd == 'annotate':
         sync_annotate(args.dbpath)

@@ -367,6 +367,24 @@ def linkOrCreateSource(dnode):
             logging.debug('Created Source %s (%s)', source['uid'], source['name'])
         g.Edge(dnode, 'From', source).save()
 
+def linkOrCreateGroups(dnode, groups):
+    '''
+    Either link or create Group nodes
+    '''
+    g = dnode.graph
+
+    existing_groups = dnode.outN('n.kind = "Group"')
+    existing_names = existing_groups.get('name')
+    for name in groups:
+        ngroup = g.fetch('(n:Group)', WHERE='n.data.name = :name', name=name).one
+        if ngroup is None:
+            ngrp =  g.Node('Group', name=name).save()
+            g.Edge(dnode, 'In', ngrp).save()
+            logging.debug('Created Group %s (%s)', ngrp['uid'], ngrp['name'])
+        else:
+            if ngroup['name'] not in existing_names:
+                g.Edge(dnode, 'In', ngroup).save()
+                logging.debug('Linked Group %s (%s)', ngroup['uid'], ngroup['name'])
        
 def matchSource(graph, source):
     '''
@@ -467,6 +485,9 @@ def fetchMeta(dnode):
     # merge in the discovered data
     copyUserKeys(data, dnode)
 
+    citekey = makeCitekey(dnode)
+    dnode['citekey'] = citekey
+
     dnode.save()
 
     return {'status':'ok'}
@@ -539,6 +560,9 @@ def addDocumentNodeFromFile(graph, source):
 
     copyExistingKeys(['doi','issn'], fnode, dnode)
 
+
+    # fetchMeta also saves dnode, but just in case it fails save it now
+    dnode.save()
     fetchMeta(dnode)
 
     # create edge Document->File
