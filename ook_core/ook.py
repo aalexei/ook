@@ -478,6 +478,7 @@ def fetchMeta(dnode):
     # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
 
     if result['status'] == 'error':
+        logging.debug(result['error'])
         return result
 
     data = result['data']
@@ -492,6 +493,28 @@ def fetchMeta(dnode):
 
     return {'status':'ok'}
     
+
+def copyMetaKeys(fnode, dnode):
+    '''
+    Copy across meta keys from fine node to meta node
+    '''
+
+    if 'source' in fnode and fnode['source'].get('type','')=='archive':
+        dnode['type'] = 'preprint'
+        dnode['source'] = fnode['source']
+        copyExistingKeys(['preprintid','preprintclass'], fnode, dnode)
+
+    elif 'isbn' in fnode:
+        dnode['type'] = 'book'
+        copyExistingKeys(['isbn'], fnode, dnode)
+
+    else:
+        dnode['type'] = 'unknown'
+
+    copyExistingKeys(['doi','issn'], fnode, dnode)
+    dnode.save()
+
+
 
 def addDocumentNodeFromFile(graph, source):
     '''
@@ -546,20 +569,7 @@ def addDocumentNodeFromFile(graph, source):
 
     # Based on the file inspection determine the document type and copy some info across
     dnode = graph.Node('Document')
-    if 'preprintsource' in fnode:
-        dnode['type'] = 'preprint'
-        copyExistingKeys(['preprintid','preprintclass'], fnode, dnode)
-
-    elif 'isbn' in fnode:
-        dnode['type'] = 'book'
-        copyExistingKeys(['isbn'], fnode, dnode)
-        copyExistingKeys(['isbn'], fnode, dnode)
-
-    else:
-        dnode['type'] = 'unknown'
-
-    copyExistingKeys(['doi','issn'], fnode, dnode)
-
+    copyMetaKeys(fnode, dnode)
 
     # fetchMeta also saves dnode, but just in case it fails save it now
     dnode.save()

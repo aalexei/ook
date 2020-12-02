@@ -17,7 +17,8 @@ class fetchArxivMeta(Eek):
 
         if 'preprintclass' in item:
             query = {
-                'id_list':'{preprintclass}/{preprintid}'.format(**item),
+                #'id_list':'{preprintclass}/{preprintid}'.format(**item),
+                'id_list':'{preprintid}'.format(**item),
                 'start':0,
                 'max_results':1,
             }
@@ -29,7 +30,6 @@ class fetchArxivMeta(Eek):
             }
 
         url = 'http://export.arxiv.org/api/query?'+urllib.parse.urlencode(query)
-
         logging.info('Fetching arXiv metadata from %s', url)
         response = urllib.request.urlopen(url)
         r = response.read()

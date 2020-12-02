@@ -29,6 +29,10 @@ class Handler(tornado.web.RequestHandler):
             ook.linkOrCreatePeople(item)
         if cmd in ['relinksource','relink','metalink']:
             ook.linkOrCreateSource(item)
+        if cmd == 'getMetaKeys':
+            f=item.outN('n.kind == "File"', ORDER='e.data.order').one
+            if f is not None:
+                ook.copyMetaKeys(f,item)
 
         content = ook.unparse(item)
         # TODO handle edges too

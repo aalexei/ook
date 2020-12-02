@@ -26,6 +26,17 @@ def pagefull(items, page, pagesize):
 
     return items[first:last]
 
+class CiteHandler(tornado.web.RequestHandler):
+    def get(self, citekey):
+
+        g=self.settings['g']
+        dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+        if len(dnodes) == 1:
+            dnode = dnodes.one
+            self.redirect('/view/%s'%dnode['uid'])
+        else:
+            raise tornado.web.HTTPError(status_code=404, log_message="citekey %s not found"%citekey)
 
 class Handler(tornado.web.RequestHandler):
     def get(self, uid):
