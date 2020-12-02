@@ -14,34 +14,7 @@ def formatError(error):
 
 class Handler(tornado.web.RequestHandler):
     def get(self, uid):
-        g=self.settings['g']
-
-
-        item = g.getuid(uid)
-        if item is None:
-            raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
-
-        cmd = self.get_argument('cmd', default=None)
-        logging.info('Got command "%s"',cmd)
-        if cmd in ['meta','metalink']:
-            status = ook.fetchMeta(item)
-        if cmd in ['relinkpeople','relink','metalink']:
-            ook.linkOrCreatePeople(item)
-        if cmd in ['relinksource','relink','metalink']:
-            ook.linkOrCreateSource(item)
-        if cmd == 'getMetaKeys':
-            f=item.outN('n.kind == "File"', ORDER='e.data.order').one
-            if f is not None:
-                ook.copyMetaKeys(f,item)
-
-        content = ook.unparse(item)
-        # TODO handle edges too
-        label = util.defaultNodeLabel(item)
-
-        citekey = item.get('citekey', ook.makeCitekey(item))
-
-        self.render("edit.html", item=item, content=content, label=label,
-                    citekey=citekey, message='')
+        self.post(uid)
 
     def post(self, uid):
 
@@ -49,51 +22,82 @@ class Handler(tornado.web.RequestHandler):
         item = g.getuid(uid)
         if item is None:
             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
+
+        feedback = []
+        cmd = self.get_body_argument('cmd', default=None)
+
+        if cmd=="citekey":
+            self.setCitekey(item,feedback)
+        elif cmd=="citations":
+            self.setCitations(item,feedback)
+        elif cmd=="all":
+            self.setAll(item,feedback)
+        elif cmd=="actions":
+            self.doActions(item,feedback)
+
+        content = ook.unparse(item)
+        citekey = item.get('citekey', ook.makeCitekey(item))
         label = util.defaultNodeLabel(item)
 
-        summary = []
+        if len(feedback)>0 :
+            message="{}".format(' '.join(feedback))
+        else:
+            message="No changes"
+
+        self.render("edit.html", item=item, content=content, label=label,
+                    citekey=citekey, message=feedback)
+
+
+    def setCitekey(self, item,feedback):
+
         try:
             citekey = self.get_body_argument('citekey')
             if len(citekey)>0:
                 item['citekey']=citekey
                 item.save()
-                summary.append("Added citekey {}".format(citekey))
+                feedback.append("Added citekey {}".format(citekey))
             else:
                 if 'citekey' in item:
                     del item['citekey']
                     item.save()
-                    summary.append("Removed citekey")
-        except:
+                    feedback.append("Removed citekey")
+        except Exception as msg:
+            feedback.append(str(msg))
             pass
+
+    def setCitations(self, item,feedback):
 
         try:
             citations = self.get_body_argument('citations')
             if len(citations) > 0:
                 item['citations'] = citations
                 item.save()
-                summary.append('Added citation notes')
+                feedback.append('Added citation notes')
             else:
                 if 'citations' in item:
                     del item['citations']
                     item.save()
-                    summary.append('Removed citation notes')
+                    feedback.append('Removed citation notes')
 
             # TODO relink citations
 
-        except:
+        except Exception as msg:
+            feedback.append(str(msg))
             pass
 
-        
+    def setAll(self,item, feedback):
+
         # TODO handle edges too
 
         try:
             src = self.get_body_argument('src')
-
             try:
                 params = ook.parse(src)
             except ook.EditValidateError as error:
-                self.render("edit.html", item=item, content=src, label=label,
-                            message=formatError(error.args[0]), message_type="is-danger")
+                feedback.append(formatError(error.args[0]))
+                # self.render("edit.html", item=item, content=src, label=label,
+                #             message=formatError(error.args[0]))
+                return
 
             datakeys = list(item.data.keys())
             added = []
@@ -115,25 +119,46 @@ class Handler(tornado.web.RequestHandler):
                     added.append(key)
 
             if len(added)>0:
-                summary.append('Added: [{}]'.format(', '.join(added)))
+                feedback.append('Added: [{}]'.format(', '.join(added)))
             if len(changed)>0:
-                summary.append('Changed: [{}]'.format(', '.join(changed)))
+                feedback.append('Changed: [{}]'.format(', '.join(changed)))
             if len(deleted)>0:
-                summary.append('Deleted: [{}]'.format(', '.join(deleted)))
+                feedback.append('Deleted: [{}]'.format(', '.join(deleted)))
 
             item.save()
-            # XXX should rerun FTS caching
-            # XXX update cache
-        except:
+            # TODO should rerun FTS caching
+            # TODO update cache
+            # TODO relink authors if they changed
+            # TODO relink souece if that changed
+        except Exception as msg:
+            feedback.append(str(msg))
             pass
 
-        content = ook.unparse(item)
-        citekey = item.get('citekey', ook.makeCitekey(item))
+    def doActions(self,item, feedback):
+        try:
+            actions =[]
+            for name in ["keys","meta","people","source","citekey"]:
+                a = self.get_body_argument(name, default=None)
+                if a is not None:
+                    actions.append(name)
 
-        if len(summary)>0 :
-            message="{}".format(' '.join(summary))
-        else:
-            message="No changes"
+            logging.debug('Got actions "%s"',str(actions))
+            if 'keys' in actions:
+                f=item.outN('n.kind == "File"', ORDER='e.data.order').one
+                if f is not None:
+                    ook.copyMetaKeys(f,item)
+                    item.save()
+            if 'meta' in actions:
+                status = ook.fetchMeta(item)
+            if 'people' in actions:
+                ook.linkOrCreatePeople(item)
+            if 'source' in actions:
+                ook.linkOrCreateSource(item)
+            if 'citekey' in actions:
+                item['citekey']=ook.makeCitekey(item)
+                item.save()
 
-        self.render("edit.html", item=item, content=content, label=label,
-                    citekey=citekey, message=message)
+        
+        except Exception as msg:
+            feedback.append(str(msg))
+

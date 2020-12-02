@@ -20,7 +20,7 @@ NODE_SCHEMAS = {
     },
     'Document':{
         'type':{'type':'string', 'required': True,
-                'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc']},
+                'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc','unknown']},
         'date':{'type':'list', 'minlength': 1, 'maxlength': 3, 'schema': {'type': 'integer', 'coerce': int} },
         'author':{'type':'list', 'schema': {'type': 'dict'} },
         'editor':{'type':'list', 'schema': {'type': 'dict'} },

@@ -26,56 +26,62 @@
 {% if item['kind'] == "Document" %}
 <div class="ui one column row">
     <div class="ui column segment">
-        <a class="ui blue ribbon label">Commands</a>
-        <table class="ui celled table">
-            <thead>
-                <tr><th class="five wide">Command</th>
-                    <th class="eleven wide">Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><a class="ui button" href="/edit/{{ item['uid'] }}?cmd=getMetaKeys">Keys</a></td>
-                    <td><b>Get keys</b><br/> Get meta keys from first file linked to node</td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="ui buttons">
-                            <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=meta">Meta</a>
-                            <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=metalink">Meta+Relink</a>
-                        </div>
-                    </td>
-                    <td> <b>Get Meta</b><br/> Look up meta information for document base on e.g. 'doi'. Possibly relink node (see below)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="ui buttons">
-                            <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=relinkpeople">People</a>
-                            <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=relinksource">Source</a>
-                            <a class="ui button" href="/edit/{{ item['uid'] }}?cmd=relink">All</a>
-                        </div>
-                    </td>
-                    <td><b>Relink</b><br/> Remove links then relink authors, editors or source, creating Person nodes and Source nodes if necessary. Works off the 'author', 'editor', and 'source' fields.</td>
-                </tr>
-                <tr>
-                    <td>
-                        <form class="ui form" name="citekeyform" action="/edit/{{ item['uid'] }}" method="post">
-                            <div class="ui action input">
-                                <input class="ui input" name="citekey" value="{{citekey}}">
-                                <button class="ui button" type="submit">Set</button>
+        <a class="ui blue ribbon label">Actions</a>
+        <form class="ui form" action="/edit/{{ item['uid'] }}" method="post">
+            <input type="hidden" name="cmd" value="actions" />
+            <div class="ui horizontal list">
+                <div class="ui item">
+                    <div class="ui horizontal list">
+                        <div class="ui item">
+                            <div class="ui toggle action checkbox">
+                                <input type="checkbox" tabindex="0" name="keys">
+                                <label>Copy keys</label>
                             </div>
-                        </form>
-                    </td>
-                    <td><b>Set Citekey</b><br/> Set the citekey. Blank field removes the citekey.</td>
-                </tr>
-            </tbody>
-        </table>
+                        </div>
+                        <div class="ui item">
+                            <div class="ui toggle action checkbox">
+                                <input type="checkbox" tabindex="0" name="meta">
+                                <label>Fetch meta</label>
+                            </div>
+                        </div>
+                        <div class="ui item">
+                            <div class="ui toggle action checkbox">
+                                <input type="checkbox" tabindex="0" name="people">
+                                <label>Relink people</label>
+                            </div>
+                        </div>
+                        <div class="ui item">
+                            <div class="ui toggle action checkbox">
+                                <input type="checkbox" tabindex="0" name="source">
+                                <label>Relink source</label>
+                            </div>
+                        </div>
+                        <div class="ui item">
+                            <div class="ui toggle action checkbox">
+                                <input type="checkbox" tabindex="0" name="citekey">
+                                <label>Set citekey</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="ui item">
+                    <div class="ui allaction checkbox">
+                        <input type="checkbox" tabindex="0" name="all">
+                        <label>All</label>
+                    </div>
+                </div>
+                <div class="ui item">
+                    <button class="ui button" type="submit">Run</button>
+                </div>
+            </div>
+        </form>
     </div>
 </div>
 <div class="ui one column row">
     <div class="ui column segment">
         <a class="ui blue ribbon label">Citations</a>
         <form class="ui form" name="citationsform" action="/edit/{{ item['uid'] }}" method="post">
+            <input type="hidden" name="cmd" value="citations" />
             <div class="ui field">
                 <label>Citation data:</label>
                 <textarea class="textarea" rows="10" name="citations">{{ item.get('citations','') }}</textarea>
@@ -91,17 +97,62 @@
     <div class="ui column segment">
         <a class="ui blue ribbon label">Full edit</a>
         <form class="ui form" name="editform" action="/edit/{{ item['uid'] }}" method="post">
+            <input type="hidden" name="cmd" value="all" />
             <div class="ui field">
                 <label>Item Data (all editable fields):</label>
                 <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
             </div>
             <div class="field">
                 <button class="ui button" type="submit">Submit</button>
-                <a class="button is-light" href="/view/{{ item['uid'] }}">
-                    Cancel
-                </a>
             </div>
         </form>
     </div>
 </div>
+{% end %}
+
+{% block javascript %}
+<script>
+ $('.ui.checkbox').checkbox();
+ $('.allaction.checkbox')
+     .checkbox({
+         // check all children
+         onChecked: function() {
+             $('.action.checkbox').checkbox('check');
+         },
+         // uncheck all children
+         onUnchecked: function() {
+             $('.action.checkbox').checkbox('uncheck');
+         }});
+$('.action.checkbox')
+  .checkbox({
+    onChange   : function() {
+      var
+        $checkbox      = $('.action.checkbox'),
+        $parentCheckbox = $('.allaction.checkbox'),
+        allChecked      = true,
+        allUnchecked    = true
+      ;
+      // check to see if all other siblings are checked or unchecked
+      $checkbox.each(function() {
+        if( $(this).checkbox('is checked') ) {
+          allUnchecked = false;
+        }
+        else {
+          allChecked = false;
+        }
+      });
+      // set parent checkbox state, but dont trigger its onChange callback
+      if(allChecked) {
+        $parentCheckbox.checkbox('set checked');
+      }
+      else if(allUnchecked) {
+        $parentCheckbox.checkbox('set unchecked');
+      }
+      else {
+        $parentCheckbox.checkbox('set indeterminate');
+      }
+    }
+  })
+;
+</script>
 {% end %}
