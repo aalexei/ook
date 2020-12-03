@@ -229,7 +229,7 @@ def makeCitekey(node):
             break
     else:
          # go for title if we don;t have id (eg book)
-         num=''.join([l[0].upper() for l in node.get('title','') if l[0].isalnum()])
+         num=''.join([l[0].upper() for l in node.get('title','').split() if l[0].isalnum()])
     if num == '':
         num = '_'
 
