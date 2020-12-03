@@ -44,7 +44,7 @@ class Handler(tornado.web.RequestHandler):
         g=self.settings['g']
         item = g.getuid(uid)
         if item is None:
-            raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
+            raise tornado.web.HTTPError(404, "uid %s not found"%uid)
 
         # Dispatch to specialised handlers
         if item['kind']=='Document':
@@ -84,6 +84,11 @@ class Handler(tornado.web.RequestHandler):
             search.collectDocumentInfo(doc)
 
         neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
+
+        # top 5 coauthors
+        #node.graph.fetch('(p0:Person)<-(n:Document)->(p1:Person)')
+
+
         pages = ceil(len(docs)/PAGE_SIZE)
         node['_pages'] = pages
         url = "/view/{}?tmp=1".format(node['uid'])

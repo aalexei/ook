@@ -40,6 +40,8 @@ def makeApp(g):
     ],
         static_path=os.path.join(os.path.dirname(__file__), "ook_tornado/static"),
         ui_modules= uimodules,
+
+        # TODO errors not getting handled properly
         default_handler_class=My404Handler,
 
         # for debugging:
