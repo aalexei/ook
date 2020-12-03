@@ -11,7 +11,7 @@ Search
             <form class="ui form" name="searchform">
                 <div class="ui inline fields">
                     <div class="three wide field">
-                        <select class="ui dropdown" name="collection" onChange="updatesort(this.selectedIndex)">
+                        <select class="ui dropdown" name="collection" onchange="collectionchanged()">
                             <option value="D" {% if collection=="D" %}selected{% end %}>Document</option>
                             <option value="P" {% if collection=="P" %}selected{% end %}>Person</option>
                             <option value="G" {% if collection=="G" %}selected{% end %}>Group</option>
@@ -23,7 +23,7 @@ Search
                         <button class="ui icon button" type="submit"><i class="search icon"></i></button>
                     </div>
                     <div class="three wide field">
-                        <select class="ui dropdown" name="sort">
+                        <select class="ui dropdown" name="sort" onchange="sortchanged()">
                             <!-- Populated by js -->
                         </select>
                     </div>
@@ -35,7 +35,7 @@ Search
     <div class="ui one column row">
         <div class="ui center aligned column">
             <div class="ui center aligned row">
-            {% module Pagination(page,pages,url) %}
+                {% module Pagination(page,pages,url) %}
             </div>
         </div>
     </div>
@@ -52,7 +52,19 @@ Search
 
     <div class="ui one column row">
         <div class="ui center aligned column">
-        {% module Pagination(page,pages,url) %}
+            {% module Pagination(page,pages,url) %}
+        </div>
+    </div>
+
+    <div class="ui one column row">
+        <div class="ui center aligned column">
+            <form class="ui form" action="/view/{{ item['uid'] }}" method="get">
+                <div class="ui action input fluid">
+                    <select name="group" multiple="" class="ui search fluid dropdown groups">
+                    </select>
+                    <button class="ui button" type="submit" onclick="getselected()">Set Groups</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -61,6 +73,7 @@ Search
 
 {% block javascript %}
 <script type="text/javascript">
+ $('.ui.dropdown').dropdown();
  var orderslist=document.searchform.sort
 
  var orders = {
@@ -70,16 +83,38 @@ Search
      "S":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"],
  }
 
- function updatesort(){
-     var col = document.searchform.collection.value
+ function collectionchanged(){
+     document.searchform.submit();
+ }
+
+ function updatesortorders(){
+     var col = document.searchform.collection.value;
 
      orderslist.options.length=0
      for (i=0; i<orders[col].length; i++)
          orderslist.options[orderslist.options.length]=new
      Option(orders[col][i].split("|")[1], orders[col][i].split("|")[0], false, "{{sort}}"==orders[col][i].split("|")[0])
+ };
+
+ function sortchanged(){
+     document.searchform.submit();
+ };
+
+
+ document.onload = updatesortorders();
+
+ function getselected(){
+     var selected = [];
+     $('.selection').each(function() {
+         if ($(this).is(":checked")) {
+             selected.push($(this).attr('name'));
+     }});
+     window.alert(selected);
  }
-
- document.onload = updatesort();
-
+ $('.ui.dropdown.groups').dropdown({
+     allowAdditions: true,
+     hideAdditions: false,
+     fullTextSearch: true,
+ });
 </script>
 {% end %}

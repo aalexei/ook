@@ -6,6 +6,12 @@
             <img src="/static/img/{{item['var_icon']}}" alt="Image" width="64" height="64"></a>
     </div>
     <div class="content">
+        <div class="right floated content">
+            <div class="ui toggle checkbox">
+                <input type="checkbox" class="selection" name="{{item['uid']}}">
+                <label></label>
+            </div>
+        </div>
         {% if 'citekey' in item %} <span class="ui label gray">{{item['citekey']}}</span>{%end%}
         <a class="header" href="/view/{{ item['uid'] }}">{{ item.get('title', '(title-undefined)')}}</a>
         <div class="meta">
@@ -19,6 +25,7 @@
         </div>
         <div class="extra">
             {% if 'citations' in item %}<i class="sitemap icon"></i>{% end %}
+            {% if 'var_annotuid' in item %}<i class="pencil alternate icon"></i>{% end %}
             {% for g in item['var_groups'] %}
             <a class="ui label teal" href="/view/{{g['uid']}}"><i class="tag icon"></i>
                 {{g['name']}}
