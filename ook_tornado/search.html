@@ -58,11 +58,14 @@ Search
 
     <div class="ui one column row">
         <div class="ui center aligned column">
-            <form class="ui form" action="/view/{{ item['uid'] }}" method="get">
+            <form method="POST" action="/command" name="groupform">
                 <div class="ui action input fluid">
-                    <select name="group" multiple="" class="ui search fluid dropdown groups">
+                    <select name="groupchanges" multiple="" class="ui search fluid dropdown groups">
                     </select>
-                    <button class="ui button" type="submit" onclick="getselected()">Set Groups</button>
+                    <input type="hidden" name="uids" id="uids" value="">
+                    <input type="hidden" name="cmd" value="groups">
+                    <input type="hidden" name="next" value="{{url}}&page={{page}}">
+                    <button class="ui button" type="submit" onclick="setgroups()">Set Groups</button>
                 </div>
             </form>
         </div>
@@ -103,14 +106,17 @@ Search
 
  document.onload = updatesortorders();
 
- function getselected(){
+ function setgroups(){
      var selected = [];
      $('.selection').each(function() {
          if ($(this).is(":checked")) {
              selected.push($(this).attr('name'));
      }});
-     window.alert(selected);
+     $("#uids").val(selected);
+     // console.log(JSON.stringify(selected));
+     $('form#groupform').submit();
  }
+
  $('.ui.dropdown.groups').dropdown({
      allowAdditions: true,
      hideAdditions: false,

@@ -99,38 +99,40 @@ class Handler(tornado.web.RequestHandler):
     def renderDocument(self, node):
         page = int(self.get_argument('page', default='1'))
 
+        g=self.settings['g']
         # Check to see if there are any modification to the groups
         groupcmds = self.get_arguments('group')
 
-        currentgroups = node.outN('e.kind == "In"')
-        for cmdgrp in groupcmds:
-            # Apply the commands in order
-            cmd = cmdgrp[0]
-            name = cmdgrp[1:]
-            if cmd == '+':
-                if name not in currentgroups.get('name'):
-                    # Does the group exist?
-                    grp = node.graph.fetch('(n:Group)',WHERE='n.data.name = :name',name=name).one
-                    if grp is None:
-                        grp = node.graph.Node('Group', name=name).save()
-                    node.graph.Edge(node, 'In', grp).save()
-                    currentgroups.append(grp)
+        if len(groupcmds)>0:
+            util.runcommands(g,[node['uid']], groupcmds)
+        # currentgroups = node.outN('e.kind == "In"')
+        # for cmdgrp in groupcmds:
+        #     # Apply the commands in order
+        #     cmd = cmdgrp[0]
+        #     name = cmdgrp[1:]
+        #     if cmd == '+':
+        #         if name not in currentgroups.get('name'):
+        #             # Does the group exist?
+        #             grp = node.graph.fetch('(n:Group)',WHERE='n.data.name = :name',name=name).one
+        #             if grp is None:
+        #                 grp = node.graph.Node('Group', name=name).save()
+        #             node.graph.Edge(node, 'In', grp).save()
+        #             currentgroups.append(grp)
 
-            elif cmd == '-':
-                if name in currentgroups.get('name'):
-                    grp = currentgroups.filter_fnmatch(name=name).one
-                    if grp is not None:
-                        for e in node.graph.fetch('(n1) -[e:In]> (n2)', WHERE=['n1.uid == :n1','n2.uid == :n2'], n1=node['uid'], n2=grp['uid']):
-                            e.delete()
+        #     elif cmd == '-':
+        #         if name in currentgroups.get('name'):
+        #             grp = currentgroups.filter_fnmatch(name=name).one
+        #             if grp is not None:
+        #                 for e in node.graph.fetch('(n1) -[e:In]> (n2)', WHERE=['n1.uid == :n1','n2.uid == :n2'], n1=node['uid'], n2=grp['uid']):
+        #                     e.delete()
 
-            else:
-                # just ignore invalid commands
-                pass
+        #     else:
+        #         # just ignore invalid commands
+        #         pass
 
         possiblegroupcmds = None
         search.collectDocumentInfo(node)
 
-        g=node.graph
         groups = g.fetch('(n:Group)')
         groups.sort(key=lambda x:x['name'])
         currentgroups = [l['name'] for l in node['var_groups']]

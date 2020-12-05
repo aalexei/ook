@@ -165,6 +165,36 @@ def neighbouthooddata(basenodes):
 
     return elements
 
+def runcommands(g, uids, commands):
+
+    for uid in uids:
+        node = g.getuid(uid)
+        if node is None:
+            continue
+        currentgroups = node.outN('e.kind == "In"')
+        for cmdgrp in commands:
+            # Apply the commands in order
+            cmd = cmdgrp[0]
+            name = cmdgrp[1:]
+            if cmd == '+':
+                if name not in currentgroups.get('name'):
+                    # Does the group exist?
+                    grp = node.graph.fetch('(n:Group)',WHERE='n.data.name = :name',name=name).one
+                    if grp is None:
+                        grp = node.graph.Node('Group', name=name).save()
+                    node.graph.Edge(node, 'In', grp).save()
+                    currentgroups.append(grp)
+
+            elif cmd == '-':
+                if name in currentgroups.get('name'):
+                    grp = currentgroups.filter_fnmatch(name=name).one
+                    if grp is not None:
+                        for e in node.graph.fetch('(n1) -[e:In]> (n2)', WHERE=['n1.uid == :n1','n2.uid == :n2'], n1=node['uid'], n2=grp['uid']):
+                            e.delete()
+
+            else:
+                # just ignore invalid commands
+                pass
 
 
 class HelpHandler(tornado.web.RequestHandler):

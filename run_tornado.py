@@ -32,6 +32,7 @@ def makeApp(g):
         (r"/citekey/(\w+)", view.CiteHandler),
         (r"/graph/nn/(\w+)", graph.NnHandler),
         (r"/graph", graph.Handler),
+        (r"/command", edit.CommandHandler),
         (r"/edit/(\w+)", edit.Handler),
         (r"/info", info.Handler),
         (r"/ip", ip.Handler),

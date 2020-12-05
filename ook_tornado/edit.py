@@ -11,6 +11,19 @@ def formatError(error):
 
     return ' '.join(out)
 
+class CommandHandler(tornado.web.RequestHandler):
+
+    def post(self):
+        cmd = self.get_body_argument('cmd')
+        g=self.settings['g']
+
+        if cmd == 'groups':
+            uids = self.get_body_argument('uids')
+            groupchanges = self.get_body_arguments('groupchanges')
+            nextpage = self.get_body_argument('next')
+
+            util.runcommands(g, uids.split(","), groupchanges)
+            self.redirect(nextpage)
 
 class Handler(tornado.web.RequestHandler):
     def get(self, uid):
