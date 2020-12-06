@@ -39,14 +39,28 @@ class Handler(tornado.web.RequestHandler):
         feedback = []
         cmd = self.get_body_argument('cmd', default=None)
 
+        changed = False
         if cmd=="citekey":
             self.setCitekey(item,feedback)
+            # TODO should check to see if others link to citekey
+            # TODO detect duplicate citekeys
+            changed = True
         elif cmd=="citations":
             self.setCitations(item,feedback)
+            changed = True
         elif cmd=="all":
             self.setAll(item,feedback)
+            changed = True
         elif cmd=="actions":
             self.doActions(item,feedback)
+            changed = True
+
+        # redo links and FTS if changed
+        if changed:
+            if item['kind'] == 'Document':
+                ook.relinkCitations(item)
+
+            # TODO FTS
 
         content = ook.unparse(item)
         citekey = item.get('citekey', ook.makeCitekey(item))
@@ -56,6 +70,7 @@ class Handler(tornado.web.RequestHandler):
             message="{}".format(' '.join(feedback))
         else:
             message="No changes"
+
 
         self.render("edit.html", item=item, content=content, label=label,
                     citekey=citekey, message=feedback)

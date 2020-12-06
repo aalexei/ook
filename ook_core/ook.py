@@ -5,6 +5,8 @@ import re, ast, inspect, mimetypes
 import cerberus
 import hashlib, base64
 from . import graphydb, eek
+from pprint import pprint
+
 
 import logging
 
@@ -87,6 +89,7 @@ NODE_SCHEMAS = {
     },
     'Missing':{
         'reference':{'type':'string', 'coerce': str},
+        'citekey':{'type':'string', 'coerce': str},
         },
 }
 
@@ -701,8 +704,31 @@ def metaDiscovery(documentnode):
     return result
 
 
-# --------------------------------------------------------------------------
+#
+# Citations
+#
+
 def parseCitations(data):
+    '''
+    Parse citation data field of the form:
+
+    blurb1 [1]
+    ---
+    blurb2 [2]
+
+    ==2013jo23[1] reference1
+    ==2020bob11122[2] reference2
+
+    to
+
+    {'2013jo23':{
+        'context':['blurb1 [2013jo23]'],
+        'reference':'reference1'},
+     '2020bob11122':{
+        'context':['blurb2 [2020bob11122]'],
+        'reference':'reference2'},
+    }
+    '''
 
     cite2ref={}
     local2cite={}
@@ -757,6 +783,48 @@ def parseCitations(data):
 
     return citations
 
+def relinkCitations(node):
+    '''
+    Relink the citations based on the 'citations' field of a Document node
+    '''
+    citations = parseCitations(node.get('citations',''))
+
+    # first remove any Cite links
+    citeedges =node.outE('e.kind = "Cite"')
+    logging.debug('Removing %d Cite links', len(citeedges))
+    for e in citeedges:
+        e.delete()
+
+    # now create links to existing documents and record where documents are missing
+    g = node.graph
+    missing = []
+    for citekey, data in citations.items():
+        dnode = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
+        if dnode is None:
+            missing.append(citekey)
+        else:
+            g.Edge(node,'Cite',dnode, context=data['context']).save()
+    logging.debug('Added %d Cite links to existing items', len(citations)-len(missing))
+
+    # Add missing references
+    for citekey in missing:
+        mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
+        if mnode is None:
+            mnode = g.Node('Missing', citekey=citekey)
+            # TODO what if there are multiple references to same citekey?
+            mnode['reference']=citations[citekey]['reference']
+            mnode.save()
+
+        g.Edge(node,'Cite',mnode, context=citations[citekey]['context']).save()
+
+
+    # Remove unlinked missing references
+    for mnode in g.fetch('(n:Missing)'):
+        if mnode.inE(COUNT=True)==0:
+            mnode.delete()
+
+
+    # TODO update all affected Document nodes too?
 
 #
 # FTS
@@ -779,7 +847,7 @@ def ftsPerson(n):
 
 def ftsSource(n):
     data = {}
-    data['ti'] = n.get('title','')
+    data['na'] = n.get('name','')
     return data
 
 def ftsGroup(n):

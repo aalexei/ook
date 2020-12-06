@@ -94,6 +94,12 @@ graph_stylesheet=[
                   'text-outline-color':'#eee',
                   }},
 
+    {'selector': 'node[kind="Missing"]',
+        'style': {'background-color': '#ffcc99',
+                  'shape': 'round-triangle',
+                  'text-outline-color':'#ffcc99',
+                  }},
+
     {'selector': 'node:selected',
         'style': {'background-color':'#f0eaaf',
                   'text-outline-color':'#f0eaaf',
@@ -116,6 +122,8 @@ def defaultNodeLabel(n):
         label = n.get('name', '???')
     elif n['kind']=='File':
         label = n.get('mime_type', '???')
+    elif n['kind']=='Missing':
+        label = n.get('citekey', '???')
     else:
         label = '???'
     return label
@@ -166,6 +174,9 @@ def neighbouthooddata(basenodes):
     return elements
 
 def runcommands(g, uids, commands):
+    '''
+    Add and remove groups from Document node. Could be extended to more commands?
+    '''
 
     for uid in uids:
         node = g.getuid(uid)

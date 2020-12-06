@@ -105,30 +105,6 @@ class Handler(tornado.web.RequestHandler):
 
         if len(groupcmds)>0:
             util.runcommands(g,[node['uid']], groupcmds)
-        # currentgroups = node.outN('e.kind == "In"')
-        # for cmdgrp in groupcmds:
-        #     # Apply the commands in order
-        #     cmd = cmdgrp[0]
-        #     name = cmdgrp[1:]
-        #     if cmd == '+':
-        #         if name not in currentgroups.get('name'):
-        #             # Does the group exist?
-        #             grp = node.graph.fetch('(n:Group)',WHERE='n.data.name = :name',name=name).one
-        #             if grp is None:
-        #                 grp = node.graph.Node('Group', name=name).save()
-        #             node.graph.Edge(node, 'In', grp).save()
-        #             currentgroups.append(grp)
-
-        #     elif cmd == '-':
-        #         if name in currentgroups.get('name'):
-        #             grp = currentgroups.filter_fnmatch(name=name).one
-        #             if grp is not None:
-        #                 for e in node.graph.fetch('(n1) -[e:In]> (n2)', WHERE=['n1.uid == :n1','n2.uid == :n2'], n1=node['uid'], n2=grp['uid']):
-        #                     e.delete()
-
-        #     else:
-        #         # just ignore invalid commands
-        #         pass
 
         possiblegroupcmds = None
         search.collectDocumentInfo(node)
@@ -143,6 +119,20 @@ class Handler(tornado.web.RequestHandler):
             else:
                 possiblegroupcmds.append("+"+group['name'])
 
+        # citations
+        citations = {}
+        citations['in'] = node.inE('e.kind = "Cite"')
+        citations['out'] = node.outE('e.kind = "Cite"')
+        # add some extra info to display
+        for e in citations['in']:
+            nn = e.start
+            e['_citekey'] = nn.get('citekey', 'no-citekey')
+            e['_citekind'] = nn['kind']
+        for e in citations['out']:
+            nn = e.end
+            e['_citekey'] = nn.get('citekey', 'no-citekey')
+            e['_citekind'] = nn['kind']
+
 
         graphdata = json.dumps({'nodes':[node['uid']]})
         neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
@@ -150,6 +140,7 @@ class Handler(tornado.web.RequestHandler):
         url=''
         self.render("view_document.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page, possiblegroupcmds=possiblegroupcmds,
+                    citations=citations,
                     )
 
     def renderGroup(self, node):
