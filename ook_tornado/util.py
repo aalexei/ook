@@ -3,45 +3,6 @@ import logging
 from pathlib import Path
 log = logging.getLogger("tornado.application")
 
-def formatReference(doc):
-
-    year = doc.get('date',[None])[0]
-
-    if doc['type']=='preprint':
-        pid = doc.get('preprintid','P???')
-        pclass = doc.get('preprintclass','P???')
-        formatted = "[{}] {} ({})".format(pclass, pid, year)
-
-    elif doc['type']=='article':
-        if 'articleid' in doc:
-            page = doc['articleid']
-        else:
-            page = doc.get('startpage','A???')
-        volume = doc.get('volume','A???')
-        formatted = "<b>{}</b>, {} ({})".format(volume, page, year)
-
-    elif doc['type']=='book':
-        formatted = '({})'.format(year)
-
-    else:
-        formatted = "??? ({})".format(year)
-
-
-    source = doc.outN('n.kind=="Source"').one
-    if source is None:
-        suid = '???'
-        journal = '???'
-    else:
-        suid = source['uid']
-        if 'abbreviation' in source:
-            journal = source['abbreviation']
-        else:
-            journal = source['name']
-
-
-    ref = {'ref': formatted, 'name':journal, 'uid':suid}
-
-    return ref
 
 
 graph_stylesheet=[

@@ -42,7 +42,7 @@ def collectDocumentInfo(n):
         an['var_count'] = paper_count
     n['var_authors'] = ans
 
-    n['var_ref'] = util.formatReference(n)
+    n['var_ref'] = ook.formatReference(n)
 
     n['var_icon']='Unknown.svg'
     files = n.outN('n.kind=="File"', ORDER='e.data.order')
