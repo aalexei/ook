@@ -60,6 +60,22 @@
         </div>
     </div>
     <!-- ----------------------------------------------------------------------  -->
+    {% elif item['kind']=='Missing' %}
+    <div class="ui image tiny">
+        <img src="/static/img/Unknown.svg" alt="Image" width="64" height="64">
+    </div>
+    <div class="content">
+        <a class="header" href="/view/{{ item['uid'] }}"> {{ item['citekey'] }}</a>
+        <div class="description">
+            <p>
+                <small>Cites: {{ item['var_count'] }}</small>
+            </p>
+        </div>
+        <div class="extra">
+            {{ item['reference'] }}
+        </div>
+    </div>
+    <!-- ----------------------------------------------------------------------  -->
     {% elif item['kind']=='Source' %}
     <div class="ui image tiny">
         <img src="/static/img/Source.svg" alt="Image">

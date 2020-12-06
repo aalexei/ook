@@ -55,6 +55,8 @@ class Handler(tornado.web.RequestHandler):
             self.renderGroup(item)
         elif item['kind']=='Source':
             self.renderSource(item)
+        elif item['kind']=='Missing':
+            self.renderMissing(item)
         else:
             self.renderNode(item)
 
@@ -186,6 +188,25 @@ class Handler(tornado.web.RequestHandler):
         self.render("view_source.html", title=util.defaultNodeLabel(node),
                     node=node, url=url, page=page)
 
+    def renderMissing(self, node):
+        page = int(self.get_argument('page', default='1'))
+
+        search.collectMissingInfo(node)
+
+        # citations
+        citations = {}
+        citations['in'] = node.inE('e.kind = "Cite"')
+        # add some extra info to display
+        for e in citations['in']:
+            nn = e.start
+            e['_citekey'] = nn.get('citekey', 'no-citekey')
+            e['_citekind'] = nn['kind']
+
+        url=''
+        self.render("view_missing.html", title=util.defaultNodeLabel(node),
+                    node=node, url=url, page=page,
+                    citations=citations,
+                    )
        
     def renderNode(self, node):
         '''

@@ -16,6 +16,7 @@ Search
                             <option value="P" {% if collection=="P" %}selected{% end %}>Person</option>
                             <option value="G" {% if collection=="G" %}selected{% end %}>Group</option>
                             <option value="S" {% if collection=="S" %}selected{% end %}>Source</option>
+                            <option value="M" {% if collection=="M" %}selected{% end %}>Missing</option>
                         </select>
                     </div>
                     <div class="ten wide field action input">
@@ -56,6 +57,7 @@ Search
         </div>
     </div>
 
+    {% if collection=="D" %}
     <div class="ui one column row">
         <div class="ui center aligned column">
             <form method="POST" action="/command" name="groupform">
@@ -70,6 +72,7 @@ Search
             </form>
         </div>
     </div>
+    {% end %}
 </div>
 {% end %}
 
@@ -84,6 +87,7 @@ Search
      "P":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Publications ↑", "C|Publications ↓"],
      "G":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"],
      "S":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Items ↑", "C|Items ↓"],
+     "M":["MDR|Modification date ↑", "MD|Modification date ↓", "CR|Cites ↑", "C|Cites ↓"],
  }
 
  function collectionchanged(){

@@ -19,8 +19,13 @@ def collectSourceInfo(n):
 
 def collectGroupInfo(n):
 
-
     n['var_count'] = n.inE('e.kind="In"', COUNT=True)
+
+    return n
+
+def collectMissingInfo(n):
+
+    n['var_count'] = n.inE('e.kind="Cite"', COUNT=True)
 
     return n
 
@@ -107,6 +112,7 @@ collections = {
     'P':'(n:Person)',
     'G':'(n:Group)',
     'S':'(n:Source)',
+    'M':'(n:Missing)',
     'DEFAULT':'(n:Document)',
 }
 
@@ -149,6 +155,8 @@ class Handler(tornado.web.RequestHandler):
                 collectPersonInfo(item)
             elif item['kind']=='Group':
                 collectGroupInfo(item)
+            elif item['kind']=='Missing':
+                collectMissingInfo(item)
             elif item['kind']=='Source':
                 collectSourceInfo(item)
 
