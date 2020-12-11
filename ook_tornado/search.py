@@ -9,7 +9,7 @@ from ook_core.graphydb import Graph
 
 from . import util
 
-PAGE_SIZE = 15
+PAGE_SIZE = 25
 
 def collectSourceInfo(n):
 

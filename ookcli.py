@@ -76,7 +76,41 @@ def add(dbdirpath, filepaths, groups):
         linkOrCreateSource(dnode)
         linkOrCreateGroups(dnode, groups)
 
+def attach(dbpath, itemid, filepath):
+    '''
+    Attach a file to an existing item as supplementary material
+    '''
 
+    gpath = dbpath/"graph.db"
+
+    if not gpath.exists():
+        raise Exception('db does not exit')
+
+    g = OokGraph(gpath.as_posix())
+    dnode = g.getuid(itemid)
+    if dnode is None:
+        raise Exception('uid "{}" does not exist in {}'.format(itemid,dbpath))
+    if dnode['kind'] != "Document":
+        raise Exception('Node is of kind "{}" not "Document"'.format(dnode['kind']))
+
+    if not filepath.exists():
+        raise Exception('file does not exist: "{}"'.format(filepath))
+
+    result = addFile(g, filepath)
+
+    if result['status'] == 'error':
+        raise Exception('got error on adding file: %s"'%result['error'])
+    elif result['status'] == 'exists':
+        raise Exception('The file is already in the database')
+    else:
+        fnode = result['node']
+        fnode['role'] = 'Suplemental'
+        fnode.save()
+
+    g.Edge(dnode,'Attached',fnode).save()
+
+    logging.info("Attached file")
+       
 def sync_annotate(path):
     '''
     Synchronise files for annotation
@@ -168,6 +202,11 @@ if __name__ == "__main__":
     parser_add.add_argument('filepaths', nargs='+', help='files to add Ook', type=Path)
     parser_add.add_argument('-g', nargs='?', action='append', default=[], help='Add group (repeat to add several groups)')
 
+    parser_attach = sub.add_parser('attach', help='Attach suplementary file to Ook database Document')
+    parser_attach.add_argument('dbpath', nargs='?', help='path to ook database',type=Path)
+    parser_attach.add_argument('itemid', nargs='?', help='Document uid')
+    parser_attach.add_argument('filepath', nargs='?', help='file to attach', type=Path)
+
     parser_annotate = sub.add_parser('annotate', help='Sync files to annotate')
     parser_annotate.add_argument('dbpath', nargs='?', help='path to ook database', type=Path)
 
@@ -183,3 +222,5 @@ if __name__ == "__main__":
         add(args.dbpath, args.filepaths, args.g)
     elif args.cmd == 'annotate':
         sync_annotate(args.dbpath)
+    elif args.cmd == 'attach':
+        attach(args.dbpath, args.itemid,args.filepath)

@@ -17,7 +17,10 @@
 </div>
 <div class="ui one column row">
     <div class="ui column">
-        {% if 'citekey' in node %} <span class="ui label gray">{{node['citekey']}} </span>{%end%}
+        <div class="ui horizontal list">
+            <div class="item"><span class="ui label gray"><i class="cog icon"></i> {{node['uid']}}</span></div>
+            {% if 'citekey' in node %} <div class="item"><span class="ui label gray"><i class="key icon"></i> {{node['citekey']}} </span></div>{%end%}
+        </div>
     </div>
 </div>
 {% if 'abstract' in node %}
@@ -50,6 +53,20 @@
         </form>
     </div>
 </div>
+{% if 'urls' in node %}
+<div class="ui one column row">
+    <div class="ui column">
+        Urls:
+        <div class="ui horizontal list">
+            {% for url in node['urls'] %}
+            <a class="item" href="{{ url['url'] }}">
+                <i class="external square alternate icon"></i> {{ url['name'] }}
+            </a>
+            {% end %}
+        </div>
+    </div>
+</div>
+{% end %}
 <div class="ui one column row">
     <div class="ui column">
         <div class="ui cards">
@@ -64,7 +81,7 @@
                         {% end %}
                     </div>
                     <div class="center aligned meta">
-                        ({{f.get('pages',0)}} pages)
+                        {% if 'role' in f %}{{f['role']}} {% end %}({{f.get('pages',0)}} pages)
                     </div>
                 </div>
             </a>

@@ -9,9 +9,37 @@
 <div class="ui one column row">
     <div class="ui center aligned column">
     <h2 class="ui heading"><i class="pencil icon"></i>Editing: {{label}}</h2>
-    <h3 class="ui heading">
-        <i>({{item['kind']}}:{{ item['uid'] }})</i> <br>Last modified: {{ datetime.datetime.fromtimestamp(item['mtime']) }}
-    </h3>
+    </div>
+</div>
+<div class="ui one column row">
+    <div class="ui column">
+        <div class="ui raised segment">
+            <a class="ui blue ribbon label">Info</a>
+            <div class="ui mini blue statistic">
+                <div class="label">
+                    Type
+                </div>
+                <div class="value">
+                    {{ item['kind'] }}
+                </div>
+            </div>
+            <div class="ui mini grey statistic">
+                <div class="label">
+                    UID
+                </div>
+                <div class="value">
+                    {{ item['uid'] }}
+                </div>
+            </div>
+            <div class="ui mini purple statistic">
+                <div class="label">
+                    Modified
+                </div>
+                <div class="value">
+                    {{ datetime.datetime.fromtimestamp(item['mtime']) }}
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 {% if len(message)>0 %}

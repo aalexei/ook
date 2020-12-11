@@ -18,7 +18,21 @@
     </div>
     <div class="ui one column row">
         <div class="ui column">
-            <div>{{ node.data }}</div>
+            <table class="ui celled table">
+                <thead>
+                    <tr><th>Key</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for k,v in node.data.items() %}
+                <tr>
+                    <td>{{ k }}</td>
+                    <td>{{ v }}</td>
+                </tr>
+                {% end %}
+                </tbody>
+            </table>
         </div>
     </div>
     {% end %}
