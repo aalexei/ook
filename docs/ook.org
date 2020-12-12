@@ -244,7 +244,9 @@ The file is assumed to be uid+ext
 
 *** Attached [Document -> File]
 **** order
-    e.g. 1
+Zero-origin order.
+The 0th file is the main file subsequent ones are suplemental material / data etc
+    e.g. 0
 
 * Plugins: Eeks
 /Ook/ makes extensive use of plugins called /Eeks/.

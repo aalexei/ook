@@ -8,132 +8,127 @@
 {% block body %}
 <div class="ui one column row">
     <div class="ui center aligned column">
-    <h2 class="ui heading"><i class="pencil icon"></i>Editing: {{label}}</h2>
+        <h2 class="ui heading"><i class="pencil icon"></i>Editing: {{label}}</h2>
     </div>
 </div>
+
 <div class="ui one column row">
-    <div class="ui column">
-        <div class="ui raised segment">
-            <a class="ui blue ribbon label">Info</a>
-            <div class="ui mini blue statistic">
-                <div class="label">
-                    Type
+        <div class="ui center aligned column">
+            <div class="ui center aligned">
+                <div class="ui mini blue statistic">
+                    <div class="label">
+                        Type
+                    </div>
+                    <div class="value">
+                        {{ item['kind'] }}
+                    </div>
                 </div>
-                <div class="value">
-                    {{ item['kind'] }}
+                <div class="ui mini grey statistic">
+                    <div class="label">
+                        UID
+                    </div>
+                    <div class="value">
+                        {{ item['uid'] }}
+                    </div>
                 </div>
-            </div>
-            <div class="ui mini grey statistic">
-                <div class="label">
-                    UID
-                </div>
-                <div class="value">
-                    {{ item['uid'] }}
-                </div>
-            </div>
-            <div class="ui mini purple statistic">
-                <div class="label">
-                    Modified
-                </div>
-                <div class="value">
-                    {{ datetime.datetime.fromtimestamp(item['mtime']) }}
+                <div class="ui mini purple statistic">
+                    <div class="label">
+                        Modified
+                    </div>
+                    <div class="value">
+                        {{ datetime.datetime.fromtimestamp(item['mtime']) }}
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
-{% if len(message)>0 %}
-<div class="ui one column row">
-    <div class="ui center aligned column">
-        <div class="ui message">
-            {% raw message %}
+        {% if len(message)>0 %}
+        <div class="ui center aligned column">
+            <div class="ui message">
+                {% raw message %}
+            </div>
         </div>
-    </div>
-</div>
-{% end %}
-{% if item['kind'] == "Document" %}
-<div class="ui one column row">
-    <div class="ui column segment">
-        <a class="ui blue ribbon label">Actions</a>
-        <form class="ui form" action="/edit/{{ item['uid'] }}" method="post">
-            <input type="hidden" name="cmd" value="actions" />
-            <div class="ui horizontal list">
-                <div class="ui item">
-                    <div class="ui horizontal list">
-                        <div class="ui item">
-                            <div class="ui toggle action checkbox">
-                                <input type="checkbox" tabindex="0" name="keys">
-                                <label>Copy keys</label>
+        {% end %}
+        {% if item['kind'] == "Document" %}
+        <h4 class="ui horizontal divider header"><i class="cog icon"></i>Actions</h4>
+        <div class="ui center aligned column">
+            <form class="ui form" action="/edit/{{ item['uid'] }}" method="post">
+                <input type="hidden" name="cmd" value="actions" />
+                <div class="ui horizontal list">
+                    <div class="ui item">
+                        <div class="ui horizontal list">
+                            <div class="ui item">
+                                <div class="ui toggle action checkbox">
+                                    <input type="checkbox" tabindex="0" name="keys">
+                                    <label>Copy keys</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="ui item">
-                            <div class="ui toggle action checkbox">
-                                <input type="checkbox" tabindex="0" name="meta">
-                                <label>Fetch meta</label>
+                            <div class="ui item">
+                                <div class="ui toggle action checkbox">
+                                    <input type="checkbox" tabindex="0" name="meta">
+                                    <label>Fetch meta</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="ui item">
-                            <div class="ui toggle action checkbox">
-                                <input type="checkbox" tabindex="0" name="people">
-                                <label>Relink people</label>
+                            <div class="ui item">
+                                <div class="ui toggle action checkbox">
+                                    <input type="checkbox" tabindex="0" name="people">
+                                    <label>Relink people</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="ui item">
-                            <div class="ui toggle action checkbox">
-                                <input type="checkbox" tabindex="0" name="source">
-                                <label>Relink source</label>
+                            <div class="ui item">
+                                <div class="ui toggle action checkbox">
+                                    <input type="checkbox" tabindex="0" name="source">
+                                    <label>Relink source</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="ui item">
-                            <div class="ui toggle action checkbox">
-                                <input type="checkbox" tabindex="0" name="citekey">
-                                <label>Set citekey</label>
+                            <div class="ui item">
+                                <div class="ui toggle action checkbox">
+                                    <input type="checkbox" tabindex="0" name="citekey">
+                                    <label>Set citekey</label>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="ui item">
-                    <div class="ui allaction checkbox">
-                        <input type="checkbox" tabindex="0" name="all">
-                        <label>All</label>
+                    <div class="ui item">
+                        <div class="ui allaction checkbox">
+                            <input type="checkbox" tabindex="0" name="all">
+                            <label>All</label>
+                        </div>
+                    </div>
+                    <div class="ui item">
+                        <button class="ui button" type="submit">Run</button>
                     </div>
                 </div>
-                <div class="ui item">
-                    <button class="ui button" type="submit">Run</button>
+            </form>
+        </div>
+
+        <h4 class="ui horizontal divider header"><i class="external square alternate icon"></i>Citations</h4>
+        <div class="ui center aligned column">
+            <form class="ui form" name="citationsform" action="/edit/{{ item['uid'] }}" method="post">
+                <input type="hidden" name="cmd" value="citations" />
+                <div class="ui field">
+                    <label>Citation data:</label>
+                    <textarea class="textarea" rows="10" name="citations">{{ item.get('citations','') }}</textarea>
                 </div>
-            </div>
-        </form>
-    </div>
-</div>
-<div class="ui one column row">
-    <div class="ui column segment">
-        <a class="ui blue ribbon label">Citations</a>
-        <form class="ui form" name="citationsform" action="/edit/{{ item['uid'] }}" method="post">
-            <input type="hidden" name="cmd" value="citations" />
-            <div class="ui field">
-                <label>Citation data:</label>
-                <textarea class="textarea" rows="10" name="citations">{{ item.get('citations','') }}</textarea>
-            </div>
-            <div class="field">
-                <button class="ui button" type="submit">Submit</button>
-            </div>
-        </form>
-    </div>
-</div>
-{% end %}
-<div class="ui one column row">
-    <div class="ui column segment">
-        <a class="ui blue ribbon label">Full edit</a>
-        <form class="ui form" name="editform" action="/edit/{{ item['uid'] }}" method="post">
-            <input type="hidden" name="cmd" value="all" />
-            <div class="ui field">
-                <label>Item Data (all editable fields):</label>
-                <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
-            </div>
-            <div class="field">
-                <button class="ui button" type="submit">Submit</button>
-            </div>
-        </form>
+                <div class="field">
+                    <button class="ui button" type="submit">Submit</button>
+                </div>
+            </form>
+        </div>
+        {% end %}
+
+        <h4 class="ui horizontal divider header"><i class="pencil icon"></i>Edit</h4>
+        <div class="ui center aligned column">
+            <form class="ui form" name="editform" action="/edit/{{ item['uid'] }}" method="post">
+                <input type="hidden" name="cmd" value="all" />
+                <div class="ui field">
+                    <label>Item Data (all editable fields):</label>
+                    <textarea class="textarea" rows="20" name="src">{{content}}</textarea>
+                </div>
+                <div class="field">
+                    <button class="ui button" type="submit">Submit</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% end %}
