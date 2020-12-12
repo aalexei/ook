@@ -86,6 +86,7 @@ NODE_SCHEMAS = {
         'preprintsource':{'type':'string'},
         'paperspath':{'type':'string'},
         'papersuuid':{'type':'string'},
+        'role':{'type':'string'},
     },
     'Missing':{
         'reference':{'type':'string', 'coerce': str},
@@ -619,7 +620,7 @@ def addDocumentNodeFromFile(graph, source):
 
     # create edge Document->File
     e=graph.Edge(dnode,'Attached',fnode)
-    e['order'] = 1
+    e['order'] = 0
     e.save()
     logging.debug("Created new node %s",dnode)
 

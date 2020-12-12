@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
-    linkOrCreateGroups, strip_nonalnum, makeCitekey
+    linkOrCreateGroups, strip_nonalnum, makeCitekey, fileInspection, copyUserKeys
 from ook_core.eek import collectEeks
 
 import logging
@@ -60,7 +60,7 @@ def add(dbdirpath, filepaths, groups):
 
     for filepath in filepaths:
         if not filepath.exists():
-            logging.warn('file {} does not exist, skipping'.format(filepath))
+            logging.warning('file {} does not exist, skipping'.format(filepath))
             continue
 
         result = addDocumentNodeFromFile(g, filepath)
@@ -68,7 +68,7 @@ def add(dbdirpath, filepaths, groups):
         if result['status'] != 'error':
             dnode = result['document']
         else:
-            logging.warn('Error occured, skipping %s (%s)',filepath, result['error'] )
+            logging.warning('Error occured, skipping %s (%s)',filepath, result['error'] )
             continue
             # print(dnode.data)
 
@@ -87,6 +87,9 @@ def attach(dbpath, itemid, filepath):
         raise Exception('db does not exit')
 
     g = OokGraph(gpath.as_posix())
+    # Make sure we've collected the eeks
+    collectEeks(g.ookeekdir)
+
     dnode = g.getuid(itemid)
     if dnode is None:
         raise Exception('uid "{}" does not exist in {}'.format(itemid,dbpath))
@@ -105,9 +108,16 @@ def attach(dbpath, itemid, filepath):
     else:
         fnode = result['node']
         fnode['role'] = 'Suplemental'
-        fnode.save()
 
-    g.Edge(dnode,'Attached',fnode).save()
+    result = fileInspection(fnode)
+    copyUserKeys(result['data'], fnode)
+    fnode.save()
+
+    order = 0
+    for e in dnode.outE('e.kind = "Attached"'):
+        order = max(order, e.get('order',0))
+
+    g.Edge(dnode,'Attached',fnode, order=order+1).save()
 
     logging.info("Attached file")
        
@@ -146,7 +156,7 @@ def sync_annotate(path):
                 # copy filenode under new uid
                 out = addFile(g, fpath, allow_duplicates=True)
                 if out['status'] == 'error':
-                    logging.warn("Unable to add annotation copy, error %s", out['error'])
+                    logging.warning("Unable to add annotation copy, error %s", out['error'])
                     continue
 
                 afnode = out['node']
