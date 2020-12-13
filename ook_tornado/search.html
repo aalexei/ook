@@ -63,6 +63,9 @@ Search
             <form method="POST" action="/command" name="groupform">
                 <div class="ui action input fluid">
                     <select name="groupchanges" multiple="" class="ui search fluid dropdown groups">
+                    {% for gc in possiblegroupcmds %}
+                    <option class="ui detail label" value="{{gc}}">{{gc}}</option>
+                    {% end %}
                     </select>
                     <input type="hidden" name="uids" id="uids" value="">
                     <input type="hidden" name="cmd" value="groups">

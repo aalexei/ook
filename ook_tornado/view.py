@@ -108,7 +108,6 @@ class Handler(tornado.web.RequestHandler):
         if len(groupcmds)>0:
             util.runcommands(g,[node['uid']], groupcmds)
 
-        possiblegroupcmds = None
         search.collectDocumentInfo(node)
 
         groups = g.fetch('(n:Group)')

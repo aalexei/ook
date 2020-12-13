@@ -5,7 +5,7 @@ import tornado.web
 from tornado.options import options
 
 from ook_core import ook
-from ook_core.graphydb import Graph
+from ook_core.graphydb import Graph, NSet
 
 from . import util
 
@@ -147,10 +147,14 @@ class Handler(tornado.web.RequestHandler):
 
         items, N = search(g, query, collection=collection, sort=sort, page=page)
 
+        # results retured may be of mixed type
+        currentgroupnodes = NSet()
+
         # Add extra info
         for item in items:
             if item['kind']=='Document':
                 collectDocumentInfo(item)
+                currentgroupnodes |= item.outN('n.kind="Group"')
             elif item['kind']=='Person':
                 collectPersonInfo(item)
             elif item['kind']=='Group':
@@ -160,12 +164,25 @@ class Handler(tornado.web.RequestHandler):
             elif item['kind']=='Source':
                 collectSourceInfo(item)
 
+        possiblegroupcmds = []
+        if len(currentgroupnodes)>0:
+            groups = g.fetch('(n:Group)')
+            groups.sort(key=lambda x:x['name'])
+            currentgroups = [l['name'] for l in currentgroupnodes]
+            for group in groups:
+                if group['name'] in currentgroups:
+                    possiblegroupcmds.append("-"+group['name'])
+                else:
+                    possiblegroupcmds.append("+"+group['name'])
+
+
         pages = ceil(N/PAGE_SIZE)
         url = "/?collection={}&sort={}&query={}".format(collection, sort, query)
 
         self.render("search.html", title="this is search",
                     items=items, pages=pages, page=page,
-                    query=query, collection=collection, sort=sort, url=url)
+                    query=query, collection=collection, sort=sort, url=url,
+                    possiblegroupcmds=possiblegroupcmds)
 
     def post(self):
         pass

@@ -72,6 +72,8 @@ NODE_SCHEMAS = {
     },
     'Group':{
         'name':{'type':'string'},
+        'fgcolor':{'type':'string', 'coerce': str},
+        'bgcolor':{'type':'string', 'coerce': str},
     },
     'File':{
         'size':{'type':'float', 'coerce': float}, # XXX check
