@@ -164,6 +164,7 @@ class Handler(tornado.web.RequestHandler):
             elif item['kind']=='Source':
                 collectSourceInfo(item)
 
+        # TODO write with set operations?
         possiblegroupcmds = []
         if len(currentgroupnodes)>0:
             groups = g.fetch('(n:Group)')

@@ -53,9 +53,14 @@
         </form>
     </div>
 </div>
-{% if 'urls' in node %}
 <div class="ui one column row">
     <div class="ui column">
+        {% if 'url' in node %}
+            <a class="item" href="{{ node['url'] }}">
+                <i class="external square alternate icon"></i> {{ node['url'] }}
+            </a>
+        {% end %}
+        {% if 'urls' in node %}
         Urls:
         <div class="ui horizontal list">
             {% for url in node['urls'] %}
@@ -64,9 +69,9 @@
             </a>
             {% end %}
         </div>
+        {% end %}
     </div>
 </div>
-{% end %}
 <div class="ui one column row">
     <div class="ui column">
         <div class="ui cards">
@@ -102,6 +107,15 @@
             </a>
             {% end %}
             {% end %}
+            <div class="card">
+                <form class="ui form" action="/command" method="post" enctype="multipart/form-data">
+                    <input type="file" name="uploadfile" class="ui file input" style="">
+                    <input type="submit" value="Attach file" class="ui fluid button">
+                    <input type="hidden" name="cmd" value="attach">
+                    <input type="hidden" name="uid" value="{{ node['uid'] }}">
+                    <input type="hidden" name="next" value="/view/{{ node['uid'] }}">
+                </form>
+            </div>
         </div>
     </div>
 </div>
@@ -110,7 +124,7 @@
         <a class="ui button" href="/graph/nn/{{node['uid']}}" target="_blank">Graph Neighbourhood</a>
     </div>
 </div>
-<div class="ui two column row">
+<div class="ui one column row">
     <div class="ui column">
         <h3 class="ui header">In</h3>
         <div class="ui relaxed divided list">
