@@ -36,7 +36,7 @@
      container: document.getElementById('cy'), // container to render in
      elements: {% raw elements %},
      style: {% raw graph_stylesheet %},
-     layout: {name: 'cose'}
+     layout: {name: 'cose', animate: false}
  });
 
  cy.cxtmenu({
@@ -50,31 +50,31 @@
          { content: '<i class="eye icon"></i>Nearest Neighbours',
            select: function(ele){
                window.open('/graph/nn/'+ele.id());
-          }},
+         }},
 
-        { content: '<i class="edit icon"></i>Edit',
-          select: function(ele){
-              window.open("/edit/"+ele.id());
-          }},
+         { content: '<i class="edit icon"></i>Edit',
+           select: function(ele){
+               window.open("/edit/"+ele.id());
+         }},
 
-        { content: '<i class="circle icon"></i>Select',
-          select: function(ele){
-              ele.select();
-          }},
-    ]});
+         { content: '<i class="circle icon"></i>Select',
+           select: function(ele){
+               ele.select();
+         }},
+ ]});
 
-cy.cxtmenu({
-    selector: 'core',
+ cy.cxtmenu({
+     selector: 'core',
 
-    commands: [
-        { content: '<i class="expand arrows alternate icon"></i>Fit',
-          select: function(){
-              cy.fit();
-          }},
+     commands: [
+         { content: '<i class="expand arrows alternate icon"></i>Fit',
+           select: function(){
+               cy.fit();
+         }},
 
-        { content: 'bg2',
-          select: function(){
-              console.log( 'bg2' );
+         { content: 'bg2',
+           select: function(){
+               console.log( 'bg2' );
          }}
  ]});
 </script>
