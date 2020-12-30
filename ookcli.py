@@ -4,7 +4,8 @@ from pathlib import Path
 import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
-    linkOrCreateGroups, strip_nonalnum, makeCitekey, fileInspection, copyUserKeys
+    linkOrCreateGroups, strip_nonalnum, makeCitekey, fileInspection, copyUserKeys, \
+    matchPerson, matchSource
 from ook_core.eek import collectEeks
 
 import logging
@@ -195,6 +196,187 @@ def sync_annotate(path):
             # TODO check to see if there are changes and warn? --force keyword?
 
 
+def watch(path):
+    '''
+    Watch directory for files, import them when they arrive
+    '''
+    pass
+
+
+def merge(path1, path2):
+    '''
+    Merge two databases
+    '''
+    gpath1 = path1/"graph.db"
+    gpath2 = path2/"graph.db"
+
+    if not gpath1.exists():
+        raise Exception('db1 does not exit')
+    if not gpath2.exists():
+        raise Exception('db2 does not exit')
+
+    g1 = OokGraph(gpath1.as_posix())
+    g2 = OokGraph(gpath2.as_posix())
+
+    #mergeNewer(g1,g2)
+
+class Result:
+    '''
+    Result of matching attempts on nodes and edges
+    One of:
+    - status=new
+    - status=match, node=<matched node>
+    - status=match, edge=<matched edge>
+    - status=error, error="error message"
+    '''
+    def __init__(self, status, node=None, edge=None, error=""):
+        self.status = status # one of 'new', 'match', or 'error'
+        self.node = node
+        self.edge = edge
+        self.error = error
+
+    
+def matchNode(g, n):
+    '''
+    Find node equivalent to n in g
+    '''
+
+    # Assume it's new, override later
+    result = Result('new')
+
+    if n['kind'] == 'Group':
+        nodes = g.fetch('(n:Group)', WHERE='n.data.name = :name', name=n['name'])
+        if len(nodes) == 1:
+            result = Result('match', node=nodes[0])
+        elif len(nodes) > 1:
+            result = Result('error', error='{} "{}" matches multiple group names'.format(n['uid'],n['name']))
+
+    elif n['kind'] == 'Source':
+        # Use ook.matchSource as this is what automatic matching uses
+        node = matchSource(g, n.data)
+        if node is not None:
+            result = Result('match', node=node)
+
+    elif n['kind'] == 'File':
+        nodes = g.fetch('(n:File)', WHERE='n.data.blake2b = :blake', blake=n['blake2b'])
+        # TODO annotated files with duplicate hash?
+        if len(nodes) == 1:
+            result = Result('match', node=node)
+        elif len(nodes) > 1:
+            result = Result('error', error='{} matches multiple file hashes'.format(n['uid']))
+
+    elif n['kind'] == 'Person':
+        # Use ook.matchPerson as this is what automatic matching does anyway
+        # This will do partial matches too
+        node = matchPerson(g, n.data)
+        if node is not None:
+            result = Result('match', node=node)
+
+    elif n['kind'] == 'Missing':
+        # match Missing so we can account for all nodes in g2
+        node = g.fetch('(n:Missing)', WHERE='n.data.citekey = :citekey', citekey=n['citekey']).one
+        if node is not None:
+            result = Result('match', node=node)
+
+    elif n['kind'] == 'Document':
+
+        if len(n.get('title',''))==0:
+            result = Result('error',error="g2 Document node {} doesn't have a title".format(n['uid']))
+        elif len(n.get('type',''))==0:
+            result = Result('error',error="g2 Document node {} doesn't have a type".format(n['uid']))
+        else:
+            nodes = g.fetch('(n:Document)', WHERE='n.data.title = :title and n.data.type = :ntype', title=n['title'], ntype=n['type'])
+
+            # weed out the non matching ones
+            for node in NSet(nodes):
+                if node.get('date',[-2])[0] != n.get('date',[-1]):
+                    nodes.remove(node)
+                    continue
+
+                # if first authour/editor does not match then mark as a miss
+                if 'author' in node:
+                    if node['author'].get('family','-1') != n.get('author',{}).get('family','-2'):
+                        nodes.remove(node)
+                        continue
+
+                elif 'editor' in node:
+                    if node['editor'].get('family','-1') != n.get('editor',{}).get('family','-2'):
+                        nodes.remove(node)
+                        continue
+
+            if len(nodes) == 1:
+                result = Result('match', node=node)
+            elif len(nodes) > 1:
+                result = Result('error', error='{} matches multiple Document nodes'.format(n['uid']))
+
+            # TODO if poor data on nodes will end up with lots of files attached to same node
+            # TODO also match on citekey? (should be more stringent than citekey at least)
+
+    else:
+        result = Result('error', '{}:{} did not match a known kind'.format(n['uid'],n['kind']))
+
+    return result
+
+
+def mergeNewer(g1,g2):
+    '''
+    Add nodes and edges from g2 into g1 if they don't exist, update n1 if n2 newwer
+    This trusts g2
+    '''
+
+    # keep track of node equivalences to we can check edges
+    node2to1 = {}
+    skipped = set()
+
+    # TODO handle importing files
+    # TODO relink persons and source?
+    # TODO skip problematic nodes and edges (so user has another go?), should be repeatable, more reliable this way
+
+    for n2 in g2.fetch('(n)'):
+
+        result = matchNode(g1, n2)
+
+        if result.status == 'error':
+            skipped.add(n2)
+            logging.warning(result.error)
+
+        elif result.status == 'match':
+            n1 = result.node
+            if n2['mdate'] > n1['mdate']:
+                 # update keys and make sure dates match so can be safely repeated
+                copyUserKeys(n2, n1)
+                n1['cdate'] = n2['cdate']
+                n1['mdate'] = n2['mdate']
+                n1.save()
+
+                if n1 is None and n2['kind'] == 'File':
+                    # Copy file across to g1
+                    pass
+
+            # keep a record of all local nodes so we can check edges
+            node2to1[n2['uid']]=n1['uid']
+
+        elif result.status == 'new':
+            n1 = g1.Node(n2['kind'])
+
+            # update keys and make sure dates match so can be safely repeated
+            copyUserKeys(n2, n1)
+            n1['cdate'] = n2['cdate']
+            n1['mdate'] = n2['mdate']
+            n1.save()
+
+            if n1 is None and n2['kind'] == 'File':
+                # Copy file across to g1
+                pass
+
+            # keep a record of all local nodes so we can check edges
+            node2to1[n2['uid']]=n1['uid']
+
+    for e2 in g2.fetch('-(e)>'):
+        pass
+
+
+
 
 if __name__ == "__main__":
 
@@ -220,8 +402,14 @@ if __name__ == "__main__":
     parser_annotate = sub.add_parser('annotate', help='Sync files to annotate')
     parser_annotate.add_argument('dbpath', nargs='?', help='path to ook database', type=Path)
 
+    parser_watch = sub.add_parser('watch', help='Watch directory for changes')
+    parser_watch.add_argument('dirpath', nargs='?', help='path of dir to watch', type=Path)
+  
+    parser_merge = sub.add_parser('merge', help='Merger two databases')
+    parser_merge.add_argument('dbpath1', nargs='?', help='database 1', type=Path)
+    parser_merge.add_argument('dbpath2', nargs='?', help='database 2', type=Path)
+
     args=parser.parse_args()
-    # print(args)
 
 
     if args.cmd=='createdb':
@@ -234,3 +422,7 @@ if __name__ == "__main__":
         sync_annotate(args.dbpath)
     elif args.cmd == 'attach':
         attach(args.dbpath, args.itemid,args.filepath)
+    elif args.cmd == 'watch':
+        watch(args.dirpath)
+    elif args.cmd == 'merge':
+        merge(args.dbpath1, dbpath2)

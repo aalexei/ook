@@ -168,16 +168,19 @@ TODO move to ookdev
 
 *** Group
 
-    | Field | Type   | e.g.          |
-    |-------+--------+---------------|
-    | name  | string | "QThermoLaws" |
+    | Field   | Type   | e.g.          |
+    |---------+--------+---------------|
+    | name    | string | "QThermoLaws" |
+    | fgcolor | string | "black"       |
+    | bgcolor | string | "#aaaaaa"     |
 
 *** Person
      
-    | Field  | Type            | e.g.                    |
-    |--------+-----------------+-------------------------|
-    | given  | list of strings | ["John", "J", "Eugene"] |
-    | family | string          | "Smith"                 |
+    | Field  | Type            | e.g.                         |
+    |--------+-----------------+------------------------------|
+    | given  | list of strings | ["John", "J", "Eugene"]      |
+    | family | string          | "Smith"                      |
+    | orcid  | strings         | Because we're orcs deep down |
 
 **** papersuuid
      string
@@ -223,6 +226,12 @@ The file is assumed to be uid+ext
 | eprint    | eprint number e.g. 1605.05039, or 9611028 |
 | arxivline | The extracted line with arxiv ID          |
 
+*** Missing
+
+    | Field     | Type   | e.g. |
+    |-----------+--------+------|
+    | reference | string |      |
+    | citekey   | string |      |
 
 ** Edges
 
