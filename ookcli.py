@@ -330,7 +330,7 @@ def matchEdge(g, startuid, enduid, e):
     n2 = g.getuid(enduid)
 
     # As a first pass assume each edge type is uniques between nodes
-    edges = n1.outE('e.enduid = :uid AND e.kind = :kind', uid=n2['uid'], kind=e['kind'])
+    edges = n1.outE('e.enduid = :uid AND e.kind = :kind', uid=enduid, kind=e['kind'])
 
     if len(edges) == 0:
         return Result('new')
@@ -346,24 +346,34 @@ def mergeNewer(g1,g2):
     This trusts g2
     '''
 
-    # keep track of node equivalences to we can check edges
+    # keep track of node equivalences so we can check edges
     node2to1 = {}
-    skipped = NSet()
+    skipped = set()
 
     # TODO handle importing files
     # TODO relink persons and source?
     # TODO skip problematic nodes and edges (so user has another go?), should be repeatable, more reliable this way
+
+    newnodes = []
+    updatenodes = []
+    skipnodes = []
+    newedges = []
+    updateedges = []
+    skipedges = []
 
     for n2 in g2.fetch('(n)'):
 
         result = matchNode(g1, n2)
 
         if result.status == 'error':
-            skipped.add(n2)
+            skipped.add(n2['uid'])
             logging.warning(result.error)
 
         elif result.status == 'match':
             n1 = result.node
+            # keep a record of all local nodes so we can check edges
+            node2to1[n2['uid']]=n1['uid']
+
             if n2['mtime'] > n1['mtime']:
                  # update keys and make sure dates match so can be safely repeated
                 copyUserKeys(n2, n1, overwrite=True)
@@ -375,8 +385,6 @@ def mergeNewer(g1,g2):
                     # Copy file across to g1
                     pass
 
-            # keep a record of all local nodes so we can check edges
-            node2to1[n2['uid']]=n1['uid']
 
         elif result.status == 'new':
             n1 = g1.Node(n2['kind'])
@@ -388,7 +396,7 @@ def mergeNewer(g1,g2):
             n1.save()
 
             if n1 is None and n2['kind'] == 'File':
-                # Copy file across to g1
+                # TODO Copy file across to g1
                 pass
 
             # keep a record of all local nodes so we can check edges
