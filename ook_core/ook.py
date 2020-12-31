@@ -499,10 +499,10 @@ def copyExistingKeys(keys, source, target):
 
 def copyUserKeys(source, target, overwrite=False):
     '''
-    Copy keys from source to target skipping over 'kind','uid','ctime','mtime'
+    Copy keys from source to target skipping over structural keys. Can be used on Nodes and Edges
     '''
     for k in source.keys():
-        if k not in ['kind','uid','ctime','mtime'] and not (overwrite and k in target):
+        if k not in ['kind','uid','ctime','mtime','startuid','enduid'] and not (overwrite and k in target):
             target[k] = source[k]
 
 

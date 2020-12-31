@@ -7,6 +7,7 @@ from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     linkOrCreateGroups, strip_nonalnum, makeCitekey, fileInspection, copyUserKeys, \
     matchPerson, matchSource
 from ook_core.eek import collectEeks
+from ook_core.graphydb import NSet
 
 import logging
 
@@ -218,7 +219,7 @@ def merge(path1, path2):
     g1 = OokGraph(gpath1.as_posix())
     g2 = OokGraph(gpath2.as_posix())
 
-    #mergeNewer(g1,g2)
+    mergeNewer(g1,g2)
 
 class Result:
     '''
@@ -261,7 +262,7 @@ def matchNode(g, n):
         nodes = g.fetch('(n:File)', WHERE='n.data.blake2b = :blake', blake=n['blake2b'])
         # TODO annotated files with duplicate hash?
         if len(nodes) == 1:
-            result = Result('match', node=node)
+            result = Result('match', node=nodes[0])
         elif len(nodes) > 1:
             result = Result('error', error='{} matches multiple file hashes'.format(n['uid']))
 
@@ -317,6 +318,27 @@ def matchNode(g, n):
 
     return result
 
+def matchEdge(g, startuid, enduid, e):
+    '''
+    Find edge equivalent to e in g between startuid and enduid
+    '''
+
+    # Assume it's new, override later
+    result = Result('new')
+
+    n1 = g.getuid(startuid)
+    n2 = g.getuid(enduid)
+
+    # As a first pass assume each edge type is uniques between nodes
+    edges = n1.outE('e.enduid = :uid AND e.kind = :kind', uid=n2['uid'], kind=e['kind'])
+
+    if len(edges) == 0:
+        return Result('new')
+    elif len(edges) == 1:
+        return Result('match', edge=edges[0])
+    else:
+        return Result('error', error="Multiple edges of kind '{}' found between {} and {}.".format(e['kind'], startuid, enduid))
+
 
 def mergeNewer(g1,g2):
     '''
@@ -326,7 +348,7 @@ def mergeNewer(g1,g2):
 
     # keep track of node equivalences to we can check edges
     node2to1 = {}
-    skipped = set()
+    skipped = NSet()
 
     # TODO handle importing files
     # TODO relink persons and source?
@@ -342,11 +364,11 @@ def mergeNewer(g1,g2):
 
         elif result.status == 'match':
             n1 = result.node
-            if n2['mdate'] > n1['mdate']:
+            if n2['mtime'] > n1['mtime']:
                  # update keys and make sure dates match so can be safely repeated
-                copyUserKeys(n2, n1)
-                n1['cdate'] = n2['cdate']
-                n1['mdate'] = n2['mdate']
+                copyUserKeys(n2, n1, overwrite=True)
+                n1['ctime'] = n2['ctime']
+                n1['mtime'] = n2['mtime']
                 n1.save()
 
                 if n1 is None and n2['kind'] == 'File':
@@ -360,9 +382,9 @@ def mergeNewer(g1,g2):
             n1 = g1.Node(n2['kind'])
 
             # update keys and make sure dates match so can be safely repeated
-            copyUserKeys(n2, n1)
-            n1['cdate'] = n2['cdate']
-            n1['mdate'] = n2['mdate']
+            copyUserKeys(n2, n1, overwrite=True)
+            n1['ctime'] = n2['ctime']
+            n1['mtime'] = n2['mtime']
             n1.save()
 
             if n1 is None and n2['kind'] == 'File':
@@ -373,9 +395,30 @@ def mergeNewer(g1,g2):
             node2to1[n2['uid']]=n1['uid']
 
     for e2 in g2.fetch('-(e)>'):
-        pass
+        startuid = e2['startuid']
+        enduid = e2['enduid']
 
+        if startuid in skipped or enduid in skipped:
+            logging.warning('Skiping edge {} due to skipped node'.format(e2['uid']))
+            continue
 
+        result = matchEdge(g1,node2to1[startuid], node2to1[enduid], e2)
+
+        if result.status == 'error':
+            logging.warning(result.error)
+
+        else:
+            if result.status == 'new':
+                e1 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
+            else:
+                e1 = result.edge
+
+            if e2['mtime'] > e1['mtime']:
+                # update keys and make sure dates match so can be safely repeated
+                copyUserKeys(e2, e1, overwrite=True)
+                e1['ctime'] = e2['ctime']
+                e1['mtime'] = e2['mtime']
+                e1.save()
 
 
 if __name__ == "__main__":
@@ -425,4 +468,4 @@ if __name__ == "__main__":
     elif args.cmd == 'watch':
         watch(args.dirpath)
     elif args.cmd == 'merge':
-        merge(args.dbpath1, dbpath2)
+        merge(args.dbpath1, args.dbpath2)
