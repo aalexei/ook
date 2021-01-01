@@ -250,7 +250,7 @@ def matchNode(g, n):
         if len(nodes) == 1:
             result = Result('match', node=nodes[0])
         elif len(nodes) > 1:
-            result = Result('error', error='{} "{}" matches multiple group names'.format(n['uid'],n['name']))
+            result = Result('error', error='{}:{} "{}" matches multiple group names'.format(n['uid'],n['kind'],n['name']))
 
     elif n['kind'] == 'Source':
         # Use ook.matchSource as this is what automatic matching uses
@@ -264,7 +264,7 @@ def matchNode(g, n):
         if len(nodes) == 1:
             result = Result('match', node=nodes[0])
         elif len(nodes) > 1:
-            result = Result('error', error='{} matches multiple file hashes'.format(n['uid']))
+            result = Result('error', error='{}:{} matches multiple file hashes'.format(n['uid'],n['kind']))
 
     elif n['kind'] == 'Person':
         # Use ook.matchPerson as this is what automatic matching does anyway
@@ -282,9 +282,9 @@ def matchNode(g, n):
     elif n['kind'] == 'Document':
 
         if len(n.get('title',''))==0:
-            result = Result('error',error="g2 Document node {} doesn't have a title".format(n['uid']))
+            result = Result('error',error="{}:{} doesn't have a title".format(n['uid'],n['kind']))
         elif len(n.get('type',''))==0:
-            result = Result('error',error="g2 Document node {} doesn't have a type".format(n['uid']))
+            result = Result('error',error="{}:{} doesn't have a type".format(n['uid'],n['kind']))
         else:
             nodes = g.fetch('(n:Document)', WHERE='n.data.title = :title AND n.data.type = :ntype', title=n['title'], ntype=n['type'])
 
@@ -302,7 +302,7 @@ def matchNode(g, n):
             if len(matched) == 1:
                 result = Result('match', node=matched[0])
             elif len(matched) > 1:
-                result = Result('error', error='{} matches multiple Document nodes'.format(n['uid']))
+                result = Result('error', error='{}:{} matches multiple Document nodes'.format(n['uid'],n['kind']))
 
             # TODO if poor data on nodes will end up with lots of files attached to same node
             # TODO also match on citekey? (should be more stringent than citekey at least)
@@ -396,7 +396,7 @@ def mergeNewer(g1,g2):
         enduid = e2['enduid']
 
         if startuid in skipped or enduid in skipped:
-            erroredges.append('Edge {} skipped as one of its nodes was skipped'.format(e2['uid']))
+            erroredges.append('Edge {}:{} skipped as one of its nodes was skipped'.format(e2['uid'],e2['kind']))
             continue
         elif startuid in newnodeuids or enduid in newnodeuids:
             e2 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
@@ -411,20 +411,23 @@ def mergeNewer(g1,g2):
         else:
             if result.status == 'new':
                 e1 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
-                newedges.add(e1)
-            else:
-                e1 = result.edge
-
-            if e2['mtime'] > e1['mtime']:
                 # update keys and make sure dates match so can be safely repeated
                 copyUserKeys(e2, e1, overwrite=True)
                 e1['ctime'] = e2['ctime']
                 e1['mtime'] = e2['mtime']
-                updateedges.add(e1)
+                newedges.add(e1)
+            else:
+                e1 = result.edge
+                if e2['mtime'] > e1['mtime']:
+                    # update keys and make sure dates match so can be safely repeated
+                    copyUserKeys(e2, e1, overwrite=True)
+                    e1['ctime'] = e2['ctime']
+                    e1['mtime'] = e2['mtime']
+                    updateedges.add(e1)
 
 
-    logging.info("NODE Summary: New: {}, unchanged: {}, errors: {}".format(len(newnodes),len(unchangednodeuids),len(errornodes)))
-    logging.info("EDGE Summary: New: {}, unchanged: {}, errors: {}".format(len(newedges),len(unchangededgeuids),len(erroredges)))
+    logging.info("NODE Summary: New: {}, updated: {}, unchanged: {}, errors: {}".format(len(newnodes),len(updatenodes),len(unchangednodeuids),len(errornodes)))
+    logging.info("EDGE Summary: New: {}, updated: {}, unchanged: {}, errors: {}".format(len(newedges),len(updateedges),len(unchangededgeuids),len(erroredges)))
     for err in errornodes+erroredges:
         logging.warning(err)
 
