@@ -250,7 +250,7 @@ def matchNode(g, n):
         if len(nodes) == 1:
             result = Result('match', node=nodes[0])
         elif len(nodes) > 1:
-            result = Result('error', error='{}:{} "{}" matches multiple group names'.format(n['uid'],n['kind'],n['name']))
+            result = Result('error', error='{}:{} "{}" matches multiple group names: [{}]'.format(n['uid'],n['kind'],n['name'],','.join([f['uid'] for f in nodes])))
 
     elif n['kind'] == 'Source':
         # Use ook.matchSource as this is what automatic matching uses
@@ -264,7 +264,7 @@ def matchNode(g, n):
         if len(nodes) == 1:
             result = Result('match', node=nodes[0])
         elif len(nodes) > 1:
-            result = Result('error', error='{}:{} matches multiple file hashes'.format(n['uid'],n['kind']))
+            result = Result('error', error='{}:{} matches multiple files: [{}]'.format(n['uid'],n['kind'],','.join([f['uid'] for f in nodes])))
 
     elif n['kind'] == 'Person':
         # Use ook.matchPerson as this is what automatic matching does anyway
@@ -292,7 +292,6 @@ def matchNode(g, n):
 
             # TODO successively match on more and more data
 
-            # weed out the non matching ones
             matched = NSet()
             for node in NSet(nodes):
 
@@ -302,7 +301,7 @@ def matchNode(g, n):
             if len(matched) == 1:
                 result = Result('match', node=matched[0])
             elif len(matched) > 1:
-                result = Result('error', error='{}:{} matches multiple Document nodes'.format(n['uid'],n['kind']))
+                result = Result('error', error='{}:{} matches multiple Document nodes: [{}]'.format(n['uid'],n['kind'],','.join([f['uid'] for f in matched])))
 
             # TODO if poor data on nodes will end up with lots of files attached to same node
             # TODO also match on citekey? (should be more stringent than citekey at least)
@@ -348,12 +347,11 @@ def mergeNewer(g1,g2):
     newnodes = NSet()
     updatenodes = NSet()
     unchangednodeuids = set()
-    errornodes = []
+    errors = []
 
     newedges = ESet()
     updateedges = ESet()
     unchangededgeuids = set()
-    erroredges = []
 
     for n2 in g2.fetch('(n)'):
 
@@ -361,7 +359,7 @@ def mergeNewer(g1,g2):
 
         if result.status == 'error':
             skipped.add(n2['uid'])
-            errornodes.append(result.error)
+            errors.append(result.error)
 
         elif result.status == 'match':
             n1 = result.node
@@ -396,7 +394,7 @@ def mergeNewer(g1,g2):
         enduid = e2['enduid']
 
         if startuid in skipped or enduid in skipped:
-            erroredges.append('Edge {}:{} skipped as one of its nodes was skipped'.format(e2['uid'],e2['kind']))
+            errors.append('Edge {}:{} skipped as one of its nodes was skipped'.format(e2['uid'],e2['kind']))
             continue
         elif startuid in newnodeuids or enduid in newnodeuids:
             e2 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
@@ -406,7 +404,7 @@ def mergeNewer(g1,g2):
         result = matchEdge(g1, node2to1[startuid], node2to1[enduid], e2)
 
         if result.status == 'error':
-            erroredges.append(result.error)
+            errors.append(result.error)
 
         else:
             if result.status == 'new':
@@ -426,11 +424,17 @@ def mergeNewer(g1,g2):
                     updateedges.add(e1)
 
 
-    logging.info("NODE Summary: New: {}, updated: {}, unchanged: {}, errors: {}".format(len(newnodes),len(updatenodes),len(unchangednodeuids),len(errornodes)))
-    logging.info("EDGE Summary: New: {}, updated: {}, unchanged: {}, errors: {}".format(len(newedges),len(updateedges),len(unchangededgeuids),len(erroredges)))
-    for err in errornodes+erroredges:
-        logging.warning(err)
+    logging.info("NODE Summary: New: {}, updated: {}, unchanged: {}".format(len(newnodes),len(updatenodes),len(unchangednodeuids)))
+    logging.info("EDGE Summary: New: {}, updated: {}, unchanged: {}".format(len(newedges),len(updateedges),len(unchangededgeuids)))
 
+    if len(errors)>0:
+        for err in errors:
+            logging.fatal(err)
+
+        logging.fatal('Errors need to be fixed before merging')
+        return
+
+    # good to go
     newnodes.save()
     updatenodes.save()
     newedges.save()
