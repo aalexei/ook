@@ -7,7 +7,7 @@ from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     linkOrCreateGroups, strip_nonalnum, makeCitekey, fileInspection, copyUserKeys, \
     matchPerson, matchSource
 from ook_core.eek import collectEeks
-from ook_core.graphydb import NSet
+from ook_core.graphydb import NSet, ESet
 
 import logging
 
@@ -288,6 +288,8 @@ def matchNode(g, n):
         else:
             nodes = g.fetch('(n:Document)', WHERE='n.data.title = :title and n.data.type = :ntype', title=n['title'], ntype=n['type'])
 
+            # TODO successively match on more and more data
+
             # weed out the non matching ones
             for node in NSet(nodes):
                 if node.get('date',[-2])[0] != n.get('date',[-1]):
@@ -324,13 +326,15 @@ def matchEdge(g, startuid, enduid, e):
     '''
 
     # Assume it's new, override later
-    result = Result('new')
+    # result = Result('new')
 
-    n1 = g.getuid(startuid)
-    n2 = g.getuid(enduid)
+    # n1 = g.getuid(startuid)
+    # n2 = g.getuid(enduid)
 
+    edges = g.fetch('-[e]>', WHERE='e.startuid = :startuid AND e.enduid = :enduid AND e.kind = :kind',
+                    startuid=startuid, enduid=enduid, kind=e['kind'])
     # As a first pass assume each edge type is uniques between nodes
-    edges = n1.outE('e.enduid = :uid AND e.kind = :kind', uid=enduid, kind=e['kind'])
+    #edges = n1.outE('e.enduid = :uid AND e.kind = :kind', uid=enduid, kind=e['kind'])
 
     if len(edges) == 0:
         return Result('new')
@@ -354,12 +358,16 @@ def mergeNewer(g1,g2):
     # TODO relink persons and source?
     # TODO skip problematic nodes and edges (so user has another go?), should be repeatable, more reliable this way
 
-    newnodes = []
-    updatenodes = []
-    skipnodes = []
-    newedges = []
-    updateedges = []
-    skipedges = []
+    newnodeuids = set()
+    newnodes = NSet()
+    updatenodes = NSet()
+    unchangednodeuids = set()
+    errornodes = []
+
+    newedges = ESet()
+    updateedges = ESet()
+    unchangededgeuids = set()
+    erroredges = []
 
     for n2 in g2.fetch('(n)'):
 
@@ -367,11 +375,11 @@ def mergeNewer(g1,g2):
 
         if result.status == 'error':
             skipped.add(n2['uid'])
-            logging.warning(result.error)
+            # logging.warning(result.error)
+            errornodes.append(result.error)
 
         elif result.status == 'match':
             n1 = result.node
-            # keep a record of all local nodes so we can check edges
             node2to1[n2['uid']]=n1['uid']
 
             if n2['mtime'] > n1['mtime']:
@@ -379,45 +387,55 @@ def mergeNewer(g1,g2):
                 copyUserKeys(n2, n1, overwrite=True)
                 n1['ctime'] = n2['ctime']
                 n1['mtime'] = n2['mtime']
-                n1.save()
+                updatenodes.add(n1)
+                # n1.save()
 
-                if n1 is None and n2['kind'] == 'File':
-                    # Copy file across to g1
-                    pass
-
+                # if n1 is None and n2['kind'] == 'File':
+                #     # Copy file across to g1
+                #     pass
+            else:
+                unchangednodeuids.add(n2['uid'])
 
         elif result.status == 'new':
             n1 = g1.Node(n2['kind'])
+            node2to1[n2['uid']]=n1['uid']
+            newnodeuids.add(n2['uid'])
 
             # update keys and make sure dates match so can be safely repeated
             copyUserKeys(n2, n1, overwrite=True)
             n1['ctime'] = n2['ctime']
             n1['mtime'] = n2['mtime']
-            n1.save()
+            newnodes.add(n1)
+            # n1.save()
 
-            if n1 is None and n2['kind'] == 'File':
-                # TODO Copy file across to g1
-                pass
+            # if n1 is None and n2['kind'] == 'File':
+            #     # TODO Copy file across to g1
+            #     pass
 
             # keep a record of all local nodes so we can check edges
-            node2to1[n2['uid']]=n1['uid']
+
 
     for e2 in g2.fetch('-(e)>'):
         startuid = e2['startuid']
         enduid = e2['enduid']
 
         if startuid in skipped or enduid in skipped:
-            logging.warning('Skiping edge {} due to skipped node'.format(e2['uid']))
+            erroredges.append('Edge {} skipped as one of its nodes was skipped'.format(e2['uid']))
+            continue
+        elif startuid in newnodeuids or enduid in newnodeuids:
+            e2 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
+            newedges.add(e2)
             continue
 
-        result = matchEdge(g1,node2to1[startuid], node2to1[enduid], e2)
+        result = matchEdge(g1, node2to1[startuid], node2to1[enduid], e2)
 
         if result.status == 'error':
-            logging.warning(result.error)
+            erroredges.append(result.error)
 
         else:
             if result.status == 'new':
                 e1 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
+                newedges.add(e1)
             else:
                 e1 = result.edge
 
@@ -426,8 +444,12 @@ def mergeNewer(g1,g2):
                 copyUserKeys(e2, e1, overwrite=True)
                 e1['ctime'] = e2['ctime']
                 e1['mtime'] = e2['mtime']
-                e1.save()
+                updateedges.add(e1)
 
+    logging.info("NODE Summary: New: {}, unchanged: {}, errors: {}".format(len(newnodes),len(unchangednodeuids),len(errornodes)))
+    logging.info("EDGE Summary: New: {}, unchanged: {}, errors: {}".format(len(newedges),len(unchangededgeuids),len(erroredges)))
+    for err in errornodes+erroredges:
+        logging.warning(err)
 
 if __name__ == "__main__":
 
