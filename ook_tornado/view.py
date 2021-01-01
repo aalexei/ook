@@ -1,7 +1,7 @@
 from math import ceil
 import tornado.ioloop
 import tornado.web
-import json
+import json, re
 
 from collections import Counter
 from . import search, util
@@ -26,6 +26,24 @@ def pagefull(items, page, pagesize):
 
     return items[first:last]
 
+
+def augmentcontext(contexts, currentkey, g):
+    htmlcontexts = []
+    for text in contexts:
+        text = re.sub('=='+currentkey, '<span class="ui black circular label empty"></span>', text)
+        for i,ref in enumerate(re.findall('==\w+', text)):
+            node = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=ref[2:]).one
+            if node is not None:
+                text = re.sub(ref, '<a class="ui olive circular label empty citation" data-title="{}" data-content="{}" href="/view/{}"></a>'.format(ref[2:], node.get('title','no-title'), node['uid']), text)
+            else:
+                text = re.sub(ref, '<a class="ui orange circular label empty citation" data-title="{}" href="/citekey/{}"></a>'.format(ref[2:], ref[2:]), text)
+
+
+        htmlcontexts.append(text)
+
+    return htmlcontexts
+
+
 class CiteHandler(tornado.web.RequestHandler):
     def get(self, citekey):
 
@@ -35,8 +53,15 @@ class CiteHandler(tornado.web.RequestHandler):
         if len(dnodes) == 1:
             dnode = dnodes.one
             self.redirect('/view/%s'%dnode['uid'])
+        elif len(dnodes) > 1:
+            raise tornado.web.HTTPError(status_code=404, log_message="multiple matches to citekey %s found"%citekey)
         else:
-            raise tornado.web.HTTPError(status_code=404, log_message="citekey %s not found"%citekey)
+            # TODO search for Missing with citekey
+            mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
+            if mnode is not None:
+                self.redirect('/view/%s'%mnode['uid'])
+            else:
+                raise tornado.web.HTTPError(status_code=404, log_message="citekey %s not found"%citekey)
 
 class Handler(tornado.web.RequestHandler):
     def get(self, uid):
@@ -123,17 +148,25 @@ class Handler(tornado.web.RequestHandler):
         # citations
         citations = {}
         citations['in'] = node.inE('e.kind = "Cite"')
-        citations['out'] = node.outE('e.kind = "Cite"')
+        # citations['out'] = node.outE('e.kind = "Cite"')
         # add some extra info to display
         for e in citations['in']:
             nn = e.start
             e['_citekey'] = nn.get('citekey', 'no-citekey')
             e['_citekind'] = nn['kind']
-        for e in citations['out']:
-            nn = e.end
-            e['_citekey'] = nn.get('citekey', 'no-citekey')
-            e['_citekind'] = nn['kind']
+            e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
+        # for e in citations['out']:
+        #     nn = e.end
+        #     e['_citekey'] = nn.get('citekey', 'no-citekey')
+        #     e['_citekind'] = nn['kind']
 
+        #     e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
+       
+        outcitations = set()
+        for e in node.outE('e.kind = "Cite"'):
+            for txt in augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g ):
+                outcitations.add(txt)
+        citations['out'] = outcitations
 
         graphdata = json.dumps({'nodes':[node['uid']]})
         neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
@@ -191,6 +224,7 @@ class Handler(tornado.web.RequestHandler):
         page = int(self.get_argument('page', default='1'))
 
         search.collectMissingInfo(node)
+        g=self.settings['g']
 
         # citations
         citations = {}
@@ -200,6 +234,7 @@ class Handler(tornado.web.RequestHandler):
             nn = e.start
             e['_citekey'] = nn.get('citekey', 'no-citekey')
             e['_citekind'] = nn['kind']
+            e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
 
         url=''
         self.render("view_missing.html", title=util.defaultNodeLabel(node),

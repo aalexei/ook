@@ -803,7 +803,7 @@ def parseCitations(data):
                 for k in localkeys:
                     if k in local2cite:
                         c = local2cite[k]
-                        convertedkeys.append(c)
+                        convertedkeys.append('=='+c)
                         cites.append(c)
                     else:
                         convertedkeys.append(k+'?')

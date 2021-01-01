@@ -126,35 +126,38 @@
 </div>
 <div class="ui one column row">
     <div class="ui column">
-        <h3 class="ui header">In</h3>
-        <div class="ui relaxed divided list">
-            {% for e in citations['in']%}
-            <div class="item">
-                <i class="large sign-in icon"></i>
-                <div class="content">
-                    <a class="header" href="/view/{{e['startuid']}}">{{e['_citekey']}}{% if e['_citekind']=='Missing' %} (Missing){% end %}</a>
-                    <div class="description">
-                        <div class="ui list">{% for txt in e['context']%}<div class="item">{{txt}}</div>{% end %}</div>
+        <div class="ui accordion">
+            <div class="title"><i class="dropdown icon"></i> Citations In</div>
+            <div class="content">
+                <div class="ui relaxed divided list">
+                    {% for e in citations['in']%}
+                    <div class="item">
+                        <i class="large sign-in icon"></i>
+                        <div class="content">
+                            <a class="header" href="/view/{{e['startuid']}}">{{e['_citekey']}}{% if e['_citekind']=='Missing' %} (Missing){% end %}</a>
+                            <div class="description">
+                                <div class="ui list">{% for txt in e['_htmlcontext']%}<div class="item">{% raw txt %}</div>{% end %}</div>
+                            </div>
                         </div>
-                </div>
-            </div>
-            {% end %}
-        </div>
-    </div>
-    <div class="ui column">
-        <h3 class="ui header">Out</h3>
-        <div class="ui relaxed divided list">
-            {% for e in citations['out']%}
-            <div class="item">
-                <i class="large sign-out icon"></i>
-                <div class="content">
-                    <a class="header" href="/view/{{e['enduid']}}">{{e['_citekey']}}{% if e['_citekind']=='Missing' %} (Missing){% end %}</a>
-                    <div class="description">
-                        <div class="ui list">{% for txt in e['context']%}<div class="item">{{txt}}</div>{% end %}</div>
                     </div>
+                    {% end %}
                 </div>
             </div>
-            {% end %}
+            <div class="title"><i class="dropdown icon"></i> Citations Out </div>
+            <div class="content">
+                <div class="ui relaxed divided list">
+                    {% for cite in citations['out']%}
+                    <div class="item">
+                        <i class="large sign-out icon"></i>
+                        <div class="content">
+                            <div class="description">
+                                {% raw cite %}
+                            </div>
+                        </div>
+                    </div>
+                    {% end %}
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -166,5 +169,7 @@
      hideAdditions: false,
      fullTextSearch: true,
  });
+ $('.ui.accordion').accordion();
+ $('.citation').popup();
 </script>
 {% end %}
