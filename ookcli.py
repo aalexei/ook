@@ -286,30 +286,22 @@ def matchNode(g, n):
         elif len(n.get('type',''))==0:
             result = Result('error',error="g2 Document node {} doesn't have a type".format(n['uid']))
         else:
-            nodes = g.fetch('(n:Document)', WHERE='n.data.title = :title and n.data.type = :ntype', title=n['title'], ntype=n['type'])
+            nodes = g.fetch('(n:Document)', WHERE='n.data.title = :title AND n.data.type = :ntype', title=n['title'], ntype=n['type'])
+
+            citekey = makeCitekey(n)
 
             # TODO successively match on more and more data
 
             # weed out the non matching ones
+            matched = NSet()
             for node in NSet(nodes):
-                if node.get('date',[-2])[0] != n.get('date',[-1]):
-                    nodes.remove(node)
-                    continue
 
-                # if first authour/editor does not match then mark as a miss
-                if 'author' in node:
-                    if node['author'].get('family','-1') != n.get('author',{}).get('family','-2'):
-                        nodes.remove(node)
-                        continue
+                if citekey == makeCitekey(node):
+                    matched.add(node)
 
-                elif 'editor' in node:
-                    if node['editor'].get('family','-1') != n.get('editor',{}).get('family','-2'):
-                        nodes.remove(node)
-                        continue
-
-            if len(nodes) == 1:
-                result = Result('match', node=node)
-            elif len(nodes) > 1:
+            if len(matched) == 1:
+                result = Result('match', node=matched[0])
+            elif len(matched) > 1:
                 result = Result('error', error='{} matches multiple Document nodes'.format(n['uid']))
 
             # TODO if poor data on nodes will end up with lots of files attached to same node
@@ -325,17 +317,11 @@ def matchEdge(g, startuid, enduid, e):
     Find edge equivalent to e in g between startuid and enduid
     '''
 
-    # Assume it's new, override later
-    # result = Result('new')
-
-    # n1 = g.getuid(startuid)
-    # n2 = g.getuid(enduid)
-
     edges = g.fetch('-[e]>', WHERE='e.startuid = :startuid AND e.enduid = :enduid AND e.kind = :kind',
                     startuid=startuid, enduid=enduid, kind=e['kind'])
-    # As a first pass assume each edge type is uniques between nodes
-    #edges = n1.outE('e.enduid = :uid AND e.kind = :kind', uid=enduid, kind=e['kind'])
 
+    # As a first pass assume each edge type is uniques between nodes
+    # TODO fix multiple edges of same kind
     if len(edges) == 0:
         return Result('new')
     elif len(edges) == 1:
@@ -375,7 +361,6 @@ def mergeNewer(g1,g2):
 
         if result.status == 'error':
             skipped.add(n2['uid'])
-            # logging.warning(result.error)
             errornodes.append(result.error)
 
         elif result.status == 'match':
@@ -388,11 +373,6 @@ def mergeNewer(g1,g2):
                 n1['ctime'] = n2['ctime']
                 n1['mtime'] = n2['mtime']
                 updatenodes.add(n1)
-                # n1.save()
-
-                # if n1 is None and n2['kind'] == 'File':
-                #     # Copy file across to g1
-                #     pass
             else:
                 unchangednodeuids.add(n2['uid'])
 
@@ -405,14 +385,10 @@ def mergeNewer(g1,g2):
             copyUserKeys(n2, n1, overwrite=True)
             n1['ctime'] = n2['ctime']
             n1['mtime'] = n2['mtime']
+            if n1['kind'] == 'File':
+                n1['_source'] = g2.filepath(n2)
+
             newnodes.add(n1)
-            # n1.save()
-
-            # if n1 is None and n2['kind'] == 'File':
-            #     # TODO Copy file across to g1
-            #     pass
-
-            # keep a record of all local nodes so we can check edges
 
 
     for e2 in g2.fetch('-(e)>'):
@@ -446,10 +422,32 @@ def mergeNewer(g1,g2):
                 e1['mtime'] = e2['mtime']
                 updateedges.add(e1)
 
+
     logging.info("NODE Summary: New: {}, unchanged: {}, errors: {}".format(len(newnodes),len(unchangednodeuids),len(errornodes)))
     logging.info("EDGE Summary: New: {}, unchanged: {}, errors: {}".format(len(newedges),len(unchangededgeuids),len(erroredges)))
     for err in errornodes+erroredges:
         logging.warning(err)
+
+    newnodes.save()
+    updatenodes.save()
+    newedges.save()
+    updateedges.save()
+
+    # file handling
+    # TODO only copy on new files is this correct?
+    for n in newnodes:
+        if n['kind'] == 'File':
+            target = g1.filepath(n)
+            targetdir = target.parent
+
+            if not targetdir.exists():
+                targetdir.mkdir(parents=True)
+
+            if target.exists():
+                logging.error("File '%s' already exists! (uid clash?)", target.as_posix())
+                continue
+
+            shutil.copyfile(n['_source'], target)
 
 if __name__ == "__main__":
 
