@@ -4,7 +4,7 @@
 def format_ref(ref):
     formats = {
         'key':'[<var>{}</var>]',
-        'doi':' <a href="{}">DOI</a>',
+        'doi':' <a href="https://doi.org/{}">DOI</a>',
         'author':', {}',
         'article-title':', <i>{}</i>',
         'journal-title':', {}',
