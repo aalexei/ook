@@ -1,7 +1,7 @@
 {% extends "view_node.html" %}
 
 {% block nodebody %}
-{% from ook_tornado.templatef import format_ref %}
+{% from ook_tornado.front import format_ref %}
 <div class="ui one column row">
     <div class="ui column">
         <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64">{{ node.get('title','(title-undefined)') }}</h2>
