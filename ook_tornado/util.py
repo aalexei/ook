@@ -3,6 +3,15 @@ import logging
 from pathlib import Path
 log = logging.getLogger("tornado.application")
 
+# Create a BaseHandler that injects the name of the database for all templates
+class BaseHandler(tornado.web.RequestHandler):
+    def get_template_namespace(self):
+        namespace = super(BaseHandler, self).get_template_namespace()
+        namespace.update({
+            'graphname': self.settings['g'].dbdirpath.name
+        })
+        return namespace
+
 
 
 graph_stylesheet=[
@@ -169,7 +178,7 @@ def runcommands(g, uids, commands):
                 pass
 
 
-class HelpHandler(tornado.web.RequestHandler):
+class HelpHandler(BaseHandler):
     def get(self):
         self.render("help.html")
 

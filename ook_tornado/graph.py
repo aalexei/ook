@@ -64,7 +64,7 @@ def neighbouthooddata(basenodes, baseedges):
 
     return elements
 
-class NnHandler(tornado.web.RequestHandler):
+class NnHandler(util.BaseHandler):
     '''
     Generate a starting graph from nearest neighbours of given node/edge
     '''
@@ -91,7 +91,7 @@ class NnHandler(tornado.web.RequestHandler):
                     )
 
        
-class Handler(tornado.web.RequestHandler):
+class Handler(util.BaseHandler):
 
     def get(self):
         self.post()

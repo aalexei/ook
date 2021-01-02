@@ -12,7 +12,7 @@ def formatError(error):
 
     return ' '.join(out)
 
-class CommandHandler(tornado.web.RequestHandler):
+class CommandHandler(util.BaseHandler):
 
     def post(self):
         cmd = self.get_body_argument('cmd')
@@ -65,7 +65,7 @@ class CommandHandler(tornado.web.RequestHandler):
 
             self.redirect(nextpage)
 
-class Handler(tornado.web.RequestHandler):
+class Handler(util.BaseHandler):
     def get(self, uid):
         self.post(uid)
 

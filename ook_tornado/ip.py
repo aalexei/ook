@@ -1,7 +1,8 @@
 import tornado.web
 import socket
+from . import util
 
-class Handler(tornado.web.RequestHandler):
+class Handler(util.BaseHandler):
     def get(self):
 
         IP = "hello"

@@ -44,7 +44,7 @@ def augmentcontext(contexts, currentkey, g):
     return htmlcontexts
 
 
-class CiteHandler(tornado.web.RequestHandler):
+class CiteHandler(util.BaseHandler):
     def get(self, citekey):
 
         g=self.settings['g']
@@ -63,7 +63,7 @@ class CiteHandler(tornado.web.RequestHandler):
             else:
                 raise tornado.web.HTTPError(status_code=404, log_message="citekey %s not found"%citekey)
 
-class Handler(tornado.web.RequestHandler):
+class Handler(util.BaseHandler):
     def get(self, uid):
 
         g=self.settings['g']

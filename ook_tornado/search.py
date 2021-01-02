@@ -142,7 +142,7 @@ def search(g, query='', collection="D", sort="MDR", page=1):
 
     return items, N
 
-class Handler(tornado.web.RequestHandler):
+class Handler(util.BaseHandler):
     def get(self):
         # assume defaults for all controls
         g=self.settings['g']

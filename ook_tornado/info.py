@@ -1,8 +1,9 @@
 import tornado.ioloop
 import tornado.web
 import json
+from . import util
 
-class Handler(tornado.web.RequestHandler):
+class Handler(util.BaseHandler):
     def get(self):
 
         g=self.settings['g']

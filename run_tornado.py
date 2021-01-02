@@ -19,7 +19,7 @@ logging.basicConfig(level=logging.DEBUG)
 #define("db", help="Path to ook DB directory")
 define("port", default=8888, help="port to listen on")
 
-class My404Handler(tornado.web.RequestHandler):
+class My404Handler(util.BaseHandler):
     # Override prepare() instead of get() to cover all possible HTTP methods.
     def prepare(self):
         self.set_status(404)
