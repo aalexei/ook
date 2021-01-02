@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
-    linkOrCreateGroups, strip_nonalnum, makeCitekey, fileInspection, copyUserKeys, \
+    linkOrCreateGroups, stripNonAlnum, makeCitekey, fileInspection, copyUserKeys, \
     matchPerson, matchSource
 from ook_core.eek import collectEeks
 from ook_core.graphydb import NSet, ESet
@@ -169,7 +169,7 @@ def sync_annotate(path):
             if afnode['uid'] not in annotfiles:
                 # In DB but not in annot-dir: copy to annot-dir
                 # Filname: <citekey>_<CamelCaseTitle>_<uid><suffix>
-                title = strip_nonalnum( node.get('title','Unknown Title').title() )
+                title = stripNonAlnum( node.get('title','Unknown Title').title() )
                 citekey = node.get('citekey', makeCitekey(node))
                 name = "{}_{}_{}{}".format(citekey, title, afnode['uid'], afpath.suffix)
                 logging.info("Exporting: %s", name)

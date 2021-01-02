@@ -201,7 +201,7 @@ def hashFile(path, blocksize=1024 * 512):
     return comp
 
 
-def strip_nonalnum(text):
+def stripNonAlnum(text):
     '''
     strip out all non-ascii or numeric characters
     '''
@@ -219,9 +219,9 @@ def makeCitekey(node):
     author=''
     try:
         if 'author' in node:
-            author = strip_nonalnum(node.get('author', [{'family':''}])[0]['family'].lower())
+            author = stripNonAlnum(node.get('author', [{'family':''}])[0]['family'].lower())
         elif 'editor' in node:
-            author = strip_nonalnum(node.get('editor', [{'family':''}])[0]['family'].lower())
+            author = stripNonAlnum(node.get('editor', [{'family':''}])[0]['family'].lower())
     except:
         pass
     if author == '':
@@ -231,7 +231,7 @@ def makeCitekey(node):
     num = ''
     for k in ['articleid', 'preprintid', 'startpage']:
         if k in node:
-            num = strip_nonalnum(node[k])
+            num = stripNonAlnum(node[k])
             break
     else:
          # go for title if we don;t have id (eg book)
@@ -896,6 +896,8 @@ def ftsGroup(n):
     data = {}
     data['na'] = n.get('name','')
     return data
+
+
 
 
 
