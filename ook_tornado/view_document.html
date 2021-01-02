@@ -1,6 +1,7 @@
 {% extends "view_node.html" %}
 
 {% block nodebody %}
+{% from ook_tornado.templatef import format_ref %}
 <div class="ui one column row">
     <div class="ui column">
         <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64">{{ node.get('title','(title-undefined)') }}</h2>
@@ -126,8 +127,8 @@
 </div>
 <div class="ui one column row">
     <div class="ui column">
-        <div class="ui accordion">
-            <div class="title"><i class="dropdown icon"></i> Citations In</div>
+        <div class="ui styled fluid accordion">
+            <div class="title"><i class="dropdown icon"></i> Citations In ({{ len(citations['in']) }})</div>
             <div class="content">
                 <div class="ui relaxed divided list">
                     {% for e in citations['in']%}
@@ -143,7 +144,7 @@
                     {% end %}
                 </div>
             </div>
-            <div class="title"><i class="dropdown icon"></i> Citations Out </div>
+            <div class="title"><i class="dropdown icon"></i> Citations Out ({{ len(citations['out']) }})</div>
             <div class="content">
                 <div class="ui relaxed divided list">
                     {% for cite in citations['out']%}
@@ -152,6 +153,21 @@
                         <div class="content">
                             <div class="description">
                                 {% raw cite %}
+                            </div>
+                        </div>
+                    </div>
+                    {% end %}
+                </div>
+            </div>
+            <div class="title"><i class="dropdown icon"></i> References ({{ len(node.get('references',[])) }})</div>
+            <div class="content">
+                <div class="ui relaxed divided list">
+                    {% for ref in node.get('references',[]) %}
+                    <div class="item">
+                        <i class="large sign-out icon"></i>
+                        <div class="content">
+                            <div class="description">
+                                {% raw format_ref(ref) %}
                             </div>
                         </div>
                     </div>
@@ -169,7 +185,7 @@
      hideAdditions: false,
      fullTextSearch: true,
  });
- $('.ui.accordion').accordion();
+ $('.ui.accordion').accordion({exclusive:false});
  $('.citation').popup();
 </script>
 {% end %}

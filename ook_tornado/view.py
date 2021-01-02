@@ -155,13 +155,7 @@ class Handler(tornado.web.RequestHandler):
             e['_citekey'] = nn.get('citekey', 'no-citekey')
             e['_citekind'] = nn['kind']
             e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
-        # for e in citations['out']:
-        #     nn = e.end
-        #     e['_citekey'] = nn.get('citekey', 'no-citekey')
-        #     e['_citekind'] = nn['kind']
 
-        #     e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
-       
         outcitations = set()
         for e in node.outE('e.kind = "Cite"'):
             for txt in augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g ):
