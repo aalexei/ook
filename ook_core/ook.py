@@ -897,7 +897,9 @@ def ftsGroup(n):
     data['na'] = n.get('name','')
     return data
 
-
+#
+# Var
+#
 
 
 

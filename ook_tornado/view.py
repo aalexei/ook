@@ -135,6 +135,9 @@ class Handler(util.BaseHandler):
 
         search.collectDocumentInfo(node)
 
+        #
+        # Groups
+        #
         groups = g.fetch('(n:Group)')
         groups.sort(key=lambda x:x['name'])
         currentgroups = [l['name'] for l in node['var_groups']]
@@ -145,10 +148,11 @@ class Handler(util.BaseHandler):
             else:
                 possiblegroupcmds.append("+"+group['name'])
 
-        # citations
+        #
+        # Citations
+        #
         citations = {}
         citations['in'] = node.inE('e.kind = "Cite"')
-        # citations['out'] = node.outE('e.kind = "Cite"')
         # add some extra info to display
         for e in citations['in']:
             nn = e.start
@@ -162,8 +166,15 @@ class Handler(util.BaseHandler):
                 outcitations.add(txt)
         citations['out'] = outcitations
 
-        graphdata = json.dumps({'nodes':[node['uid']]})
-        neighbourhood = json.dumps(util.neighbouthooddata(NSet([node])))
+        #
+        # References
+        #
+        if 'references' in node:
+            for ref in node['references']:
+                if 'doi' in ref:
+                    doinode = g.fetch('[n]', WHERE='n.data.doi = :doi', doi=ref['doi']).one
+                    if doinode is not None:
+                        ref['_uid'] = doinode['uid']
 
         url=''
         self.render("view_document.html", title=util.defaultNodeLabel(node),

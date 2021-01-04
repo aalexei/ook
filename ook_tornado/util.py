@@ -8,7 +8,7 @@ class BaseHandler(tornado.web.RequestHandler):
     def get_template_namespace(self):
         namespace = super(BaseHandler, self).get_template_namespace()
         namespace.update({
-            'graphname': self.settings['g'].dbdirpath.name
+            'graphname': self.settings['g'].dbdirpath.stem
         })
         return namespace
 

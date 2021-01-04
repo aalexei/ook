@@ -164,9 +164,14 @@
                 <div class="ui relaxed divided list">
                     {% for ref in node.get('references',[]) %}
                     <div class="item">
-                        <i class="large sign-out icon"></i>
                         <div class="content">
                             <div class="description">
+                                {% if '_uid' in ref %}
+                                <a class="ui olive circular label empty citation" data-title="" data-content="" href="/view/{{ ref['_uid'] }}"></a>
+                                {% else %}
+                                <a class="ui gray circular label empty citation"></a>
+                                {% end %}
+
                                 {% raw format_ref(ref) %}
                             </div>
                         </div>

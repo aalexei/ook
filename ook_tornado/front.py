@@ -19,7 +19,7 @@ def format_ref(ref):
             out += f.format(ref[k])
     others = []
     for k,v in ref.items():
-        if k not in formats:
+        if k not in formats and k[0]!= '_':
             others.append( '{}:{}'.format(k,v) )
     if len(others)>0:
         out += ' <code>{{{}}}</code>'.format(', '.join(others))
