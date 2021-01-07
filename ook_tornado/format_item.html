@@ -27,6 +27,7 @@
         <div class="extra">
             {% if 'citations' in item %}<i class="sitemap icon"></i>{% end %}
             {% if 'var_annotuid' in item %}<i class="pencil alternate icon"></i>{% end %}
+            {% if 'annotate' in item %}<span class="ui label orange"><i class="pencil icon"></i>{{item['annotate']}}</span>{% end %}
             {% for g in item['var_groups'] %}
             <a class="ui label" style="background-color:{{g.get('bgcolor','teal')}};color:{{g.get('fgcolor','white')}}" href="/view/{{g['uid']}}"><i class="tag icon"></i>
                 {{g['name']}}

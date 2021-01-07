@@ -173,6 +173,13 @@ def runcommands(g, uids, commands):
                         for e in node.graph.fetch('(n1) -[e:In]> (n2)', WHERE=['n1.uid == :n1','n2.uid == :n2'], n1=node['uid'], n2=grp['uid']):
                             e.delete()
 
+            elif cmd == '~':
+                # toggles annotation under given name
+                if 'annotate' not in node:
+                    node['annotate'] = name
+                else:
+                    del node['annotate']
+                node.save()
             else:
                 # just ignore invalid commands
                 pass

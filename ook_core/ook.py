@@ -53,6 +53,7 @@ NODE_SCHEMAS = {
         'source':{'type':'dict'},
         'published':{'type':'dict'},
         'references':{'type':'list', 'schema': {'type': 'dict'} },
+        'annotate':{'type':'string', 'coerce': str},
     },
     'Person':{
         'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },

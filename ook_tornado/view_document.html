@@ -12,9 +12,9 @@
             {% end %}
         </h3>
         <div>
+            <div class="ui star rating" data-rating="{{ node.get('rating',0) }}"></div>
             <a href="/view/{{ node['var_ref']['uid'] }}">{{ node['var_ref']['name'] }}</a>, {% raw node['var_ref']['ref'] %}
         </div>
-        <div class="ui star rating" data-rating="{{ node.get('rating',0) }}"></div>
     </div>
 </div>
 <div class="ui one column row">
@@ -22,6 +22,8 @@
         <div class="ui horizontal list">
             <div class="item"><span class="ui label gray"><i class="cog icon"></i> {{node['uid']}}</span></div>
             {% if 'citekey' in node %} <div class="item"><span class="ui label gray"><i class="key icon"></i> {{node['citekey']}} </span></div>{%end%}
+            {% if 'annotate' in node %}<div class="item"><span class="ui label yellow"><i class="pencil icon"></i> {{node['annotate']}}</span></div>{% end %}
+
         </div>
     </div>
 </div>
@@ -194,6 +196,9 @@
  $('.ui.accordion').accordion({exclusive:false});
  $('.citation').popup();
  $('.rating')
-     .rating({clearable:true, maxRating:5, interactive:false }) ;
+     .rating({clearable:true, maxRating:5,
+              onRate: function(value) {
+                  console.log('value set to:' + value);
+              },}) ;
 </script>
 {% end %}

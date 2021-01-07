@@ -11,7 +11,8 @@ from ook_core.graphydb import NSet, ESet
 
 import logging
 
-ANNOTATEBASEPATH = Path("~/Library/Mobile Documents/com~apple~CloudDocs/annotate/").expanduser()
+#ANNOTATEBASEPATH = Path("~/Library/Mobile Documents/com~apple~CloudDocs/annotate/").expanduser()
+ANNOTATEBASEPATH = Path("~/Seafile/My Library/annotate/").expanduser()
 
 
 logging.basicConfig(level=logging.DEBUG)
@@ -140,12 +141,16 @@ def sync_annotate(path):
         ANNOTATEPATH.mkdir(parents=True)
 
     annotfiles = {}
-    for af in ANNOTATEPATH.glob('*.pdf'):
-        uid = af.stem.split("_")[-1]
+    for af in ANNOTATEPATH.glob('*/*.pdf'):
+    # for af in ANNOTATEPATH.iterdir():
+        # if af.suffix != '.pdf':
+        #     continue
+        uid = af.stem.split()[-1]
         annotfiles[uid] = {'annot-path': af}
 
     # grab list of nodes marked for annotation
-    nodes = g.fetch('(gn:Group) <(e)- [n:Document]', WHERE='gn.data.name = "annotate"')
+    nodes = g.fetch('(n:Document)', WHERE='n.data.annotate IS NOT NULL')
+    #nodes = g.fetch('(gn:Group) <(e)- [n:Document]', WHERE='gn.data.name = "annotate"')
     for node in nodes:
         for fnode in node.outN('e.kind = "Attached"'):
             # Is there already a copy to hold annotations?
@@ -169,11 +174,20 @@ def sync_annotate(path):
             if afnode['uid'] not in annotfiles:
                 # In DB but not in annot-dir: copy to annot-dir
                 # Filname: <citekey>_<CamelCaseTitle>_<uid><suffix>
-                title = stripNonAlnum( node.get('title','Unknown Title').title() )
+                # title = stripNonAlnum( node.get('title','Unknown Title').title() )
+                title = node.get('title','Unknown Title').title()
+                title = ''.join([x for x in title if (x.isalnum() or x==' ')])
+                year = node.get('date', ["0000"])[0]
                 citekey = node.get('citekey', makeCitekey(node))
-                name = "{}_{}_{}{}".format(citekey, title, afnode['uid'], afpath.suffix)
+                #name = "{}_{}_{}{}".format(citekey, title, afnode['uid'], afpath.suffix)
+                name = "{} {} {}{}".format(year, title, afnode['uid'], afpath.suffix)
+
+                folder = node['annotate'].strip()
+                if len(folder) == 0:
+                    folder = 'default'
+                (ANNOTATEPATH/folder).mkdir(exist_ok=True)
+                shutil.copyfile(afpath, ANNOTATEPATH/folder/name)
                 logging.info("Exporting: %s", name)
-                shutil.copyfile(afpath, ANNOTATEPATH/name)
             else:
                 # In DB and in annot-dir: copy to DB overwriting if changed
                 # (annot-dir version may have annotations)
@@ -186,6 +200,8 @@ def sync_annotate(path):
                 else:
                     logging.info("Unchanged: %s", annotpath.name)
 
+                # if subdir empty then remove it
+
             # File dealt with (Exported/Imported/Unchanged)
             annotfiles[afnode['uid']] = {'sync':True}
 
@@ -194,6 +210,10 @@ def sync_annotate(path):
             # Not in DB but in  annot-dir: delete annot-dir file (it's been removed from annotation group)
             logging.info(" Deleting: %s", annotdata['annot-path'].name)
             annotdata['annot-path'].unlink()
+            try:
+                Path(annotdata['annot-path']).parent.rmdir()
+            except:
+                pass
             # TODO check to see if there are changes and warn? --force keyword?
 
 
