@@ -20,9 +20,9 @@
 <div class="ui one column row">
     <div class="ui column">
         <div class="ui horizontal list">
-            <div class="item"><span class="ui label gray"><i class="cog icon"></i> {{node['uid']}}</span></div>
-            {% if 'citekey' in node %} <div class="item"><span class="ui label gray"><i class="key icon"></i> {{node['citekey']}} </span></div>{%end%}
-            {% if 'annotate' in node %}<div class="item"><span class="ui label yellow"><i class="pencil icon"></i> {{node['annotate']}}</span></div>{% end %}
+            <div class="item"><span class="ui label gray"><i class="cog icon"></i>{{node['uid']}}</span></div>
+            {% if 'citekey' in node %} <div class="item"><span class="ui label gray"><i class="key icon"></i>{{node['citekey']}} </span></div>{%end%}
+            {% if 'annotate' in node %}<div class="item"><span class="ui label orange basic"><i class="pencil icon"></i>{{node['annotate']}}</span></div>{% end %}
 
         </div>
     </div>
@@ -44,7 +44,7 @@
             <span class="detail label">{{g['var_count']}}</span></a>
         {% end %}
         <br/>
-        Add(+)/Remove(-) groups:
+        Add/Remove (+)/(-)group, Annotate (~)folder:
         <form class="ui form" action="/view/{{ node['uid'] }}" method="get">
             <div class="ui action input fluid">
                 <select name="group" multiple="" class="ui search fluid dropdown">

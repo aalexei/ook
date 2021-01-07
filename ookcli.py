@@ -142,15 +142,11 @@ def sync_annotate(path):
 
     annotfiles = {}
     for af in ANNOTATEPATH.glob('*/*.pdf'):
-    # for af in ANNOTATEPATH.iterdir():
-        # if af.suffix != '.pdf':
-        #     continue
         uid = af.stem.split()[-1]
         annotfiles[uid] = {'annot-path': af}
 
     # grab list of nodes marked for annotation
     nodes = g.fetch('(n:Document)', WHERE='n.data.annotate IS NOT NULL')
-    #nodes = g.fetch('(gn:Group) <(e)- [n:Document]', WHERE='gn.data.name = "annotate"')
     for node in nodes:
         for fnode in node.outN('e.kind = "Attached"'):
             # Is there already a copy to hold annotations?
@@ -173,13 +169,10 @@ def sync_annotate(path):
 
             if afnode['uid'] not in annotfiles:
                 # In DB but not in annot-dir: copy to annot-dir
-                # Filname: <citekey>_<CamelCaseTitle>_<uid><suffix>
-                # title = stripNonAlnum( node.get('title','Unknown Title').title() )
                 title = node.get('title','Unknown Title').title()
                 title = ''.join([x for x in title if (x.isalnum() or x==' ')])
                 year = node.get('date', ["0000"])[0]
                 citekey = node.get('citekey', makeCitekey(node))
-                #name = "{}_{}_{}{}".format(citekey, title, afnode['uid'], afpath.suffix)
                 name = "{} {} {}{}".format(year, title, afnode['uid'], afpath.suffix)
 
                 folder = node['annotate'].strip()
@@ -187,7 +180,8 @@ def sync_annotate(path):
                     folder = 'default'
                 (ANNOTATEPATH/folder).mkdir(exist_ok=True)
                 shutil.copyfile(afpath, ANNOTATEPATH/folder/name)
-                logging.info("Exporting: %s", name)
+                logging.info("Exporting: %s/%s", folder,name)
+                # TODO if folder changes then move it
             else:
                 # In DB and in annot-dir: copy to DB overwriting if changed
                 # (annot-dir version may have annotations)
