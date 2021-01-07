@@ -21,6 +21,7 @@
             {% end %}
         </div>
         <div class="description">
+            <div class="ui star rating" data-rating="{{ item.get('rating',0) }}"></div>
             <a href="/view/{{ item['var_ref']['uid'] }}">{{ item['var_ref']['name'] }}</a>, {% raw item['var_ref']['ref'] %}
         </div>
         <div class="extra">

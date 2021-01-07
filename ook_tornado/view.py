@@ -175,6 +175,9 @@ class Handler(util.BaseHandler):
                     doinode = g.fetch('[n]', WHERE='n.data.doi = :doi', doi=ref['doi']).one
                     if doinode is not None:
                         ref['_uid'] = doinode['uid']
+        # TODO match on citekey (just need to check of author, year, and first-page and process author to get family name)
+        # TODO move reference matching to edges and offline
+
 
         url=''
         self.render("view_document.html", title=util.defaultNodeLabel(node),
