@@ -148,8 +148,8 @@ class Handler(util.BaseHandler):
         g=self.settings['g']
 
         query = self.get_argument('query', default='')
-        collection = self.get_argument('collection', default='')
-        sort = self.get_argument('sort', default='')
+        collection = self.get_argument('collection', default='D')
+        sort = self.get_argument('sort', default='MDR')
         page = self.get_argument('page', default='1')
         page=int(page)
 

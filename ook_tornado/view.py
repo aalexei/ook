@@ -128,10 +128,10 @@ class Handler(util.BaseHandler):
 
         g=self.settings['g']
         # Check to see if there are any modification to the groups
-        groupcmds = self.get_arguments('group')
+        # groupcmds = self.get_arguments('group')
 
-        if len(groupcmds)>0:
-            util.runcommands(g,[node['uid']], groupcmds)
+        # if len(groupcmds)>0:
+        #     util.runcommands(g,[node['uid']], groupcmds)
 
         search.collectDocumentInfo(node)
 
@@ -147,6 +147,17 @@ class Handler(util.BaseHandler):
                 possiblegroupcmds.append("-"+group['name'])
             else:
                 possiblegroupcmds.append("+"+group['name'])
+
+        #
+        # Annotate
+        #
+        annots = g.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
+        folders = set()
+        for an in annots:
+            folders.add(an['annotate'])
+        for fl in folders:
+            possiblegroupcmds.append("~"+fl)
+
 
         #
         # Citations

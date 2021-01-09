@@ -45,9 +45,12 @@
         {% end %}
         <br/>
         Add/Remove (+)/(-)group, Annotate (~)folder:
-        <form class="ui form" action="/view/{{ node['uid'] }}" method="get">
+        <form class="ui form" action="/command" method="POST">
             <div class="ui action input fluid">
-                <select name="group" multiple="" class="ui search fluid dropdown">
+                <input type="hidden" name="next" value="/view/{{ node['uid'] }}">
+                <input type="hidden" name="uids" id="uids" value="{{ node['uid'] }}">
+                <input type="hidden" name="cmd" value="groups">
+                <select name="groupchanges" multiple="" class="ui search fluid dropdown">
                     {% for gc in possiblegroupcmds %}
                     <option class="ui detail label teal" value="{{gc}}">{{gc}}</option>
                     {% end %}
