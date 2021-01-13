@@ -61,7 +61,6 @@ class CommandHandler(util.BaseHandler):
 
                     logging.info("Attached file")
 
-                print("{filename} {content_type}".format(**uploadfile))
 
             self.redirect(nextpage)
 
@@ -71,7 +70,6 @@ class CommandHandler(util.BaseHandler):
             nextpage = self.get_body_argument('next')
             dnode = g.getuid(uid)
 
-            print(cmd,uid,rating,nextpage)
             if rating == 0 and 'rating' in dnode:
                 del dnode['rating']
             else:
