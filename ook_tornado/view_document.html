@@ -14,6 +14,12 @@
         <div>
             <div class="ui star rating" data-rating="{{ node.get('rating',0) }}"></div>
             <a href="/view/{{ node['var_ref']['uid'] }}">{{ node['var_ref']['name'] }}</a>, {% raw node['var_ref']['ref'] %}
+            <form class="ui form" id="ratingform" action="/command" method="post">
+                <input type="hidden" name="cmd" value="rate">
+                <input type="hidden" name="rating" id="ratingvalue" value="0">
+                <input type="hidden" name="uid" value="{{ node['uid'] }}">
+                <input type="hidden" name="next" value="/view/{{ node['uid'] }}">
+            </form>
         </div>
     </div>
 </div>
@@ -63,9 +69,9 @@
 <div class="ui one column row">
     <div class="ui column">
         {% if 'url' in node %}
-            <a class="item" href="{{ node['url'] }}">
-                <i class="external square alternate icon"></i> {{ node['url'] }}
-            </a>
+        <a class="item" href="{{ node['url'] }}">
+            <i class="external square alternate icon"></i> {{ node['url'] }}
+        </a>
         {% end %}
         {% if 'urls' in node %}
         Urls:
@@ -199,9 +205,13 @@
  $('.ui.accordion').accordion({exclusive:false});
  $('.citation').popup();
  $('.rating')
-     .rating({clearable:true, maxRating:5,
-              onRate: function(value) {
-                  console.log('value set to:' + value);
-              },}) ;
+     .rating({
+         clearable:true,
+         maxRating:5,
+         onRate: function(value) {
+             $('#ratingvalue').val(value);
+             document.getElementById('ratingform').submit();
+         },
+     }) ;
 </script>
 {% end %}

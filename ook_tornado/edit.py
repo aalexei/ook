@@ -65,6 +65,21 @@ class CommandHandler(util.BaseHandler):
 
             self.redirect(nextpage)
 
+        elif cmd == 'rate':
+            uid = self.get_body_argument('uid')
+            rating = int(self.get_body_argument('rating'))
+            nextpage = self.get_body_argument('next')
+            dnode = g.getuid(uid)
+
+            print(cmd,uid,rating,nextpage)
+            if rating == 0 and 'rating' in dnode:
+                del dnode['rating']
+            else:
+                dnode['rating'] = rating
+            dnode.save()
+
+            self.redirect(nextpage)
+
 class Handler(util.BaseHandler):
     def get(self, uid):
         self.post(uid)

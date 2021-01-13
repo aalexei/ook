@@ -31,7 +31,7 @@ def collectMissingInfo(n):
 
 def collectPersonInfo(n):
 
-    n['var_name'] = ' '.join(n['given'])+' '+n['family']
+    n['var_name'] = ' '.join(n.get('given',''))+' '+n.get('family','')
     n['var_count'] = n.inE('e.kind="Author"', COUNT=True)
 
     return n
@@ -41,7 +41,7 @@ def collectDocumentInfo(n):
 
     ans = n.outN('e.kind=="Author"', ORDER='e.data.order')
     for an in ans:
-        author_name = ' '.join(an['given'])+' '+an['family']
+        author_name = ' '.join(an.get('given',[]))+' '+an.get('family','')
         paper_count = an.inE('e.kind="Author"', COUNT=True)
         an['var_name'] = author_name
         an['var_count'] = paper_count
@@ -85,7 +85,7 @@ def collectDocumentInfo(n):
                 n['var_icon']='Paper3.svg'
             else:
                 n['var_icon']='Paper4.svg'
-        elif n['type']=='book':
+        elif n['type']in ['book','thesis']:
             n['var_icon']='Book.svg'
     else:
         n['var_icon']='None.svg'

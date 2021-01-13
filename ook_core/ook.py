@@ -1,4 +1,5 @@
 from pathlib import Path
+import unicodedata
 import sys, os, configparser, subprocess, shutil
 import importlib.util
 import re, ast, inspect, mimetypes
@@ -40,6 +41,8 @@ NODE_SCHEMAS = {
         'url':{'type':'string', 'coerce': str},
         'notes':{'type':'string', 'coerce': str},
         'title':{'type':'string', 'coerce': str},
+        'degree':{'type':'string', 'coerce': str},
+        'institution':{'type':'string', 'coerce': str},
         'abstract':{'type':'string', 'coerce': str},
         'number':{'type':'string', 'coerce': str},
         'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
@@ -68,6 +71,7 @@ NODE_SCHEMAS = {
         'citekey_base':{'type':'string'},
         'publisher':{'type':'string'},
         'place':{'type':'string'},
+        'url':{'type':'string', 'coerce': str},
         'name':{'type':'string'},
         'papersuuid':{'type':'string'},
     },
@@ -201,6 +205,10 @@ def hashFile(path, blocksize=1024 * 512):
 
     return comp
 
+def stripAccents(s):
+    # from https://stackoverflow.com/questions/517923/what-is-the-best-way-to-remove-accents-normalize-in-a-python-unicode-string
+    return ''.join(c for c in unicodedata.normalize('NFD', s)
+                    if unicodedata.category(c) != 'Mn')
 
 def stripNonAlnum(text):
     '''
@@ -220,9 +228,9 @@ def makeCitekey(node):
     author=''
     try:
         if 'author' in node:
-            author = stripNonAlnum(node.get('author', [{'family':''}])[0]['family'].lower())
+            author = stripNonAlnum(stripAccents(node.get('author', [{'family':''}])[0]['family'].lower()))
         elif 'editor' in node:
-            author = stripNonAlnum(node.get('editor', [{'family':''}])[0]['family'].lower())
+            author = stripNonAlnum(stripAccents(node.get('editor', [{'family':''}])[0]['family'].lower()))
     except:
         pass
     if author == '':
@@ -263,6 +271,9 @@ def formatReference(doc):
 
     elif doc['type']=='book':
         formatted = '({})'.format(year)
+
+    elif doc['type']=='thesis':
+        formatted = '{} ({}, {})'.format(doc.get('degree',''), doc.get('institution',''), year)
 
     else:
         formatted = "??? ({})".format(year)
