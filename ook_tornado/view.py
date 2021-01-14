@@ -54,7 +54,8 @@ class CiteHandler(util.BaseHandler):
             dnode = dnodes.one
             self.redirect('/view/%s'%dnode['uid'])
         elif len(dnodes) > 1:
-            raise tornado.web.HTTPError(status_code=404, log_message="multiple matches to citekey %s found"%citekey)
+            self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
+
         else:
             # TODO search for Missing with citekey
             mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
