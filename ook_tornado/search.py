@@ -13,24 +13,28 @@ PAGE_SIZE = 25
 
 def collectSourceInfo(n):
 
+    # TODO subsumed in edit
     n['var_count'] = n.inE('e.kind="From"', COUNT=True)
 
     return n
 
 def collectGroupInfo(n):
 
+    # TODO subsumed in edit
     n['var_count'] = n.inE('e.kind="In"', COUNT=True)
 
     return n
 
 def collectMissingInfo(n):
 
+    # TODO subsumed in edit
     n['var_count'] = n.inE('e.kind="Cite"', COUNT=True)
 
     return n
 
 def collectPersonInfo(n):
 
+    # TODO subsumed in edit
     n['var_name'] = ' '.join(n.get('given',''))+' '+n.get('family','')
     n['var_count'] = n.inE('e.kind="Author"', COUNT=True)
 

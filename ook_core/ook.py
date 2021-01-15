@@ -273,7 +273,7 @@ def formatReference(doc):
         formatted = '({})'.format(year)
 
     elif doc['type']=='thesis':
-        formatted = '{} ({}, {})'.format(doc.get('degree',''), doc.get('institution',''), year)
+        formatted = '{} ({})'.format(doc.get('degree',''), year)
 
     else:
         formatted = "??? ({})".format(year)
@@ -336,6 +336,8 @@ def parse(text):
 
     v = cerberus.Validator(schema)
 
+    # TODO arxiv id ending in 0's are stripped (interpreted as float?)
+
     passed = v.validate(parsed)
     if not passed:
         raise EditValidateError(v.errors)
@@ -367,8 +369,8 @@ def getAuthorList(n):
     authors = n.outN('e.kind=="Author"', ORDER='e.data.order')
     for author in authors:
         author_summary = {
-            'family': author['family'],
-            'given': author['given'],
+            'family': author.get('family',''),
+            'given': author.get('given',[]),
             'full': ' '.join(author['given'])+' '+author['family'],
             'count': author.inE('e.kind="Author"', COUNT=True),
             'uid': author['uid'],
@@ -888,7 +890,7 @@ def ftsDocument(n):
     data['ti'] = n.get('title','')
     data['ab'] = n.get('abstract','')
     authors = n.outN('e.data.kind="Author"', SORT='e.data.order')
-    data['au'] = ' '.join(['{} {}'.format(' '.join(a['given']), a['family']) for a in authors])
+    data['au'] = ' '.join(['{} {}'.format(' '.join(a.get('given',[])), a.get('family','')) for a in authors])
     data['gr'] = ' '.join([g['name'] for g in n.outN('n.data.kind="Group"')])
     data['re'] = formatReference(n, textonly=True)
     return data
@@ -910,10 +912,80 @@ def ftsGroup(n):
     return data
 
 #
-# Var
+# Var - auxilary variables stored in db
 #
+def updateVarPerson(n):
+    docs = n.inE('e.kind="Author" OR e.kind="Editor"', COUNT=True)
+    n['var_doc_count'] = docs
+
+    n['var_name'] = ' '.join(n.get('given',''))+' '+n.get('family','')
+
+def updateVarSource(n):
+    docs = n.inE('e.kind="From"', COUNT=True)
+    n['var_doc_count'] = docs
+
+def updateVarGroup(n):
+    docs = n.inE('e.kind="In"', COUNT=True)
+    n['var_doc_count'] = docs
+
+def updateVarMissing(n):
+    docs = n.inE('e.kind="Cite"', COUNT=True)
+    n['var_cite_count'] = docs
+
+def updateVarFile(n):
+    # look for annotated version
+    af = f.outN('e.kind = "Annotated"').one
+    if af is not None:
+        n['var_annotuid']=af['uid']
+
+def updateVarDocument(n):
+    n['var_ref'] = formatReference(n)
+
+    # default icon
+    n['var_icon']='Unknown.svg'
+    files = n.outN('n.kind=="File"', ORDER='e.data.order')
+
+    # look for annotated versions
+    for f in files:
+        af = f.outN('e.kind = "Annotated"').one
+        if af is not None:
+            f['var_annotuid']=af['uid']
 
 
+    if len(files)>0:
+        # Base icons etc on first file
+        f = files[0]
+        n['var_fileuid']=f['uid']
+        if 'var_annotuid' in f:
+            n['var_annotuid']=f['var_annotuid']
+
+        pages = f.get('pages',0)
+        if n['type']=='preprint':
+            if pages <=5:
+                n['var_icon']='Preprint1.svg'
+            elif pages <=10:
+                n['var_icon']='Preprint2.svg'
+            elif pages <=15:
+                n['var_icon']='Preprint3.svg'
+            else:
+                n['var_icon']='Preprint4.svg'
+        elif n['type']=='article':
+            if pages <=5:
+                n['var_icon']='Paper1.svg'
+            elif pages <=10:
+                n['var_icon']='Paper2.svg'
+            elif pages <=15:
+                n['var_icon']='Paper3.svg'
+            else:
+                n['var_icon']='Paper4.svg'
+        elif n['type']in ['book','thesis']:
+            n['var_icon']='Book.svg'
+    else:
+        n['var_icon']='None.svg'
+        n['var_fileuid']=''
+    n['var_files'] = files
+
+    pass
 
 # ===============================================================================
 if __name__ == "__main__":
@@ -922,5 +994,3 @@ if __name__ == "__main__":
     # g = OokGraph('../sample50.ook/graph.db')
 
     # eek.CollectEeks(g.ookeekdir)
-    # extractText('tmp/2ZJQQZK205YFTL1PUNLG3XH9H.pdf','tmp/2ZJQQZK205YFTL1PUNLG3XH9H_text.txt')
-    # addFile("../alexandria.ook/Files/GE/GELWL03A6V7BIWL5DMSJ2ET5Y.pdf", g, config)
