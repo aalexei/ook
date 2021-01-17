@@ -310,7 +310,71 @@ def parseBibTeXFile(filepath):
     
     return out
 
-    
+
+# ------------------------------------------------------------------------------
+typemap = {
+    'book':'BOOK',
+    'article':'ARTICLE',
+    'preprint':'ARTICLE',
+}
+
+def toBibEntry(entry):
+    '''
+    Convert a single entry to bibtex
+    '''
+
+    out = ['@',typemap.get(entry['type'],'MISC'),'{',entry.get('citekey',''),',\n']
+
+    out.append('\t year = {{{}}},\n'.format(entry.get('date',[0])[0]))
+    out.append('\t title = {{{}}},\n'.format(entry.get('title','')))
+
+    for role in ['author','editor']:
+        if role in entry:
+            authors = []
+            for a in entry[role]:
+                authors.append('{} {}'.format(' '.join(a.get('given',[])), a.get('family','')))
+            out.append('\t {} = {{{}}},\n'.format(role,' and '.join(authors)))
+
+    ntype = entry.get('type','')
+    if ntype == 'article':
+        out.append('\t journal = {{{}}},\n'.format(entry.get('source',{'name':''})['name']))
+        if 'articleid' in entry:
+            out.append('\t pages = {{{}}},\n'.format(entry['articleid']))
+        elif 'startpage' in entry:
+            out.append('\t pages = {{{}}},\n'.format(entry['startpage']))
+
+        if 'volume' in entry:
+            out.append('\t volume = {{{}}},\n'.format(entry['volume']))
+
+    if ntype == 'preprint':
+        out.append('\t archivePrefix = {{{}}},\n'.format(entry.get('source',{'name':''})['name']))
+
+        out.append('\t eprint = {{{}}},\n'.format(entry.get('preprintid','')))
+
+        if 'preprintclass' in entry:
+            out.append('\t primaryClass = {{{}}},\n'.format(entry.get('preprintclass','')))
+
+    if ntype == 'book':
+        if 'source' in entry:
+            out.append('\t publisher = {{{}}},\n'.format(entry['source'].get('name','')))
+
+
+
+    out.append('}')
+
+    return ''.join(out)
+
+
+def toBibTex(entries):
+    '''
+    Convert entries to bibtex
+    '''
+
+    out = []
+    for entry in entries:
+        out.append(toBibEntry(entry))
+
+    return ',\n\n'.join(out)
 
 # ===============================================================================
 if __name__ == "__main__":
