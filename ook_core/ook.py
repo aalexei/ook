@@ -272,6 +272,9 @@ def formatReference(doc):
     elif doc['type']=='book':
         formatted = '({})'.format(year)
 
+    elif doc['type']=='unpublished':
+        formatted = '({})'.format(year)
+
     elif doc['type']=='thesis':
         formatted = '{} ({})'.format(doc.get('degree',''), year)
 
