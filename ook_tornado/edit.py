@@ -62,6 +62,7 @@ class CommandHandler(util.BaseHandler):
                     logging.info("Attached file")
 
 
+            # does not change var_ variables
             self.redirect(nextpage)
 
         elif cmd == 'rate':
@@ -76,6 +77,7 @@ class CommandHandler(util.BaseHandler):
                 dnode['rating'] = rating
             dnode.save()
 
+            # does not change var_ variables
             self.redirect(nextpage)
 
 class Handler(util.BaseHandler):

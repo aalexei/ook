@@ -1,5 +1,6 @@
 import tornado.web
 import logging
+from ook_core import ook
 from pathlib import Path
 log = logging.getLogger("tornado.application")
 
@@ -145,7 +146,7 @@ def neighbouthooddata(basenodes):
 
 def runcommands(g, uids, commands):
     '''
-    Add and remove groups from Document node. Could be extended to more commands?
+    Add and remove groups from Document node. Annotate diocument. Could be extended to more commands?
     '''
 
     for uid in uids:
@@ -184,6 +185,9 @@ def runcommands(g, uids, commands):
                 # just ignore invalid commands
                 pass
 
+        for group in currentgroups:
+            ook.updatePostEdit(group)
+        ook.updatePostEdit(node)
 
 class HelpHandler(BaseHandler):
     def get(self):

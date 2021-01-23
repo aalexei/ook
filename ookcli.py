@@ -5,7 +5,7 @@ import argparse, pprint
 from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
     linkOrCreateGroups, stripNonAlnum, makeCitekey, fileInspection, copyUserKeys, \
-    matchPerson, matchSource
+    matchPerson, matchSource, updatePostEdit
 from ook_core.eek import collectEeks
 from ook_core.graphydb import NSet, ESet
 
@@ -78,6 +78,7 @@ def add(dbdirpath, filepaths, groups):
         linkOrCreatePeople(dnode)
         linkOrCreateSource(dnode)
         linkOrCreateGroups(dnode, groups)
+        updatePostEdit(dnode)
 
 def attach(dbpath, itemid, filepath):
     '''
@@ -164,6 +165,7 @@ def sync_annotate(path):
 
                 afnode = out['node']
                 g.Edge(fnode,'Annotated',afnode).save()
+                updatePostEdit(fnode)
 
             afpath = g.filepath(afnode)
 
@@ -195,7 +197,7 @@ def sync_annotate(path):
                     logging.info("Unchanged: %s", annotpath.name)
 
                 # if subdir empty then remove it
-
+            updatePostEdit(node)
             # File dealt with (Exported/Imported/Unchanged)
             annotfiles[afnode['uid']] = {'sync':True}
 
