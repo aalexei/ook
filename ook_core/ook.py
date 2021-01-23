@@ -47,6 +47,7 @@ NODE_SCHEMAS = {
         'number':{'type':'string', 'coerce': str},
         'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
         'startpage':{'type':'string', 'coerce': str},
+        'edition':{'type':'string', 'coerce': str},
         'issn':{'type':'string', 'coerce': str},
         'isbn':{'type':'string', 'coerce': str},
         'endpage':{'type':'string', 'coerce': str},
@@ -350,7 +351,7 @@ def parse(text):
 def unparse(data):
     out=[]
     for key,value in data.items():
-        if key in skipfields:
+        if key in skipfields or key.startswith('var_'):
             continue
         if isinstance(value, str) and '\n' in value:
             out.append('@@{}\n{}'.format(key, value))
@@ -937,58 +938,117 @@ def updateVarMissing(n):
 
 def updateVarFile(n):
     # look for annotated version
-    af = f.outN('e.kind = "Annotated"').one
+    af = n.outN('e.kind = "Annotated"').one
     if af is not None:
         n['var_annotuid']=af['uid']
 
 def updateVarDocument(n):
     n['var_ref'] = formatReference(n)
 
+    # Base icons etc on first file
     # default icon
-    n['var_icon']='Unknown.svg'
-    files = n.outN('n.kind=="File"', ORDER='e.data.order')
+    fdata = {}
+    fdata['icon']='Unknown.svg'
+    f = n.outN('n.kind=="File"', ORDER='e.data.order').one
 
-    # look for annotated versions
-    for f in files:
-        af = f.outN('e.kind = "Annotated"').one
-        if af is not None:
-            f['var_annotuid']=af['uid']
-
-
-    if len(files)>0:
-        # Base icons etc on first file
-        f = files[0]
-        n['var_fileuid']=f['uid']
+    # TODO first update file node
+    if f is not None:
+        # main file associated with this document for link from icon
+        # either file[0] or the annotated version
         if 'var_annotuid' in f:
-            n['var_annotuid']=f['var_annotuid']
+            fdata['uid']=f['var_annotuid']
+            fdata['annotated'] = True
+        else:
+            fdata['uid']=f['uid']
+
 
         pages = f.get('pages',0)
+        fdata['pages'] = pages
         if n['type']=='preprint':
             if pages <=5:
-                n['var_icon']='Preprint1.svg'
+                fdata['icon']='Preprint1.svg'
             elif pages <=10:
-                n['var_icon']='Preprint2.svg'
+                fdata['icon']='Preprint2.svg'
             elif pages <=15:
-                n['var_icon']='Preprint3.svg'
+                fdata['icon']='Preprint3.svg'
             else:
-                n['var_icon']='Preprint4.svg'
+                fdata['icon']='Preprint4.svg'
         elif n['type']=='article':
             if pages <=5:
-                n['var_icon']='Paper1.svg'
+                fdata['icon']='Paper1.svg'
             elif pages <=10:
-                n['var_icon']='Paper2.svg'
+                fdata['icon']='Paper2.svg'
             elif pages <=15:
-                n['var_icon']='Paper3.svg'
+                fdata['icon']='Paper3.svg'
             else:
-                n['var_icon']='Paper4.svg'
+                fdata['icon']='Paper4.svg'
         elif n['type']in ['book','thesis']:
-            n['var_icon']='Book.svg'
+            fdata['icon']='Book.svg'
     else:
-        n['var_icon']='None.svg'
-        n['var_fileuid']=''
-    n['var_files'] = files
+        fdata['icon']='None.svg'
 
-    pass
+    n['var_file'] = fdata
+    # TODO search should add the list of files (separate to be clean?)
+    # n['var_files'] = files
+
+def updatePostEdit(node):
+    '''
+    Update temporary variables and search fts after an edit
+    '''
+    K = node['kind']
+
+    if K=='Person':
+        updateVarPerson(node)
+        node.save()
+
+    elif K=='Source':
+        # nothing to update on edit
+        updateVarSource(node)
+        node.save()
+
+    elif K=='Group':
+        # nothing to update on edit
+        updateVarGroup(node)
+        node.save()
+
+    elif K=='Missing':
+        # nothing to update on edit
+        updateVarMissing(node)
+        node.save()
+
+    elif K=='File':
+        af = node.inN('e.kind = "Annotated"').one
+        if af is not None:
+            # we should update the base file with var_annotuid
+            updateVarFile(af)
+            af.save()
+        else:
+            # add uid to annotated file if present
+            updateVarFile(node)
+            node.save()
+
+    elif K=='Document':
+
+        # update linked nodes
+        for n in node.outN('n.kind = "Person"'):
+            updateVarPerson(n)
+            n.save()
+        for n in node.outN('n.kind = "Group"'):
+            updateVarGroup(n)
+            n.save()
+        for n in node.outN('n.kind = "Missing"'):
+            updateVarMissing(n)
+            n.save()
+        for n in node.outN('n.kind = "Source"'):
+            updateVarSource(n)
+            n.save()
+        for n in node.outN('n.kind = "File"'):
+            updateVarFile(n)
+            n.save()
+       
+        updateVarDocument(node)
+        node.save()
+        
 
 # ===============================================================================
 if __name__ == "__main__":

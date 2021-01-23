@@ -14,29 +14,29 @@ PAGE_SIZE = 25
 def collectSourceInfo(n):
 
     # TODO subsumed in edit
-    n['var_count'] = n.inE('e.kind="From"', COUNT=True)
+    # n['var_count'] = n.inE('e.kind="From"', COUNT=True)
 
     return n
 
 def collectGroupInfo(n):
 
     # TODO subsumed in edit
-    n['var_count'] = n.inE('e.kind="In"', COUNT=True)
+    # n['var_count'] = n.inE('e.kind="In"', COUNT=True)
 
     return n
 
 def collectMissingInfo(n):
 
     # TODO subsumed in edit
-    n['var_count'] = n.inE('e.kind="Cite"', COUNT=True)
+    # n['var_count'] = n.inE('e.kind="Cite"', COUNT=True)
 
     return n
 
 def collectPersonInfo(n):
 
     # TODO subsumed in edit
-    n['var_name'] = ' '.join(n.get('given',''))+' '+n.get('family','')
-    n['var_count'] = n.inE('e.kind="Author"', COUNT=True)
+    # n['var_name'] = ' '.join(n.get('given',''))+' '+n.get('family','')
+    # n['var_count'] = n.inE('e.kind="Author"', COUNT=True)
 
     return n
 
@@ -44,64 +44,64 @@ def collectPersonInfo(n):
 def collectDocumentInfo(n):
 
     ans = n.outN('e.kind=="Author"', ORDER='e.data.order')
-    for an in ans:
-        author_name = ' '.join(an.get('given',[]))+' '+an.get('family','')
-        paper_count = an.inE('e.kind="Author"', COUNT=True)
-        an['var_name'] = author_name
-        an['var_count'] = paper_count
-    n['var_authors'] = ans
+    # for an in ans:
+    #     author_name = ' '.join(an.get('given',[]))+' '+an.get('family','')
+    #     paper_count = an.inE('e.kind="Author"', COUNT=True)
+    #     an['var_name'] = author_name
+    #     an['var_count'] = paper_count
+    n['_authors'] = ans
 
-    n['var_ref'] = ook.formatReference(n)
+    # n['var_ref'] = ook.formatReference(n)
 
-    n['var_icon']='Unknown.svg'
+    # n['var_icon']='Unknown.svg'
     files = n.outN('n.kind=="File"', ORDER='e.data.order')
 
     # look for annotated versions
-    for f in files:
-        af = f.outN('e.kind = "Annotated"').one
-        if af is not None:
-            f['var_annotuid']=af['uid']
+    # for f in files:
+    #     af = f.outN('e.kind = "Annotated"').one
+    #     if af is not None:
+    #         f['var_annotuid']=af['uid']
 
 
-    if len(files)>0:
-        # Base icons etc on first file
-        f = files[0]
-        n['var_fileuid']=f['uid']
-        if 'var_annotuid' in f:
-            n['var_annotuid']=f['var_annotuid']
+    # if len(files)>0:
+    #     # Base icons etc on first file
+    #     f = files[0]
+    #     n['var_fileuid']=f['uid']
+    #     if 'var_annotuid' in f:
+    #         n['var_annotuid']=f['var_annotuid']
 
-        pages = f.get('pages',0)
-        if n['type']=='preprint':
-            if pages <=5:
-                n['var_icon']='Preprint1.svg'
-            elif pages <=10:
-                n['var_icon']='Preprint2.svg'
-            elif pages <=15:
-                n['var_icon']='Preprint3.svg'
-            else:
-                n['var_icon']='Preprint4.svg'
-        elif n['type']=='article':
-            if pages <=5:
-                n['var_icon']='Paper1.svg'
-            elif pages <=10:
-                n['var_icon']='Paper2.svg'
-            elif pages <=15:
-                n['var_icon']='Paper3.svg'
-            else:
-                n['var_icon']='Paper4.svg'
-        elif n['type']in ['book','thesis']:
-            n['var_icon']='Book.svg'
-    else:
-        n['var_icon']='None.svg'
-        n['var_fileuid']=''
-    n['var_files'] = files
+    #     pages = f.get('pages',0)
+    #     if n['type']=='preprint':
+    #         if pages <=5:
+    #             n['var_icon']='Preprint1.svg'
+    #         elif pages <=10:
+    #             n['var_icon']='Preprint2.svg'
+    #         elif pages <=15:
+    #             n['var_icon']='Preprint3.svg'
+    #         else:
+    #             n['var_icon']='Preprint4.svg'
+    #     elif n['type']=='article':
+    #         if pages <=5:
+    #             n['var_icon']='Paper1.svg'
+    #         elif pages <=10:
+    #             n['var_icon']='Paper2.svg'
+    #         elif pages <=15:
+    #             n['var_icon']='Paper3.svg'
+    #         else:
+    #             n['var_icon']='Paper4.svg'
+    #     elif n['type']in ['book','thesis']:
+    #         n['var_icon']='Book.svg'
+    # else:
+    #     n['var_icon']='None.svg'
+    #     n['var_fileuid']=''
+    n['_files'] = files
 
 
     groups = n.outN('n.kind="Group"')
-    for group in groups:
-        group_count =  group.inE(COUNT=True)
-        group['var_count'] = group_count
-    n['var_groups'] = groups
+    # for group in groups:
+    #     group_count =  group.inE(COUNT=True)
+    #     group['var_count'] = group_count
+    n['_groups'] = groups
 
     return n
 

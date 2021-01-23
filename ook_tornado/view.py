@@ -34,9 +34,9 @@ def augmentcontext(contexts, currentkey, g):
         for i,ref in enumerate(re.findall('==\w+', text)):
             node = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=ref[2:]).one
             if node is not None:
-                text = re.sub(ref, '<a class="ui olive circular label empty citation" data-title="{}" data-content="{}" href="/view/{}"></a>'.format(ref[2:], node.get('title','no-title'), node['uid']), text)
+                text = re.sub(ref, '<a class="ui olive circular label mini citation" data-title="{}" data-content="{}" href="/view/{}">{}</a>'.format(ref[2:], node.get('title','no-title'), node['uid'], node.get("citekey","")), text)
             else:
-                text = re.sub(ref, '<a class="ui orange circular label empty citation" data-title="{}" href="/citekey/{}"></a>'.format(ref[2:], ref[2:]), text)
+                text = re.sub(ref, '<a class="ui orange circular label mini citation" data-title="{}" href="/citekey/{}">{}</a>'.format(ref[2:], ref[2:], ref[2:]), text)
 
 
         htmlcontexts.append(text)
@@ -141,7 +141,7 @@ class Handler(util.BaseHandler):
         #
         groups = g.fetch('(n:Group)')
         groups.sort(key=lambda x:x['name'])
-        currentgroups = [l['name'] for l in node['var_groups']]
+        currentgroups = [l['name'] for l in node['_groups']]
         possiblegroupcmds = []
         for group in groups:
             if group['name'] in currentgroups:

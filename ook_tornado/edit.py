@@ -114,6 +114,9 @@ class Handler(util.BaseHandler):
                 ook.relinkCitations(item)
 
             # TODO FTS
+            # TODO need to track connected nodes before and after, and update them all
+            # update the var materials
+            ook.updatePostEdit(item)
 
         content = ook.unparse(item)
         citekey = item.get('citekey', ook.makeCitekey(item))
@@ -185,7 +188,7 @@ class Handler(util.BaseHandler):
             changed = []
             deleted = []
             for key in datakeys:
-                if key in ook.skipfields:
+                if key in ook.skipfields or key.startswith('var_'):
                     continue
                 elif key not in params:
                     deleted.append(key)
@@ -238,6 +241,7 @@ class Handler(util.BaseHandler):
             if 'citekey' in actions:
                 item['citekey']=ook.makeCitekey(item)
                 item.save()
+
 
         
         except Exception as msg:

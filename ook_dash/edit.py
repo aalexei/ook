@@ -73,7 +73,7 @@ def editedValues(clicks, value, pathname):
     changed = []
     deleted = []
     for key in datakeys:
-        if key in ook.skipfields:
+        if key in ook.skipfields or key.startswith('var_'):
             continue
         elif key not in params:
             deleted.append(key)

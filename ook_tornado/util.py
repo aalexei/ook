@@ -83,9 +83,9 @@ graph_stylesheet=[
 
 def defaultNodeLabel(n):
     if n['kind']=='Document':
-        label = n.get('title','???')
+        label = n.get('title','???')+'\n({})'.format(n.get('date',[])[0])
     elif n['kind']=='Person':
-        label = n.get('family', '???')
+        label = '{} {}'.format(n.get('given',[''])[0],n.get('family', '???'))
     elif n['kind']=='Source':
         label = n.get('name', '???')
     elif n['kind']=='Group':

@@ -4,10 +4,10 @@
 {% from ook_tornado.front import format_ref %}
 <div class="ui one column row">
     <div class="ui column">
-        <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_icon']}}" alt="Image" width="64" height="64">{{ node.get('title','(title-undefined)') }}</h2>
+        <h2 class="ui header"><img class="ui small image" src="/static/img/{{node['var_file']['icon']}}" alt="Image" width="64" height="64">{{ node.get('title','(title-undefined)') }}</h2>
         <h3 class="ui header">
-            {% for i,a in enumerate(node['var_authors']) %}
-            {%  if i == 0 %}{% elif i == len(node['var_authors'])-1 %}, and{% else %}, {% end %}
+            {% for i,a in enumerate(node['_authors']) %}
+            {%  if i == 0 %}{% elif i == len(node['_authors'])-1 %}, and{% else %}, {% end %}
             <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a>
             {% end %}
         </h3>
@@ -44,10 +44,10 @@
 {% end %}
 <div class="ui one column row">
     <div class="ui column">
-        {% for g in node['var_groups'] %}
+        {% for g in node['_groups'] %}
         <a class="ui label" style="background-color:{{g.get('bgcolor','teal')}};color:{{g.get('fgcolor','white')}}" href="/view/{{g['uid']}}"><i class="tag icon"></i>
             {{g['name']}}
-            <span class="detail label">{{g['var_count']}}</span></a>
+            <span class="detail label">{{g['var_doc_count']}}</span></a>
         {% end %}
         <br/>
         Add/Remove (+)/(-)group, Annotate (~)folder:
@@ -88,7 +88,7 @@
 <div class="ui one column row">
     <div class="ui column">
         <div class="ui cards">
-            {% for f in node['var_files'] %}
+            {% for f in node['_files'] %}
             <a class="card" href="/file/{{f['uid']}}" target="_blank">
                 <div class="content">
                     <div class="center aligned header">
