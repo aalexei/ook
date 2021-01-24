@@ -138,6 +138,10 @@ EDGE_SCHEMAS = {
 # add some path methods
 class OokGraph(graphydb.Graph):
 
+
+    FTSnodefields=['ki','ty','ti','ab','gr','re','na','ci','fa']
+    FTSedgefields=None
+
     def __init__(self, path=':memory:'):
 
         if path==':memory:':
@@ -157,6 +161,8 @@ class OokGraph(graphydb.Graph):
         self.ookeekdir = appdir/"eeks"
 
         self.dbdirpath = Path(path).parent.resolve()
+
+        self.resetfts(nodefields=self.FTSnodefields, edgefields=self.FTSedgefields)
 
     def initialiseApp(self):
         '''
@@ -260,7 +266,7 @@ def formatReference(doc):
     if doc['type']=='preprint':
         pid = doc.get('preprintid','P???')
         pclass = doc.get('preprintclass','P???')
-        formatted = "[{}] {} ({})".format(pclass, pid, year)
+        plain = formatted = "[{}] {} ({})".format(pclass, pid, year)
 
     elif doc['type']=='article':
         if 'articleid' in doc:
@@ -268,19 +274,20 @@ def formatReference(doc):
         else:
             page = doc.get('startpage','A???')
         volume = doc.get('volume','A???')
+        plain = "{}, {} ({})".format(volume, page, year)
         formatted = "<b>{}</b>, {} ({})".format(volume, page, year)
 
     elif doc['type']=='book':
-        formatted = '({})'.format(year)
+        plain = formatted = '({})'.format(year)
 
     elif doc['type']=='unpublished':
-        formatted = '({})'.format(year)
+        plain = formatted = '({})'.format(year)
 
     elif doc['type']=='thesis':
-        formatted = '{} ({})'.format(doc.get('degree',''), year)
+        plain = formatted = '{} ({})'.format(doc.get('degree',''), year)
 
     else:
-        formatted = "??? ({})".format(year)
+        plain = formatted = "??? ({})".format(year)
 
 
     source = doc.outN('n.kind=="Source"').one
@@ -294,8 +301,9 @@ def formatReference(doc):
         else:
             journal = source['name']
 
+    plain = '{} {}'.format(journal, plain)
 
-    ref = {'ref': formatted, 'name':journal, 'uid':suid}
+    ref = {'ref': formatted, 'name':journal, 'uid':suid, 'plain':plain}
 
     return ref
 
@@ -891,28 +899,38 @@ def relinkCitations(node):
 #
 def ftsDocument(n):
     data = {}
+    data['ty'] = n.get('type','')
+    data['ci'] = n.get('citekey','')
     data['ti'] = n.get('title','')
     data['ab'] = n.get('abstract','')
-    authors = n.outN('e.data.kind="Author"', SORT='e.data.order')
-    data['au'] = ' '.join(['{} {}'.format(' '.join(a.get('given',[])), a.get('family','')) for a in authors])
+    authors = n.outN('e.data.kind="Author"', SORT='e.data.order')|n.outN('e.data.kind="Editor"', SORT='e.data.order')
+    data['na'] = ' '.join(['{} {}'.format(' '.join(a.get('given',[])), a.get('family','')) for a in authors])
     data['gr'] = ' '.join([g['name'] for g in n.outN('n.data.kind="Group"')])
-    data['re'] = formatReference(n, textonly=True)
+    data['re'] = formatReference(n)['plain']
     return data
 
 def ftsPerson(n):
     data = {}
     fullname = '{} {}'.format(' '.join(n['given']), n['family'])
-    data['na'] = fullname 
+    data['na'] = fullname
+    data['fa'] = n.get('family','')
     return data
 
 def ftsSource(n):
     data = {}
+    data['ty'] = n.get('type','')
     data['na'] = n.get('name','')
     return data
 
 def ftsGroup(n):
     data = {}
     data['na'] = n.get('name','')
+    return data
+
+def ftsMissing(n):
+    data = {}
+    data['ci'] = n.get('citekey','')
+    data['re'] = n.get('reference','')
     return data
 
 #
@@ -1000,21 +1018,25 @@ def updatePostEdit(node):
     if K=='Person':
         updateVarPerson(node)
         node.save()
+        node.updatefts(**ftsPerson(node))
 
     elif K=='Source':
         # nothing to update on edit
         updateVarSource(node)
         node.save()
+        node.updatefts(**ftsSource(node))
 
     elif K=='Group':
         # nothing to update on edit
         updateVarGroup(node)
         node.save()
+        node.updatefts(**ftsGroup(node))
 
     elif K=='Missing':
         # nothing to update on edit
         updateVarMissing(node)
         node.save()
+        node.updatefts(**ftsMissing(node))
 
     elif K=='File':
         af = node.inN('e.kind = "Annotated"').one
@@ -1033,21 +1055,26 @@ def updatePostEdit(node):
         for n in node.outN('n.kind = "Person"'):
             updateVarPerson(n)
             n.save()
+            n.updatefts(**ftsPerson(n))
         for n in node.outN('n.kind = "Group"'):
             updateVarGroup(n)
             n.save()
+            n.updatefts(**ftsGroup(n))
         for n in node.outN('n.kind = "Missing"'):
             updateVarMissing(n)
             n.save()
+            n.updatefts(**ftsMissing(n))
         for n in node.outN('n.kind = "Source"'):
             updateVarSource(n)
             n.save()
+            n.updatefts(**ftsSource(n))
         for n in node.outN('n.kind = "File"'):
             updateVarFile(n)
             n.save()
        
         updateVarDocument(node)
         node.save()
+        node.updatefts(**ftsDocument(node))
         
 
 # ===============================================================================
