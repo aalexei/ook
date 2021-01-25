@@ -1,4 +1,4 @@
-#!/usr/bion/env python
+#!/usr/bin/env python
 import os, sys
 from pathlib import Path
 

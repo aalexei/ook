@@ -78,7 +78,7 @@
         <div class="ui horizontal list">
             {% for url in node['urls'] %}
             <a class="item" href="{{ url['url'] }}">
-                <i class="external square alternate icon"></i> {{ url['name'] }}
+                <i class="external square alternate icon"></i>{% if 'name' in url %}{{url['name']}}{% else %}{{url['url']}}{% end %}
             </a>
             {% end %}
         </div>

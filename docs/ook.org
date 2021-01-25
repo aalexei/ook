@@ -105,8 +105,8 @@ The following information is deprecated:
      string
      e.g. 978-3-642-18091-0
 **** urls
-     list of strings
-     e.g. ['http://arxiv.org/abs/1507.08482v1', 'http://arxiv.org/abs/1507.08482v1', 'http://arxiv.org/pdf/1507.08482v1']
+     list of dictionaries with keys 'url' (required) and 'name' (optional)
+     e.g. [{'url':'http://arxiv.org/pdf/1507.08482v1'}]
 **** citations
      specially formatted field that automatically generates Cite links with context. Format is:
 

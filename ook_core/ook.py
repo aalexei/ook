@@ -911,7 +911,7 @@ def ftsDocument(n):
 
 def ftsPerson(n):
     data = {}
-    fullname = '{} {}'.format(' '.join(n['given']), n['family'])
+    fullname = '{} {}'.format(' '.join(n.get('given',[])), n.get('family',''))
     data['na'] = fullname
     data['fa'] = n.get('family','')
     return data
@@ -937,22 +937,23 @@ def ftsMissing(n):
 # Var - auxilary variables stored in db
 #
 def updateVarPerson(n):
-    docs = n.inE('e.kind="Author" OR e.kind="Editor"', COUNT=True)
-    n['var_doc_count'] = docs
-
+    # NB the brackets below!
+    # (there is an AND condition with node uid prepended, this has tighter binding than OR)
+    ndocs = n.inE('(e.kind="Author" OR e.kind="Editor")', COUNT=True)
+    n['var_doc_count'] = ndocs
     n['var_name'] = ' '.join(n.get('given',''))+' '+n.get('family','')
 
 def updateVarSource(n):
-    docs = n.inE('e.kind="From"', COUNT=True)
-    n['var_doc_count'] = docs
+    ndocs = n.inE('e.kind="From"', COUNT=True)
+    n['var_doc_count'] = ndocs
 
 def updateVarGroup(n):
-    docs = n.inE('e.kind="In"', COUNT=True)
-    n['var_doc_count'] = docs
+    ndocs = n.inE('e.kind="In"', COUNT=True)
+    n['var_doc_count'] = ndocs
 
 def updateVarMissing(n):
-    docs = n.inE('e.kind="Cite"', COUNT=True)
-    n['var_cite_count'] = docs
+    ndocs = n.inE('e.kind="Cite"', COUNT=True)
+    n['var_cite_count'] = ndocs
 
 def updateVarFile(n):
     # look for annotated version
