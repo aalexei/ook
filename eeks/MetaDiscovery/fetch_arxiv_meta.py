@@ -15,16 +15,27 @@ class fetchArxivMeta(Eek):
         except:
             return {}
 
-        if 'preprintclass' in item:
-            query = {
-                #'id_list':'{preprintclass}/{preprintid}'.format(**item),
-                'id_list':'{preprintid}'.format(**item),
-                'start':0,
-                'max_results':1,
-            }
+        preid = int(item['preprintid'][:4])
+        if preid < 704 or preid > 9100:
+            # old style id, requires a main class 1991-08 -- 2007-04
+
+            if 'preprintclass' in item:
+                query = {
+                    'id_list':'{preprintclass}/{preprintid}'.format(**item),
+                    'start':0,
+                    'max_results':1,
+                }
+            else:
+                # try our luck with just the id
+                query = {
+                    'search_query':item['preprintid'],
+                    'start':0,
+                    'max_results':1,
+                }
         else:
+            # new style id no class required
             query = {
-                'search_query':item['preprintid'],
+                'id_list':'{preprintid}'.format(**item),
                 'start':0,
                 'max_results':1,
             }

@@ -22,47 +22,63 @@ NODE_SCHEMAS = {
         'ookdev':{'type':'dict'},
     },
     'Document':{
+        # meta
+        'annotate':{'type':'string', 'coerce': str},
+        'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
+        'comment':{'type':'string', 'coerce': str},
+
+        # general
         'type':{'type':'string', 'required': True,
-                'allowed':['preprint', 'inproceedings', 'article', 'book', 'thesis', 'collection', 'unpublished', 'online', 'misc','unknown']},
-        'date':{'type':'list', 'minlength': 1, 'maxlength': 3, 'schema': {'type': 'integer', 'coerce': int} },
+                'allowed':['preprint', 'inproceedings',
+                           'article', 'book', 'thesis',
+                           'collection', 'unpublished',
+                           'online', 'misc','unknown']},
+        'source':{'type':'dict'},
+        'date':{'type':'list', 'minlength': 1, 'maxlength': 3,
+                'schema': {'type': 'integer', 'coerce': int} },
+        'title':{'type':'string', 'coerce': str},
         'author':{'type':'list', 'schema': {'type': 'dict'} },
-        'editor':{'type':'list', 'schema': {'type': 'dict'} },
-        'location':{'type':'string', 'coerce': str},
-        'doi':{'type':'string', 'coerce': str},
         'citekey':{'type':'string', 'coerce': str},
-        'publisher':{'type':'string', 'coerce': str},
-        'articleid':{'type':'string', 'coerce': str},
-        'preprintid':{'type':'string', 'coerce': str},
-        'preprintclass':{'type':'string', 'coerce': str},
-        'preprintversion':{'type':'integer'},
+        'crossref':{'type':'dict'},
+        'citations':{'type':'string', 'coerce': str},
+
+        # article
+        'doi':{'type':'string', 'coerce': str},
+        'issn':{'type':'string', 'coerce': str},
         'volume':{'type':'string', 'coerce': str},
         'issue':{'type':'string', 'coerce': str},
         'urls':{'type':'list', 'schema': {'type': 'dict'}},
         'url':{'type':'string', 'coerce': str},
         'notes':{'type':'string', 'coerce': str},
-        'title':{'type':'string', 'coerce': str},
-        'degree':{'type':'string', 'coerce': str},
-        'institution':{'type':'string', 'coerce': str},
+        'startpage':{'type':'string', 'coerce': str},
+        'endpage':{'type':'string', 'coerce': str},
+        'articleid':{'type':'string', 'coerce': str},
         'abstract':{'type':'string', 'coerce': str},
         'number':{'type':'string', 'coerce': str},
-        'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
-        'startpage':{'type':'string', 'coerce': str},
-        'edition':{'type':'string', 'coerce': str},
-        'issn':{'type':'string', 'coerce': str},
-        'isbn':{'type':'string', 'coerce': str},
-        'endpage':{'type':'string', 'coerce': str},
-        'citations':{'type':'string', 'coerce': str},
-        'comment':{'type':'string', 'coerce': str},
-        'crossref':{'type':'dict'},
-        'source':{'type':'dict'},
-        'published':{'type':'dict'},
         'references':{'type':'list', 'schema': {'type': 'dict'} },
-        'annotate':{'type':'string', 'coerce': str},
+
+        # book
+        'publisher':{'type':'string', 'coerce': str},
+        'editor':{'type':'list', 'schema': {'type': 'dict'} },
+        'location':{'type':'string', 'coerce': str},
+        'edition':{'type':'string', 'coerce': str},
+        'isbn':{'type':'string', 'coerce': str},
+
+        # preprint
+        'preprintid':{'type':'string', 'coerce': str},
+        'preprintclass':{'type':'string', 'coerce': str},
+        'preprintversion':{'type':'integer'},
+        'published':{'type':'dict'},
+
+        # thesis
+        'degree':{'type':'string', 'coerce': str},
+        'institution':{'type':'string', 'coerce': str},
+
     },
     'Person':{
         'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
         'family':{'type':'string'},
-        'papersuuid':{'type':'string'},
+        'papersuuid':{'type':'string'}, # temporary
         'orcid':{'type':'string'},
     },
     'Source':{
@@ -74,7 +90,7 @@ NODE_SCHEMAS = {
         'place':{'type':'string'},
         'url':{'type':'string', 'coerce': str},
         'name':{'type':'string'},
-        'papersuuid':{'type':'string'},
+        'papersuuid':{'type':'string'}, # temporary
     },
     'Group':{
         'name':{'type':'string'},
@@ -93,7 +109,7 @@ NODE_SCHEMAS = {
         'preprintclass':{'type':'string'},
         'preprintsource':{'type':'string'},
         'paperspath':{'type':'string'},
-        'papersuuid':{'type':'string'},
+        'papersuuid':{'type':'string'}, # temporary
         'role':{'type':'string'},
     },
     'Missing':{
@@ -567,13 +583,12 @@ def fetchMeta(dnode):
 
 def copyMetaKeys(fnode, dnode):
     '''
-    Copy across meta keys from fine node to meta node
+    Copy across meta keys from file node to meta node
     '''
-
     if 'source' in fnode and fnode['source'].get('type','')=='archive':
         dnode['type'] = 'preprint'
         dnode['source'] = fnode['source']
-        copyExistingKeys(['preprintid','preprintclass'], fnode, dnode)
+        copyExistingKeys(['preprintid','preprintclass','preprintversion'], fnode, dnode)
 
     elif 'isbn' in fnode:
         dnode['type'] = 'book'
@@ -602,6 +617,8 @@ def addDocumentNodeFromFile(graph, source):
     # If we were unable to create a file node report the error
     result = addFile(graph, source)
     if result['status'] == 'error':
+        if 'error' in result:
+            logging.error(result['error'])
         return result
 
     fnode = result['node']
@@ -628,11 +645,16 @@ def addDocumentNodeFromFile(graph, source):
 
         # Extract the text
         result = extractText(fpath, fdir/"text.txt", replace=False)
+        if 'error' in result:
+            logging.error(result['error'])
 
         result = fileInspection(fnode)
+        if 'error' in result:
+            logging.error(result['error'])
 
         copyUserKeys(result['data'], fnode)
         fnode.save()
+        logging.debug("Created new File node %s",fnode)
 
     #
     # Document node

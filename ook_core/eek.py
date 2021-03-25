@@ -85,9 +85,9 @@ class MetaEek(type):
         else:
             # Called when a plugin class is imported
             if cls.__name__ in cls.eeks:
-                logging.debug("\tReplacing eek '%s'", cls.__name__)
+                logging.warning("\tReplacing eek '%s'", cls.__name__)
             else:
-                logging.debug("\tAdding eek '%s'", cls.__name__)
+                logging.info("\tAdding eek '%s'", cls.__name__)
 
             #cls.eeks.append(mod)
             cls.eeks[cls.__name__]=cls()

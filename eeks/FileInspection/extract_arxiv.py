@@ -7,7 +7,7 @@ MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 
 def extractArxivInfo(line):
 
     # Include the arxiv line so we can refine the regex
-    data = {'src_preprint':line}
+    data = {'preprintsrc':line}
     data['source'] = {'name':'arXiv', 'type':'archive'}
 
     # ID style from 2007
@@ -58,7 +58,6 @@ class identifyARXIVEek(Eek):
                 line = soarxiv.group('line')
 
                 data = extractArxivInfo(line)
-                
                 return data
         else:
             return {}
@@ -66,12 +65,19 @@ class identifyARXIVEek(Eek):
 # ===============================================================================
 if __name__ == "__main__":
 
-    test = [
-        'arXiv:0902.3397v3 [quant-ph] 8 Sep 2009',
-        'arXiv:1504.03797v1 [quant-ph] 15 Apr 2015',
-        'arXiv:1704.05474v1 [cond-mat.stat-mech] 18 Apr 2017',
-        'arXiv:quant-ph/9611028v1 17 Nov 1996',
-    ]
+    # Test above code on pdfs on commandline
+    import sys, pprint
+    from pathlib import Path
+    import subprocess
 
-    for line in test:
-        print(extractArxivInfo(line))
+    eekA = identifyARXIVEek()
+
+    source =  Path(sys.argv[1])
+    text = Path('/tmp/text_of_paper.txt')
+    
+    subprocess.call(["pdftotext", source.as_posix(), text.as_posix()])
+
+
+    data = eekA.run(None,text)
+
+    pprint.pprint(data)
