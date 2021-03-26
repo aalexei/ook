@@ -20,7 +20,7 @@ import os, subprocess, re
 # Suffix
 # The suffix is any unique string chosen by the registrant
 #
-#
+# URLS
 # A DOI name may be represented as a URL prefacing the string with https://doi.org/
 # (or the supported but deprecated http://dx.doi.org)
 # Some characters may be encoded in URL e.g. 10.1006/rwei.1999".0001 as doi.org/10.1006/rwei.1999%22.0001
@@ -28,43 +28,19 @@ import os, subprocess, re
 
 def extractDOI(fulltext):
 
-    extractDOI = re.search('(?<=doi)/?:?\s?[0-9\.]{7}/\S*[0-9]', fulltext.lower().replace('&#338;','-'))
-    if not extractDOI :
-        extractDOI = re.search('(?<=doi).?10.1073/pnas\.\d+', fulltext.lower().replace('pnas','/pnas')) # PNAS fix
-    if not extractDOI :
-        extractDOI = re.search('10\.1083/jcb\.\d{9}', fulltext.lower()) # JCB fix
-    if not extractDOI :
-        extractDOI = re.search('(?<=doi.org/)10\.\d{4}/\S*[0-9]', fulltext.lower()) # NJP and others
-
-    if extractDOI :
-        cleanDOI = extractDOI.group(0).replace(':','').replace(' ','')
-        if re.search('^/', cleanDOI) :
-            cleanDOI = cleanDOI[1:]
-
-        if re.search('^10.1096', cleanDOI) : # FABSE J fix
-            cleanDOI = cleanDOI[:20]
-
-        if re.search('^10.1083', cleanDOI) : # JCB second fix
-            cleanDOI = cleanDOI[:21]
-
-        if len(cleanDOI) > 40 :
-            cleanDOItemp = re.sub(r'\d\.\d', '000', cleanDOI)
-            reps = {'.':'A', '-':'0'}
-            # cleanDOItemp = replace_all(cleanDOItemp[8:], reps)
-            digitStart = 0
-            for i in range(len(cleanDOItemp)) :
-                if cleanDOItemp[i].isdigit() :
-                    digitStart = 1
-                if cleanDOItemp[i].isalpha() and digitStart :
-                    break
-
-            cleanDOI = cleanDOI[0:(8+i)]
-
-        cleanDOI = cleanDOI.strip()
-
-        return {'doi':cleanDOI}
+    so = re.search(r'(?<=doi).{1,10}(10\.\d+/\S+)', fulltext, re.MULTILINE|re.I|re.DOTALL)
+    if so:
+        DOI = so.group(1)
     else:
         return {}
+
+    # cleanups
+    DOI = DOI.lower().replace('&#338;','-').strip()
+    DOI = re.sub('\W+$','', DOI)
+    # if re.search("\W",DOI[-1]):
+    #     DOI = DOI[:-1]
+
+    return {'doi':DOI}
 
 
 class identifyDOIEek(Eek):
