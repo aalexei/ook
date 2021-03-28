@@ -736,12 +736,12 @@ def addFile(graph, source, allow_duplicates=False):
     target = graph.filepath(filenode)
     targetdir = target.parent
 
-    if not targetdir.exists():
-        targetdir.mkdir(parents=True)
-
-    if target.exists():
+    if targetdir.exists() and target.exists():
         logging.error("File '%s' already exists! (uid clash?)", target.as_posix())
         return {'status':'error', 'error':"File '%s' already exists!"%target.as_posix()}
+
+    if not targetdir.exists():
+        targetdir.mkdir(parents=True)
 
     shutil.copyfile(source, target)
     filenode.save()
