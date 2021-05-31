@@ -1,0 +1,105 @@
+#+TITLE: Dev_isbn
+
+#+BEGIN_SRC python :results output :session ook
+import urllib.request
+import json
+
+def fetchOpenlibrary(isbn):
+
+    with urllib.request.urlopen(f'http://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data') as response:
+        raw = response.read()
+        data = json.loads(raw)
+
+    key = 'ISBN:'+isbn
+    if key in data:
+        return data[key]
+    else:
+        return None
+
+
+#data = fetchOpenlibrary("0060189878")
+data = fetchOpenlibrary("978-1-449-30517-8")
+print(data)
+
+#+END_SRC
+
+#+RESULTS:
+: {'url': 'http://openlibrary.org/books/OL25288569M/Running_lean', 'key': '/books/OL25288569M', 'title': 'Running lean', 'subtitle': 'iterate from plan A to a plan that works', 'authors': [{'url': 'http://openlibrary.org/authors/OL7114407A/Ash_Maurya', 'name': 'Ash Maurya'}], 'number_of_pages': 207, 'pagination': 'xxviii, 207 p. :', 'by_statement': 'Ash Maurya', 'identifiers': {'isbn_10': ['1449305172'], 'isbn_13': ['9781449305178'], 'lccn': ['2011410922'], 'oclc': ['759911462'], 'openlibrary': ['OL25288569M']}, 'classifications': {'lc_classifications': ['HD62.5 .M3735 2012']}, 'publishers': [{'name': "O'Reilly"}], 'publish_places': [{'name': 'Sebastopol, CA'}], 'publish_date': '2012', 'subjects': [{'name': 'New business enterprises', 'url': 'https://openlibrary.org/subjects/new_business_enterprises'}, {'name': 'Business planning', 'url': 'https://openlibrary.org/subjects/business_planning'}, {'name': 'Entrepreneurship', 'url': 'https://openlibrary.org/subjects/entrepreneurship'}, {'name': 'Electronic commerce', 'url': 'https://openlibrary.org/subjects/electronic_commerce'}, {'name': 'Web site development', 'url': 'https://openlibrary.org/subjects/web_site_development'}], 'notes': 'Includes bibliographical references and index.', 'ebooks': [{'preview_url': 'https://archive.org/details/runningleanitera00maur_380', 'availability': 'restricted', 'formats': {}}], 'cover': {'small': 'https://covers.openlibrary.org/b/id/8716557-S.jpg', 'medium': 'https://covers.openlibrary.org/b/id/8716557-M.jpg', 'large': 'https://covers.openlibrary.org/b/id/8716557-L.jpg'}}
+
+#+BEGIN_SRC python :results output :session ook
+from pprint import pprint
+
+pprint(data)
+#+END_SRC
+
+#+RESULTS:
+#+begin_example
+{'authors': [{'name': 'Ash Maurya',
+              'url': 'http://openlibrary.org/authors/OL7114407A/Ash_Maurya'}],
+ 'by_statement': 'Ash Maurya',
+ 'classifications': {'lc_classifications': ['HD62.5 .M3735 2012']},
+ 'cover': {'large': 'https://covers.openlibrary.org/b/id/8716557-L.jpg',
+           'medium': 'https://covers.openlibrary.org/b/id/8716557-M.jpg',
+           'small': 'https://covers.openlibrary.org/b/id/8716557-S.jpg'},
+ 'ebooks': [{'availability': 'restricted',
+             'formats': {},
+             'preview_url': 'https://archive.org/details/runningleanitera00maur_380'}],
+ 'identifiers': {'isbn_10': ['1449305172'],
+                 'isbn_13': ['9781449305178'],
+                 'lccn': ['2011410922'],
+                 'oclc': ['759911462'],
+                 'openlibrary': ['OL25288569M']},
+ 'key': '/books/OL25288569M',
+ 'notes': 'Includes bibliographical references and index.',
+ 'number_of_pages': 207,
+ 'pagination': 'xxviii, 207 p. :',
+ 'publish_date': '2012',
+ 'publish_places': [{'name': 'Sebastopol, CA'}],
+ 'publishers': [{'name': "O'Reilly"}],
+ 'subjects': [{'name': 'New business enterprises',
+               'url': 'https://openlibrary.org/subjects/new_business_enterprises'},
+              {'name': 'Business planning',
+               'url': 'https://openlibrary.org/subjects/business_planning'},
+              {'name': 'Entrepreneurship',
+               'url': 'https://openlibrary.org/subjects/entrepreneurship'},
+              {'name': 'Electronic commerce',
+               'url': 'https://openlibrary.org/subjects/electronic_commerce'},
+              {'name': 'Web site development',
+               'url': 'https://openlibrary.org/subjects/web_site_development'}],
+ 'subtitle': 'iterate from plan A to a plan that works',
+ 'title': 'Running lean',
+ 'url': 'http://openlibrary.org/books/OL25288569M/Running_lean'}
+#+end_example
+
+#+BEGIN_SRC python :results output :session ook
+def parseOpenlibrary(data):
+    out = {}
+    if 'title' in data:
+        out['title'] = data['title']
+    if 'url' in data:
+        out['url'] = data['url']
+
+    if 'authors' in data:
+        As = []
+        for author in data['authors']:
+            a = author['name'].split()
+            As.append({'family':a[-1], 'given':a[:-1]})
+        out['author'] = As
+
+    if 'publish_date' in data:
+        out['date'] = [int(data['publish_date'])]
+
+    return out
+
+pprint(parseOpenlibrary(data))
+
+#+END_SRC
+
+#+RESULTS:
+: {'author': [{'family': 'Maurya', 'given': ['Ash']}],
+:  'date': [2012],
+:  'title': 'Running lean',
+:  'url': 'http://openlibrary.org/books/OL25288569M/Running_lean'}
+
+
+* TODO add subtitle field to books
