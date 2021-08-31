@@ -175,6 +175,10 @@ author list. See [[Note: person list]].
 editor list.  See [[Note: person list]], and notes for [[author]].
 ** title
 The title of the work.
+
+If there is a distinction for subtitles, second title etc use: place a colon between the title and subtitle, a semicolon after the first subtitle.
+
+e.g. Broken ties: The family of Eugene Keefe; A memoir.
 ** booktitle
 If the title field indicates the title of a work which is part of a larger publication,
 the title of the main work is given in this field. e.g. the book title for /inbook/ or the conference title for /inproceedings/

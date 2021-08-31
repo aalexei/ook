@@ -1,8 +1,12 @@
 #+TITLE: Dev_isbn
 
+Develop the data gathering from openlibrary given an isbn
+
 #+BEGIN_SRC python :results output :session ook
 import urllib.request
 import json
+from pprint import pprint
+import re
 
 def fetchOpenlibrary(isbn):
 
@@ -16,20 +20,29 @@ def fetchOpenlibrary(isbn):
     else:
         return None
 
+test=[
+    # "0060189878",
+    # "0-9764707-0-5",
+    # "978-1-449-30517-8",
+    # "978-0-7503-3545-4",
+    #"1-878437-73–9",
+    #"1878437739",
+    "978-0-9571791-2",
+]
 
-#data = fetchOpenlibrary("0060189878")
-data = fetchOpenlibrary("0-9764707-0-5")
+data=[]
+for t in test:
+    data.append(fetchOpenlibrary(t))
 print(data)
 
 #+END_SRC
 
 #+RESULTS:
-: {'url': 'http://openlibrary.org/books/OL8587871M/The_Four_Steps_to_the_Epiphany', 'key': '/books/OL8587871M', 'title': 'The Four Steps to the Epiphany', 'authors': [{'url': 'http://openlibrary.org/authors/OL3031925A/Steven_Gary_Blank', 'name': 'Steven Gary Blank'}], 'number_of_pages': 275, 'weight': '1 pounds', 'identifiers': {'librarything': ['1707437'], 'goodreads': ['762542'], 'isbn_10': ['0976470705'], 'isbn_13': ['9780976470700'], 'lccn': ['2012372545'], 'openlibrary': ['OL8587871M']}, 'classifications': {'lc_classifications': ['HB615 .B6225 2007']}, 'publishers': [{'name': 'Cafepress.com'}], 'publish_date': 'February 1, 2005', 'subjects': [{'name': 'Business planning', 'url': 'https://openlibrary.org/subjects/business_planning'}, {'name': 'Relationship marketing', 'url': 'https://openlibrary.org/subjects/relationship_marketing'}, {'name': 'New products', 'url': 'https://openlibrary.org/subjects/new_products'}, {'name': 'Entrepreneurship', 'url': 'https://openlibrary.org/subjects/entrepreneurship'}], 'ebooks': [{'preview_url': 'https://archive.org/details/fourstepstoepi00blan', 'availability': 'full', 'formats': {'pdf': {'url': 'https://archive.org/download/fourstepstoepi00blan/fourstepstoepi00blan.pdf'}, 'epub': {'url': 'https://archive.org/download/fourstepstoepi00blan/fourstepstoepi00blan.epub'}, 'text': {'url': 'https://archive.org/download/fourstepstoepi00blan/fourstepstoepi00blan_djvu.txt'}}, 'read_url': 'https://archive.org/stream/fourstepstoepi00blan'}], 'cover': {'small': 'https://covers.openlibrary.org/b/id/742169-S.jpg', 'medium': 'https://covers.openlibrary.org/b/id/742169-M.jpg', 'large': 'https://covers.openlibrary.org/b/id/742169-L.jpg'}}
+: [None]
 
 #+BEGIN_SRC python :results output :session ook
-from pprint import pprint
-
-pprint(data)
+for d in data:
+    pprint(d)
 #+END_SRC
 
 #+RESULTS:
@@ -69,13 +82,84 @@ pprint(data)
  'weight': '1 pounds'}
 #+end_example
 
+example data:
+
+
+ 'publish_date': '2001',
+ 'publish_places': [{'name': 'New York'}],
+ 'publishers': [{'name': 'HarperCollins'}],
+
+ 'publish_date': '2012',
+ 'publish_places': [{'name': 'Sebastopol, CA'}],
+ 'publishers': [{'name': "O'Reilly"}],
+
+ 'publish_date': 'February 1, 2005',
+ 'publishers': [{'name': 'Cafepress.com'}],
+
+#+BEGIN_SRC python :results output :session ook
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+def convertDate(text):
+    '''
+    Dates in cross ref represented as '2012' or 'February 1, 2005'
+    Convert to variable length list of ints: [year,month,day] e.g. [2018, 5, 30]
+    '''
+    so = re.search(r'(14|15|16|17|18|19|20)(\d\d)', text)
+    if so:
+        date = [int(so.group(1)+so.group(2))]
+        text = re.sub(r'(14|15|16|17|18|19|20)(\d\d)','', text)
+    else:
+        # should at a minimum have a year
+        raise Exception(f"Couldn't convert date '{text}'")
+
+    for month in MONTHS:
+        if re.search(month, text, re.I):
+            date.append(MONTHS.index(month)+1)
+            text = re.sub(month, '', text, re.I)
+
+    if len(date)==1:
+        for month in MONTHS:
+            if re.search(month[:3], text, re.I):
+                date.append(MONTHS.index(month)+1)
+                text = re.sub(month[:3], '', text, re.I)
+
+    if len(date)==2:
+        so = re.search(r'(\d+)', text)
+        if so:
+            d = int(so.group(1))
+            if 1<=d<=31:
+                date.append(d)
+
+    return date
+
+for test in [
+        "2008",
+        "1644",
+        "Febuary 10, 1968",
+        "2015 January 15",
+        "31th aug 2023 est",
+        "12 2 22 1 1978",
+]:
+    print(convertDate(test))
+
+
+#+END_SRC
+
+#+RESULTS:
+: [2008]
+: [1644]
+: [1968, 2, 10]
+: [2015, 1, 15]
+: [2023, 8, 31]
+: [1978]
+
+
 #+BEGIN_SRC python :results output :session ook
 def parseOpenlibrary(data):
     out = {}
     if 'title' in data:
         out['title'] = data['title']
     if 'subtitle' in data:
-        out['subtitle'] = data['subtitle']
+        out['title'] = out.get("title","")+": "+data['subtitle']
     if 'url' in data:
         out['url'] = data['url']
 
@@ -87,7 +171,7 @@ def parseOpenlibrary(data):
         out['author'] = As
 
     if 'publish_date' in data:
-        out['date'] = [int(data['publish_date'])]
+        out['date'] = convertDate(data['publish_date'])
 
     if 'publishers' in data:
         pub = {}
@@ -99,16 +183,13 @@ def parseOpenlibrary(data):
 
     return out
 
-pprint(parseOpenlibrary(data))
+for d in data:
+    pprint(parseOpenlibrary(d))
 
 #+END_SRC
 
 #+RESULTS:
 
 
-* TODO add subtitle field to books
-* TODO What is the format for urls
-* TODO more robust date parsing
-e.g.  February 1, 1995
 * TODO What are the official fields returned
 https://openlibrary.org/dev/docs/api/books

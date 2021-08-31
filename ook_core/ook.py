@@ -7,11 +7,22 @@ import cerberus
 import hashlib, base64
 from . import graphydb, eek
 from pprint import pprint
-
+from pydantic import BaseModel
 
 import logging
 
 # these schemas are maily for editing checks
+class BASE(BaseModel):
+    uid = ''
+    kind = ''
+    mtime = 0.0
+    ctime = 0.0
+    ookdev = dict()
+
+class Document(BASE):
+    annotate = ''
+    
+
 NODE_SCHEMAS = {
     '_BASE':{
         'uid':{'type':'string', 'required': True},

@@ -12,7 +12,8 @@ from ook_core.graphydb import NSet, ESet
 import logging
 
 #ANNOTATEBASEPATH = Path("~/Library/Mobile Documents/com~apple~CloudDocs/annotate/").expanduser()
-ANNOTATEBASEPATH = Path("~/Seafile/My Library/annotate/").expanduser()
+#ANNOTATEBASEPATH = Path("~/Seafile/My Library/annotate/").expanduser()
+ANNOTATEBASEPATH = Path("~/Nextcloud/annotate/").expanduser()
 
 
 logging.basicConfig(level=logging.DEBUG)

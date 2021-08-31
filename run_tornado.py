@@ -5,7 +5,7 @@ from pathlib import Path
 import tornado.ioloop
 import tornado.web
 from tornado.options import define, options, parse_command_line
-from ook_tornado import search, info, view, edit, uimodules, util, ip, graph
+from ook_tornado import search, info, view, edit, uimodules, util, ip, graph, webdav
 
 #from ook_core.graphydb import Graph
 from ook_core.ook import OokGraph
@@ -28,6 +28,7 @@ class My404Handler(util.BaseHandler):
 def makeApp(g):
     return tornado.web.Application([
         (r"/", search.Handler),
+        (r"/webdav/.*", webdav.WebDavHandler),
         (r"/view/(\w+)", view.Handler),
         (r"/citekey/(\w+)", view.CiteHandler),
         (r"/graph/nn/(\w+)", graph.NnHandler),
@@ -64,4 +65,5 @@ if __name__ == "__main__":
     collectEeks(g.ookeekdir)
     app = makeApp(g)
     app.listen(options.port)
+    print(f'Listening on port {options.port}')
     tornado.ioloop.IOLoop.current().start()
