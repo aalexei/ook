@@ -11,17 +11,7 @@ from pydantic import BaseModel
 
 import logging
 
-# these schemas are maily for editing checks
-class BASE(BaseModel):
-    uid = ''
-    kind = ''
-    mtime = 0.0
-    ctime = 0.0
-    ookdev = dict()
 
-class Document(BASE):
-    annotate = ''
-    
 
 NODE_SCHEMAS = {
     '_BASE':{
@@ -362,6 +352,31 @@ def parse(text):
     if 'kind' not in parsed:
         raise EditValidateError({'kind':['field "kind" must be present']})
     kind = parsed['kind']
+
+    for k in ['author','editor']:
+        if k in parsed:
+            name_field = parsed[k]
+            if not isinstance(name_field, list):
+                # this will fail validation see if just list
+                names = []
+                for name in re.split(r';|\band\b',name_field):
+                    # TODO prefix and suffix, Jr etc
+                    # TODO One name names - should end up in given
+                    if ',' in name:
+                        f,r = name.split(',')
+                        family = f.strip()
+                        given_tmp = r.split()
+                    else:
+                        bits=name.strip().split()
+                        family = bits[-1].strip()
+                        given_tmp = bits[0:-1]
+                    given = []
+                    for n in given_tmp:
+                        n = re.sub(r'\.','', n)
+                        given.append(n)
+                    d = {'given':given, 'family':family}
+                    names.append(d)
+                parsed[k] = names
 
     if kind in NODE_SCHEMAS:
         schema = NODE_SCHEMAS[kind]
