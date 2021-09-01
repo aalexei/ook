@@ -337,6 +337,8 @@ A python list of dictionaries with the following entries. Accents are handled by
   Name prefix (also known as ‘von’ part): von, van, of, da, de, de la, ...
 - suffix
   Name suffix (also known as ‘Jr’ part): junior, senior, III ...
+- orcid
+
 
 e.g. "Charles Louis Joseph Xavier de la Vallée Poussin" becomes
 #+BEGIN_SRC python
