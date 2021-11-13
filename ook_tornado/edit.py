@@ -230,10 +230,26 @@ class Handler(util.BaseHandler):
 
             logging.debug('Got actions "%s"',str(actions))
             if 'keys' in actions:
-                f=item.outN('n.kind == "File"', ORDER='e.data.order').one
-                if f is not None:
-                    ook.copyMetaKeys(f,item)
+                fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
+                if fnode is not None:
+                    # reextract text
+                    fpath = item.graph.filepath(fnode)
+                    fdir = fpath.parent
+                    logging.info("Extacting text for %s", fpath)
+                    result = ook.extractText(fpath, fdir/"text.txt", replace=True)
+                    if 'error' in result:
+                        logging.error(result['error'])
+
+                    result = ook.fileInspection(fnode)
+                    if 'error' in result:
+                        logging.error(result['error'])
+
+                    ook.copyUserKeys(result['data'], fnode)
+                    fnode.save()
+
+                    ook.copyMetaKeys(fnode,item)
                     item.save()
+
             if 'meta' in actions:
                 status = ook.fetchMeta(item)
             if 'people' in actions:
