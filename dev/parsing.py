@@ -8,7 +8,7 @@ import time
 # these schemas are mainly for editing checks
 class NODEBASE(BaseModel):
     uid: str = None
-    kind: Literal['Document','Person','Group','File','Source'] = None
+    kind: Literal['Document','Person','Group','File','Source','Missing'] = None
     mtime: float = None
     ctime: float = None
     ookdev: dict = None
@@ -17,7 +17,7 @@ class NODEBASE(BaseModel):
         extra = 'forbid'
 
 class NameDict(BaseModel):
-    given: List[str]
+    given: List[str] = None
     family: str = None
     prefix: str = None
     suffix: str = None
@@ -25,6 +25,8 @@ class NameDict(BaseModel):
     # the orcid s sometimes supplied e.g. via crossref
     # TODO should this really be part of the name spec?
     orcid: str = None
+
+    affiliation: List[dict] = None
 
     class Config:
         extra = 'forbid'
@@ -84,6 +86,10 @@ class Document(NODEBASE):
     degree: str = None
     institution: str = None
 
+    var_file: dict = None
+    var_ref: dict = None
+
+# TODO change var_ to cache_ ? or have a CACHE dict?
 
 class Person(NODEBASE):
     given: List[str]
@@ -110,17 +116,29 @@ class Group(NODEBASE):
 class File(NODEBASE):
     size: float = None
     mime_type: str = None
-    md5: str = None
+    md5: str = None # TODO depreciate
+    blake2b: str = None
+    ext: str = None
     path: str = None
     pages: int = None
     doi: str = None
     isbn: str = None
     preprintid: str = None
+    preprintversion: int = None
     preprintclass: str = None
     preprintsource: str = None
+    source: SourceDict = None
     paperspath: str = None # temporary
     papersuuid: str = None # temporary
     role: str = None
+
+    date: str = None
+    src_preprint: str = None
+
+# TODO preprint ect to VAR_preprint? i.e. it's cached info
+# TODO preprint* vs source
+# TODO src_preprint vs ookdev
+# TODO date should be [] if present
 
 class Missing(NODEBASE):
     reference: str = None
@@ -248,32 +266,24 @@ def unparse(data):
 
 if __name__ == "__main__":
 
-    t='''
-    @@kind Document
-    @@type article
-    @@doi 10.1186/s41235-017-0087-y
-    @@date [2018, 1, 24]
-    @@crossref {'type': 'journal-article', 'deposited': [2019, 10, 9], 'refs-out': 173, 'refs-in': 37}
-    @@articleid 2
-    @@issue 1
-    @@source {'type': 'journal', 'name': 'Cognitive Research: Principles and Implications'}
-    @@title Teaching the science of learning
-    @@issn 2365-7464
-    @@url http://dx.doi.org/10.1186/s41235-017-0087-y
-    @@volume 3
-    @@author [{'family': 'Weinstein', 'orcid': 'http://orcid.org/0000-0002-5144-968X', 'given': ['Yana']}, {'family': 'Madan', 'given': ['Christopher', 'R']}, {'family': 'Sumeracki', 'given': ['Megan', 'A']}]
-    @@urls [{'url': 'http://link.springer.com/article/10.1186/s41235-017-0087-y/fulltext.html', 'name': 'text-mining'}, {'url': 'http://link.springer.com/content/pdf/10.1186/s41235-017-0087-y.pdf', 'name': 'text-mining'}, {'url': 'http://link.springer.com/content/pdf/10.1186/s41235-017-0087-y.pdf', 'name': 'similarity-checking'}]
-    @@citekey 2018weinstein2
-    '''
+    import sys
+    sys.path.append('/Users/alexei/projects/ook/ook-git')
+    from ook_core import ook
+    g = ook.OokGraph(sys.argv[1])
 
-    tic0 = time.time()
-    try:
-        d = parse(t)
-        print(d)
-    except Exception as err:
-        print(err)
-    toc0 = time.time()
-    print("overall:", toc0-tic0)
+    fails = 0
+    for i,n in enumerate(g.fetch('(n)')):
+        print(i)
+        try:
+            SCHEMA[n['kind']](**n.data)
+        except Exception as err:
+            print(err)
+            print(n.data)
+            fails+=1
+            if fails > 10:
+                sys.exit()
+
+
 
 # TODO source vs publisher/institution etc vs _source
 # TODO test against existing DBs
