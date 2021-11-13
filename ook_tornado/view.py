@@ -6,6 +6,7 @@ import json, re
 from collections import Counter
 from . import search, util
 from ook_core.graphydb import NSet
+from ook_core.bibtex import toBibEntry
 
 def getYearCounts(n, kind):
     papers = n.inN('e.data.kind==:k',k=kind)
@@ -190,6 +191,11 @@ class Handler(util.BaseHandler):
         # TODO match on citekey (just need to check of author, year, and first-page and process author to get family name)
         # TODO move reference matching to edges and offline
 
+        #
+        # Bibtex
+        #
+        bibtex = toBibEntry(node)
+        node['_bibtex']=bibtex
 
         url=''
         self.render("view_document.html", title=util.defaultNodeLabel(node),
