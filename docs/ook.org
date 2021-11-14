@@ -154,18 +154,14 @@ The source for the Document
 **** summary
     e.g. Open access to e-prints in Physics, Mathematics, Computer Science, Quantitative Biology, Quantitative Finance and Statistics
 **** url
-**** place
-    TODO: change to location
+**** location
     e.g. Chamonix, (France)
     e.g. San Jose, California (USA)
     e.g. Växjö (Sweden)
 
 **** citekey_base
     e.g. CONFERENCEONL
-**** papersuuid
-TODO move to ookdev
-    e.g. CBCA4562-4B93-4E43-9C1F-9AE86D4BD9D5
-
+***** TODO Is this used anywhere?
 *** Group
 
     | Field   | Type   | e.g.          |
@@ -176,16 +172,14 @@ TODO move to ookdev
 
 *** Person
      
-    | Field  | Type            | e.g.                         |
-    |--------+-----------------+------------------------------|
-    | given  | list of strings | ["John", "J", "Eugene"]      |
-    | family | string          | "Smith"                      |
-    | orcid  | strings         | Because we're orcs deep down |
+    | Field       | Type            | e.g.                         |
+    |-------------+-----------------+------------------------------|
+    | given       | list of strings | ["John", "J", "Eugene"]      |
+    | family      | string          | "Smith"                      |
+    | orcid       | strings         | Because we're orcs deep down |
+    | affiliation | list of dicts   |                              |
 
-**** papersuuid
-     string
-     e.g. 01960B97-D236-46BC-8535-1CC903C10411
-
+**** TODO look at affiliations, what is in it?
 
 *** File
 
@@ -205,9 +199,6 @@ Common fields:
 | mime_type | e.g. application/pdf                                              |
 | ext       | The file extension with leading '.'. e.g. '.pdf'                  |
 
-**** papersuuid
-old data .. to be removed
-     e.g. AEFF117F-16F9-4C07-8E71-040EAB472DEA
 **** blake2b
      string of blake2b hash (32-bit encoding so more compact than hex)
      e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
@@ -239,10 +230,12 @@ The file is assumed to be uid+ext
 
 *** Editor [Document -> Person]
 **** order
+(0-based ordering)
     e.g. 2
 
 *** Author [Document -> Person]
 **** order
+(0-based ordering)
     e.g. 2
 
 *** From [Document -> Source]
@@ -250,11 +243,17 @@ The file is assumed to be uid+ext
 
 *** In [Document -> Group]
     no metadata
+*** Annotated [File -> File]
+An annotated version of the file
+(e.g. pdf annotations)
+*** Cite [Document -> Document] or [Document -> Missing]
+**** context
+List of strings giving the context of the citation
 
 *** Attached [Document -> File]
 **** order
-Zero-origin order.
-The 0th file is the main file subsequent ones are suplemental material / data etc
+(0-based ordering)
+The 0th file is the main file, subsequent ones are supplemental material / data etc
     e.g. 0
 
 * Plugins: Eeks

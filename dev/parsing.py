@@ -12,7 +12,6 @@ class NODEBASE(BaseModel):
     mtime: float = None
     ctime: float = None
     ookdev: dict = None
-    CACHE: dict = None
 
     class Config:
         extra = 'forbid'
@@ -24,7 +23,6 @@ class NameDict(BaseModel):
     suffix: str = None
 
     # the orcid s sometimes supplied e.g. via crossref
-    # TODO should this really be part of the name spec?
     orcid: str = None
 
     affiliation: List[dict] = None
@@ -104,7 +102,6 @@ class Document(NODEBASE):
 class Person(NODEBASE):
     given: List[str]
     family: str
-    #papersuuid: str = None # temporary
     orcid: str = None
     affiliation: List[dict] = None
 
@@ -121,7 +118,6 @@ class Source(NODEBASE):
     location: str = None
     url: str = None
     name: str = None
-    #papersuuid: str = None # temporary
 
     # cache
     var_doc_count: int = None
@@ -149,8 +145,6 @@ class File(NODEBASE):
     preprintclass: str = None
     preprintsource: str = None
     source: SourceDict = None
-    #paperspath: str = None # temporary
-    #papersuuid: str = None # temporary
     role: str = None
 
     date: str = None
@@ -174,12 +168,14 @@ class Missing(NODEBASE):
 
 class EDGEBASE(BaseModel):
     uid: str = None
-    kind: Literal['In','Author','Editor','From','Attached'] = None
+    kind: Literal['In','Author','Editor',
+                  'From','Attached','Cite',
+                  'Annotated'] = None
     mtime: float = None
     ctime: float = None
-    ookdev: dict = None
     startuid: str = None
     enduid: str = None
+    ookdev: dict = None
 
     class Config:
         extra = 'forbid'
@@ -191,16 +187,19 @@ class From(EDGEBASE):
     pass
 
 class Author(EDGEBASE):
-    order: conint(ge=1) = None
+    order: conint(ge=0) = None
 
 class Editor(EDGEBASE):
-    order: conint(ge=1) = None
+    order: conint(ge=0) = None
 
 class Attached(EDGEBASE):
-    order: conint(ge=1) = None
+    order: conint(ge=0) = None
 
 class Cite(EDGEBASE):
     context: List[str] = None
+
+class Annotated(EDGEBASE):
+    pass
 
 SCHEMA = {
     'Document':Document,
@@ -215,6 +214,7 @@ SCHEMA = {
     'Editor':Editor,
     'Attached':Attached,
     'Cite':Cite,
+    'Annotated':Annotated,
     }
 
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
@@ -314,8 +314,22 @@ if __name__ == "__main__":
                 break
 
     print("-"*100)
-    print(f"examined {i+1}/{len(items)} items, {fails} failed")
+    print(f"examined {i+1}/{len(items)} nodes, {fails} failed")
 
 
-# TODO source vs publisher/institution etc vs _source
-# TODO test against existing DBs
+    print("="*100)
+    items = g.fetch('-(e)>')
+    for i,n in enumerate(items):
+        try:
+            SCHEMA[n['kind']](**n.data)
+        except Exception as err:
+            print("-"*100)
+            print(f"http://localhost:8888/view/{n['uid']}")
+            print(err)
+            print(n.data)
+            fails+=1
+            if fails > 100:
+                break
+
+    print("-"*100)
+    print(f"examined {i+1}/{len(items)} edges, {fails} failed")
