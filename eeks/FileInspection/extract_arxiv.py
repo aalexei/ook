@@ -7,7 +7,7 @@ MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 
 def extractArxivInfo(line):
 
     # Include the arxiv line so we can refine the regex
-    data = {'preprintsrc':line}
+    data = {'src_preprint':line}
     data['source'] = {'name':'arXiv', 'type':'archive'}
 
     # ID style from 2007

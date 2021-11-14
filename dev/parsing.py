@@ -12,6 +12,7 @@ class NODEBASE(BaseModel):
     mtime: float = None
     ctime: float = None
     ookdev: dict = None
+    CACHE: dict = None
 
     class Config:
         extra = 'forbid'
@@ -34,15 +35,17 @@ class NameDict(BaseModel):
 class SourceDict(BaseModel):
     type: Literal['journal', 'institution', 'publisher', 'conference', 'archive'] =  None
     name: str = None
+    location: str = None
 
 class Document(NODEBASE):
+
     # meta
     annotate: str = None
     rating: conint(ge=1, le=5) = None #{'type':'integer', 'min':1, 'max':5, 'coerce': int},
     comment: str = None
     kind: str = 'Document'
 
-    type: Literal['preprint', 'inproceedings', 'article', 'book', 'thesis',
+    type: Literal['preprint', 'inproceedings', 'article', 'book', 'thesis', 'inbook',
                   'collection', 'unpublished', 'online', 'misc', 'unknown'] = 'unknown'
 
     # general
@@ -76,6 +79,9 @@ class Document(NODEBASE):
     edition: str = None
     isbn: str = None
 
+    # inbook
+    booktitle: str = None
+
     # preprint
     preprintid: str = None
     preprintclass: str = None
@@ -84,8 +90,12 @@ class Document(NODEBASE):
 
     # thesis
     degree: str = None
-    institution: str = None
+    #institution: str = None
 
+    # inproceedings
+    event: dict = None
+
+    # cache
     var_file: dict = None
     var_ref: dict = None
 
@@ -94,8 +104,13 @@ class Document(NODEBASE):
 class Person(NODEBASE):
     given: List[str]
     family: str
-    papersuuid: str = None # temporary
+    #papersuuid: str = None # temporary
     orcid: str = None
+    affiliation: List[dict] = None
+
+    # cache
+    var_name: str = None
+    var_doc_count: int = None
 
 class Source(NODEBASE):
     type: Literal['journal', 'institution', 'publisher', 'conference', 'archive'] =  None
@@ -103,20 +118,26 @@ class Source(NODEBASE):
     summary: str = None
     citekey_base: str = None
     publisher: str = None
-    place: str = None
+    location: str = None
     url: str = None
     name: str = None
-    papersuuid: str = None # temporary
+    #papersuuid: str = None # temporary
+
+    # cache
+    var_doc_count: int = None
 
 class Group(NODEBASE):
     name: str = None
     fgcolor: str = None
     bgcolor: str = None
 
+    # cache
+    var_doc_count: int = None
+
 class File(NODEBASE):
     size: float = None
     mime_type: str = None
-    md5: str = None # TODO depreciate
+    #md5: str = None # TODO depreciate
     blake2b: str = None
     ext: str = None
     path: str = None
@@ -128,12 +149,16 @@ class File(NODEBASE):
     preprintclass: str = None
     preprintsource: str = None
     source: SourceDict = None
-    paperspath: str = None # temporary
-    papersuuid: str = None # temporary
+    #paperspath: str = None # temporary
+    #papersuuid: str = None # temporary
     role: str = None
 
     date: str = None
     src_preprint: str = None
+    src_isbn: str = None
+
+    # cache
+    var_annotuid: str = None
 
 # TODO preprint ect to VAR_preprint? i.e. it's cached info
 # TODO preprint* vs source
@@ -143,6 +168,9 @@ class File(NODEBASE):
 class Missing(NODEBASE):
     reference: str = None
     citekey: str = None
+
+    # cache
+    var_cite_count: int = None
 
 class EDGEBASE(BaseModel):
     uid: str = None
@@ -272,17 +300,21 @@ if __name__ == "__main__":
     g = ook.OokGraph(sys.argv[1])
 
     fails = 0
-    for i,n in enumerate(g.fetch('(n)')):
-        print(i)
+    items = g.fetch('(n)')
+    for i,n in enumerate(items):
         try:
             SCHEMA[n['kind']](**n.data)
         except Exception as err:
+            print("-"*100)
+            print(f"http://localhost:8888/view/{n['uid']}")
             print(err)
             print(n.data)
             fails+=1
-            if fails > 10:
-                sys.exit()
+            if fails > 100:
+                break
 
+    print("-"*100)
+    print(f"examined {i+1}/{len(items)} items, {fails} failed")
 
 
 # TODO source vs publisher/institution etc vs _source

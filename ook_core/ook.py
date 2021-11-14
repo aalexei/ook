@@ -64,12 +64,16 @@ NODE_SCHEMAS = {
         'location':{'type':'string', 'coerce': str},
         'edition':{'type':'string', 'coerce': str},
         'isbn':{'type':'string', 'coerce': str},
+        'booktitle':{'type':'string', 'coerce': str},
 
         # preprint
         'preprintid':{'type':'string', 'coerce': str},
         'preprintclass':{'type':'string', 'coerce': str},
         'preprintversion':{'type':'integer'},
         'published':{'type':'dict'},
+
+
+        'event':{'type':'dict'},
 
         # thesis
         'degree':{'type':'string', 'coerce': str},

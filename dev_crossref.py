@@ -53,9 +53,10 @@ def run(item):
         copyKey(r,'DOI',data,'doi')
         copyKey(r,'ISBN',data,'isbn')
         copyKey(r,'URL',data,'url')
+        copyKey(r,'volume',data)
+
         copyKey(r,'publisher',data)
         copyKey(r,'publisher-location',data,'location')
-        copyKey(r,'volume',data)
 
         if 'author' in r:
             authors = []

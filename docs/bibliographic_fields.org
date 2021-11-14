@@ -87,31 +87,31 @@ New custom types and fields can easily be defined but formatting templates will 
 ** article
 An article from a journal or magazine. Formally published.
 
-- required: [[author]] [[title]] [[date]]
+- required: [[author]] [[title]] [[date]] [[source]]
 - optional: [[volume]] [[number]] [[articleid]] [[startpage]] [[endpage]] [[howpublished]]
-- separate: [[_journal]]
+- source-type: journal
 
 ** book
 A book with with one or more authors or editors and an explicit publisher.
 
-- required: [[author]] [[editor]] [[title]] [[date]]
+- required: [[author]] [[editor]] [[title]] [[date]] [[source]]
 - optional: [[volume]] [[number]] [[series]] [[edition]] [[howpublished]] [[isbn]]
-- separate: [[_publisher]]
+- source-type: publisher
 
 ** inbook
 A part of a book. May be a chapter (or section, etc.) and/or a range of pages.
 
-- required: [[author]] [[editor]] [[title]] [[date]] [[booktitle]]
+- required: [[author]] [[editor]] [[title]] [[date]] [[booktitle]] [[source]]
 - optional: [[chapter]] [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[howpublished]]
-- separate: [[_publisher]]
+- source-type: publisher
 
 
 ** inproceedings
 An article in a conference proceedings.
 
-- required: [[author]] [[title]] [[booktitle]] [[date]]
+- required: [[author]] [[title]] [[booktitle]] [[date]] [[source]]
 - optional: [[editor]] [[volume]] [[number]] [[series]] [[startpage]] [[endpage]] [[howpublished]]
-- separate: [[_publisher]]
+- source-type: publisher
 
 crossref: event, container-title
 
@@ -119,17 +119,17 @@ crossref: event, container-title
 ** thesis
 A PhD, Master's, Honours thesis or other. Written for an educational institution to satisfy the requirements for a degree.
 
-- required: [[author]] [[title]] [[institution]] [[date]]
+- required: [[author]] [[title]] [[institution]] [[date]] [[source]]
 - optional: [[howpublished]] [[degree]]
-- separate: [[_institution]]
+- source-type: institution
 
 ** preprint
 A preprint of a work that intends to be published. Expectation is that there will probably be a very similar published work
 See [[Note: preprints]]
 
-- required: [[author]] [[title]] [[date]] [[preprintid]]
+- required: [[author]] [[title]] [[date]] [[preprintid]] [[source]]
 - optional: [[preprintclass]] [[preprintversion]]
-- separate: [[_preprintsource]]
+- source-type: archive
 
 
 ** unpublished

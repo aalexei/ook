@@ -58,12 +58,12 @@ def parseOpenlibrary(data):
         out['date'] = convertDate(data['publish_date'])
 
     if 'publishers' in data:
-        pub = {}
+        pub = {'type':'publisher'}
         p = data['publishers'][0]
         pub['name'] = p['name']
         if 'publish_places' in data:
             pub['location'] = data['publish_places'][0]['name']
-        out['publisher'] = pub
+        out['source'] = pub
 
     return out
 
