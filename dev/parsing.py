@@ -16,6 +16,13 @@ class NODEBASE(BaseModel):
     class Config:
         extra = 'forbid'
 
+class AffiliationDict(BaseModel):
+    name: str = None
+    location: str = None # not used?
+
+    class Config:
+        extra = 'forbid'
+
 class NameDict(BaseModel):
     given: List[str] = None
     family: str = None
@@ -25,7 +32,7 @@ class NameDict(BaseModel):
     # the orcid s sometimes supplied e.g. via crossref
     orcid: str = None
 
-    affiliation: List[dict] = None
+    affiliation: List[AffiliationDict] = None
 
     class Config:
         extra = 'forbid'
@@ -34,6 +41,24 @@ class SourceDict(BaseModel):
     type: Literal['journal', 'institution', 'publisher', 'conference', 'archive'] =  None
     name: str = None
     location: str = None
+
+    class Config:
+        extra = 'forbid'
+
+class UrlDict(BaseModel):
+    url: str
+    name: str = None
+
+    class Config:
+        extra = 'forbid'
+
+class PublishedDict(BaseModel):
+    reference: str = None
+    doi: str = None
+    url: str = None
+
+    class Config:
+        extra = 'forbid'
 
 class Document(NODEBASE):
 
@@ -60,7 +85,7 @@ class Document(NODEBASE):
     issn: str = None
     volume: str = None
     issue: str = None
-    urls: List[dict] = None
+    urls: List[UrlDict] = None
     url: str = None
     notes: str = None
     startpage: str = None
@@ -84,7 +109,7 @@ class Document(NODEBASE):
     preprintid: str = None
     preprintclass: str = None
     preprintversion: int = None
-    published: dict = None
+    published: PublishedDict = None
 
     # thesis
     degree: str = None
@@ -98,12 +123,13 @@ class Document(NODEBASE):
     var_ref: dict = None
 
 # TODO change var_ to cache_ ? or have a CACHE dict?
+# TODO move crossref to ookdev?
 
 class Person(NODEBASE):
     given: List[str]
     family: str
     orcid: str = None
-    affiliation: List[dict] = None
+    affiliation: List[AffiliationDict] = None
 
     # cache
     var_name: str = None
@@ -133,7 +159,6 @@ class Group(NODEBASE):
 class File(NODEBASE):
     size: float = None
     mime_type: str = None
-    #md5: str = None # TODO depreciate
     blake2b: str = None
     ext: str = None
     path: str = None
@@ -145,7 +170,7 @@ class File(NODEBASE):
     preprintclass: str = None
     preprintsource: str = None
     source: SourceDict = None
-    role: str = None
+    role: str = None # e.g. "Suplemental"
 
     date: str = None
     src_preprint: str = None
@@ -155,9 +180,7 @@ class File(NODEBASE):
     var_annotuid: str = None
 
 # TODO preprint ect to VAR_preprint? i.e. it's cached info
-# TODO preprint* vs source
 # TODO src_preprint vs ookdev
-# TODO date should be [] if present
 
 class Missing(NODEBASE):
     reference: str = None
