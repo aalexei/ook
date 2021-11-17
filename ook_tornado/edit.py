@@ -1,6 +1,6 @@
 import tornado.ioloop
 import tornado.web
-from ook_core import ook
+from ook_core import ook, parsing
 from . import util
 import logging
 import tempfile, os
@@ -120,7 +120,7 @@ class Handler(util.BaseHandler):
             # update the var materials
             ook.updatePostEdit(item)
 
-        content = ook.unparse(item)
+        content = parsing.unparse(item)
         citekey = item.get('citekey', ook.makeCitekey(item))
         label = util.defaultNodeLabel(item)
 
@@ -178,8 +178,8 @@ class Handler(util.BaseHandler):
         try:
             src = self.get_body_argument('src')
             try:
-                params = ook.parse(src)
-            except ook.EditValidateError as error:
+                params = parsing.parse(src)
+            except parsing.EditValidateError as error:
                 feedback.append(formatError(error.args[0]))
                 # self.render("edit.html", item=item, content=src, label=label,
                 #             message=formatError(error.args[0]))
@@ -190,7 +190,7 @@ class Handler(util.BaseHandler):
             changed = []
             deleted = []
             for key in datakeys:
-                if key in ook.skipfields or key.startswith('var_'):
+                if key in parsing.skipfields or key.startswith('var_'):
                     continue
                 elif key not in params:
                     deleted.append(key)

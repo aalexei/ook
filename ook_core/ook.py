@@ -3,154 +3,152 @@ import unicodedata
 import sys, os, configparser, subprocess, shutil
 import importlib.util
 import re, ast, inspect, mimetypes
-import cerberus
 import hashlib, base64
-from . import graphydb, eek
+from . import graphydb, eek, parsing
 from pprint import pprint
-from pydantic import BaseModel
 
 import logging
 
 
 
-NODE_SCHEMAS = {
-    '_BASE':{
-        'uid':{'type':'string', 'required': True},
-        'kind':{'type':'string', 'required': True,
-                'allowed':['Document','Person','Group','File','Source']},
-        'mtime':{'type':'float', 'required': True, 'coerce': float},
-        'ctime':{'type':'float', 'required': True, 'coerce': float},
-        'ookdev':{'type':'dict'},
-    },
-    'Document':{
-        # meta
-        'annotate':{'type':'string', 'coerce': str},
-        'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
-        'comment':{'type':'string', 'coerce': str},
+# NODE_SCHEMAS = {
+#     '_BASE':{
+#         'uid':{'type':'string', 'required': True},
+#         'kind':{'type':'string', 'required': True,
+#                 'allowed':['Document','Person','Group','File','Source']},
+#         'mtime':{'type':'float', 'required': True, 'coerce': float},
+#         'ctime':{'type':'float', 'required': True, 'coerce': float},
+#         'ookdev':{'type':'dict'},
+#     },
+#     'Document':{
+#         # meta
+#         'annotate':{'type':'string', 'coerce': str},
+#         'rating':{'type':'integer', 'min':1, 'max':5, 'coerce': int},
+#         'comment':{'type':'string', 'coerce': str},
 
-        # general
-        'type':{'type':'string', 'required': True,
-                'allowed':['preprint', 'inproceedings',
-                           'article', 'book', 'thesis',
-                           'collection', 'unpublished',
-                           'online', 'misc','unknown']},
-        'source':{'type':'dict'},
-        'date':{'type':'list', 'minlength': 1, 'maxlength': 3,
-                'schema': {'type': 'integer', 'coerce': int} },
-        'title':{'type':'string', 'coerce': str},
-        'author':{'type':'list', 'schema': {'type': 'dict'} },
-        'citekey':{'type':'string', 'coerce': str},
-        'crossref':{'type':'dict'},
-        'citations':{'type':'string', 'coerce': str},
+#         # general
+#         'type':{'type':'string', 'required': True,
+#                 'allowed':['preprint', 'inproceedings',
+#                            'article', 'book', 'thesis',
+#                            'collection', 'unpublished',
+#                            'online', 'misc','unknown']},
+#         'source':{'type':'dict'},
+#         'date':{'type':'list', 'minlength': 1, 'maxlength': 3,
+#                 'schema': {'type': 'integer', 'coerce': int} },
+#         'title':{'type':'string', 'coerce': str},
+#         'author':{'type':'list', 'schema': {'type': 'dict'} },
+#         'citekey':{'type':'string', 'coerce': str},
+#         'crossref':{'type':'dict'},
+#         'citations':{'type':'string', 'coerce': str},
 
-        # article
-        'doi':{'type':'string', 'coerce': str},
-        'issn':{'type':'string', 'coerce': str},
-        'volume':{'type':'string', 'coerce': str},
-        'issue':{'type':'string', 'coerce': str},
-        'urls':{'type':'list', 'schema': {'type': 'dict'}},
-        'url':{'type':'string', 'coerce': str},
-        'notes':{'type':'string', 'coerce': str},
-        'startpage':{'type':'string', 'coerce': str},
-        'endpage':{'type':'string', 'coerce': str},
-        'articleid':{'type':'string', 'coerce': str},
-        'abstract':{'type':'string', 'coerce': str},
-        'number':{'type':'string', 'coerce': str},
-        'references':{'type':'list', 'schema': {'type': 'dict'} },
+#         # article
+#         'doi':{'type':'string', 'coerce': str},
+#         'issn':{'type':'string', 'coerce': str},
+#         'volume':{'type':'string', 'coerce': str},
+#         'issue':{'type':'string', 'coerce': str},
+#         'urls':{'type':'list', 'schema': {'type': 'dict'}},
+#         'url':{'type':'string', 'coerce': str},
+#         'notes':{'type':'string', 'coerce': str},
+#         'startpage':{'type':'string', 'coerce': str},
+#         'endpage':{'type':'string', 'coerce': str},
+#         'articleid':{'type':'string', 'coerce': str},
+#         'abstract':{'type':'string', 'coerce': str},
+#         'number':{'type':'string', 'coerce': str},
+#         'references':{'type':'list', 'schema': {'type': 'dict'} },
 
-        # book
-        'publisher':{'type':'string', 'coerce': str},
-        'editor':{'type':'list', 'schema': {'type': 'dict'} },
-        'location':{'type':'string', 'coerce': str},
-        'edition':{'type':'string', 'coerce': str},
-        'isbn':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
-        'booktitle':{'type':'string', 'coerce': str},
+#         # book
+#         'publisher':{'type':'string', 'coerce': str},
+#         'editor':{'type':'list', 'schema': {'type': 'dict'} },
+#         'location':{'type':'string', 'coerce': str},
+#         'edition':{'type':'string', 'coerce': str},
+#         'isbn':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
+#         'booktitle':{'type':'string', 'coerce': str},
 
-        # preprint
-        'preprintid':{'type':'string', 'coerce': str},
-        'preprintclass':{'type':'string', 'coerce': str},
-        'preprintversion':{'type':'integer'},
-        'published':{'type':'dict'},
+#         # preprint
+#         'preprintid':{'type':'string', 'coerce': str},
+#         'preprintclass':{'type':'string', 'coerce': str},
+#         'preprintversion':{'type':'integer'},
+#         'published':{'type':'dict'},
 
 
-        'event':{'type':'dict'},
+#         'event':{'type':'dict'},
 
-        # thesis
-        'degree':{'type':'string', 'coerce': str},
-        'institution':{'type':'string', 'coerce': str},
+#         # thesis
+#         'degree':{'type':'string', 'coerce': str},
+#         'institution':{'type':'string', 'coerce': str},
 
-    },
-    'Person':{
-        'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
-        'family':{'type':'string'},
-        'papersuuid':{'type':'string'}, # temporary
-        'orcid':{'type':'string'},
-    },
-    'Source':{
-        'type':{'type':'string', 'allowed':['archive', 'journal', 'institution', 'publisher']},
-        'abbreviation':{'type':'string'},
-        'summary':{'type':'string'},
-        'citekey_base':{'type':'string'},
-        'publisher':{'type':'string'},
-        'place':{'type':'string'},
-        'url':{'type':'string', 'coerce': str},
-        'name':{'type':'string'},
-        'papersuuid':{'type':'string'}, # temporary
-    },
-    'Group':{
-        'name':{'type':'string'},
-        'fgcolor':{'type':'string', 'coerce': str},
-        'bgcolor':{'type':'string', 'coerce': str},
-    },
-    'File':{
-        'size':{'type':'float', 'coerce': float}, # XXX check
-        'mime_type':{'type':'string'},
-        'md5':{'type':'string'},
-        'path':{'type':'string'},
-        'pages':{'type':'integer', 'coerce': int},
-        'doi':{'type':'string'},
-        'isbn':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
-        'preprintid':{'type':'string'},
-        'preprintclass':{'type':'string'},
-        'preprintsource':{'type':'string'},
-        'paperspath':{'type':'string'},
-        'papersuuid':{'type':'string'}, # temporary
-        'role':{'type':'string'},
-    },
-    'Missing':{
-        'reference':{'type':'string', 'coerce': str},
-        'citekey':{'type':'string', 'coerce': str},
-        },
-}
+#     },
+#     'Person':{
+#         'given':{'type':'list', 'schema': {'type': 'string', 'coerce': str} },
+#         'family':{'type':'string'},
+#         'papersuuid':{'type':'string'}, # temporary
+#         'orcid':{'type':'string'},
+#     },
+#     'Source':{
+#         'type':{'type':'string', 'allowed':['archive', 'journal', 'institution', 'publisher']},
+#         'abbreviation':{'type':'string'},
+#         'summary':{'type':'string'},
+#         'citekey_base':{'type':'string'},
+#         'publisher':{'type':'string'},
+#         'place':{'type':'string'},
+#         'url':{'type':'string', 'coerce': str},
+#         'name':{'type':'string'},
+#         'papersuuid':{'type':'string'}, # temporary
+#     },
+#     'Group':{
+#         'name':{'type':'string'},
+#         'fgcolor':{'type':'string', 'coerce': str},
+#         'bgcolor':{'type':'string', 'coerce': str},
+#     },
+#     'File':{
+#         'size':{'type':'float', 'coerce': float}, # XXX check
+#         'mime_type':{'type':'string'},
+#         'md5':{'type':'string'},
+#         'path':{'type':'string'},
+#         'pages':{'type':'integer', 'coerce': int},
+#         'doi':{'type':'string'},
+#         'isbn':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
+#         'preprintid':{'type':'string'},
+#         'preprintclass':{'type':'string'},
+#         'preprintsource':{'type':'string'},
+#         'paperspath':{'type':'string'},
+#         'papersuuid':{'type':'string'}, # temporary
+#         'role':{'type':'string'},
+#     },
+#     'Missing':{
+#         'reference':{'type':'string', 'coerce': str},
+#         'citekey':{'type':'string', 'coerce': str},
+#         },
+# }
 
-EDGE_SCHEMAS = {
+# EDGE_SCHEMAS = {
 
-    '_BASE':{
-        'uid':{'type':'string', 'required': True},
-        'kind':{'type':'string', 'required': True,
-                'allowed':['In','Author','Editor','From','Attached']},
-        'mtime':{'type':'float', 'required': True, 'coerce': float},
-        'ctime':{'type':'float', 'required': True, 'coerce': float},
-        'startuid':{'type':'string', 'required': True},
-        'enduid':{'type':'string', 'required': True},
-    },
-    'In':{
-    },
-   'From':{
-   },
-    'Author':{
-        'order':{'type':'integer', 'min':1, 'coerce': int},
-    },
-    'Editor':{
-        'order':{'type':'integer', 'min':1, 'coerce': int},
-    },
-    'Attached':{
-        'order':{'type':'integer', 'min':1, 'coerce': int},
-    },
-    'Cite':{
-        'context':{'type':'list',  'schema': {'type': 'string', 'coerce': str}},
-    },
-}
+#     '_BASE':{
+#         'uid':{'type':'string', 'required': True},
+#         'kind':{'type':'string', 'required': True,
+#                 'allowed':['In','Author','Editor','From','Attached']},
+#         'mtime':{'type':'float', 'required': True, 'coerce': float},
+#         'ctime':{'type':'float', 'required': True, 'coerce': float},
+#         'startuid':{'type':'string', 'required': True},
+#         'enduid':{'type':'string', 'required': True},
+#     },
+#     'In':{
+#     },
+#    'From':{
+#    },
+#     'Author':{
+#         'order':{'type':'integer', 'min':1, 'coerce': int},
+#     },
+#     'Editor':{
+#         'order':{'type':'integer', 'min':1, 'coerce': int},
+#     },
+#     'Attached':{
+#         'order':{'type':'integer', 'min':1, 'coerce': int},
+#     },
+#     'Cite':{
+#         'context':{'type':'list',  'schema': {'type': 'string', 'coerce': str}},
+#     },
+# }
 
 #
 # General
@@ -329,90 +327,90 @@ def formatReference(doc):
     return ref
 
 # these fields do not show up as editable
-skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
+# skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
 
-class EditValidateError(Exception):
-    pass
+# class EditValidateError(Exception):
+#     pass
 
-def parse(text):
-    parsed={}
-    pieces=re.split(r'(@@\S+)', text)
+# def parse(text):
+#     parsed={}
+#     pieces=re.split(r'(@@\S+)', text)
 
-    while len(pieces)>0:
-        p1 = pieces.pop(0)
-        if not p1.startswith("@@"):
-            continue
-        key = p1[2:]
-        value = pieces.pop(0).strip()
-        try:
-            value = ast.literal_eval(value)
-        except SyntaxError:
-            pass
-        except ValueError:
-            pass
+#     while len(pieces)>0:
+#         p1 = pieces.pop(0)
+#         if not p1.startswith("@@"):
+#             continue
+#         key = p1[2:]
+#         value = pieces.pop(0).strip()
+#         try:
+#             value = ast.literal_eval(value)
+#         except SyntaxError:
+#             pass
+#         except ValueError:
+#             pass
 
-        parsed[key]=value
+#         parsed[key]=value
 
-    if 'kind' not in parsed:
-        raise EditValidateError({'kind':['field "kind" must be present']})
-    kind = parsed['kind']
+#     if 'kind' not in parsed:
+#         raise EditValidateError({'kind':['field "kind" must be present']})
+#     kind = parsed['kind']
 
-    for k in ['author','editor']:
-        if k in parsed:
-            name_field = parsed[k]
-            if not isinstance(name_field, list):
-                # this will fail validation see if just list
-                names = []
-                for name in re.split(r';|\band\b',name_field):
-                    # TODO prefix and suffix, Jr etc
-                    # TODO One name names - should end up in given
-                    if ',' in name:
-                        f,r = name.split(',')
-                        family = f.strip()
-                        given_tmp = r.split()
-                    else:
-                        bits=name.strip().split()
-                        family = bits[-1].strip()
-                        given_tmp = bits[0:-1]
-                    given = []
-                    for n in given_tmp:
-                        n = re.sub(r'\.','', n)
-                        given.append(n)
-                    d = {'given':given, 'family':family}
-                    names.append(d)
-                parsed[k] = names
+#     for k in ['author','editor']:
+#         if k in parsed:
+#             name_field = parsed[k]
+#             if not isinstance(name_field, list):
+#                 # this will fail validation see if just list
+#                 names = []
+#                 for name in re.split(r';|\band\b',name_field):
+#                     # TODO prefix and suffix, Jr etc
+#                     # TODO One name names - should end up in given
+#                     if ',' in name:
+#                         f,r = name.split(',')
+#                         family = f.strip()
+#                         given_tmp = r.split()
+#                     else:
+#                         bits=name.strip().split()
+#                         family = bits[-1].strip()
+#                         given_tmp = bits[0:-1]
+#                     given = []
+#                     for n in given_tmp:
+#                         n = re.sub(r'\.','', n)
+#                         given.append(n)
+#                     d = {'given':given, 'family':family}
+#                     names.append(d)
+#                 parsed[k] = names
 
-    if kind in NODE_SCHEMAS:
-        schema = NODE_SCHEMAS[kind]
-    elif kind in EDGE_SCHEMAS:
-        schema = EDGE_SCHEMAS[kind]
-    else:
-        raise EditValidateError({'kind': ['value "{}" not recognised'.format(kind)]})
+#     if kind in NODE_SCHEMAS:
+#         schema = NODE_SCHEMAS[kind]
+#     elif kind in EDGE_SCHEMAS:
+#         schema = EDGE_SCHEMAS[kind]
+#     else:
+#         raise EditValidateError({'kind': ['value "{}" not recognised'.format(kind)]})
 
-    # Add the schema requirement for 'kind' so validator passes
-    schema['kind'] = {'type':'string'}
+#     # Add the schema requirement for 'kind' so validator passes
+#     schema['kind'] = {'type':'string'}
 
-    v = cerberus.Validator(schema)
+#     v = cerberus.Validator(schema)
 
-    # TODO arxiv id ending in 0's are stripped (interpreted as float?)
+#     # TODO arxiv id ending in 0's are stripped (interpreted as float?)
 
-    passed = v.validate(parsed)
-    if not passed:
-        raise EditValidateError(v.errors)
+#     passed = v.validate(parsed)
+#     if not passed:
+#         raise EditValidateError(v.errors)
 
-    return v.document
+#     return v.document
 
-def unparse(data):
-    out=[]
-    for key,value in data.items():
-        if key in skipfields or key.startswith('var_'):
-            continue
-        if isinstance(value, str) and '\n' in value:
-            out.append('@@{}\n{}'.format(key, value))
-        else:
-            out.append('@@{} {}'.format(key, value))
+# def unparse(data):
+#     out=[]
+#     for key,value in data.items():
+#         if key in skipfields or key.startswith('var_'):
+#             continue
+#         if isinstance(value, str) and '\n' in value:
+#             out.append('@@{}\n{}'.format(key, value))
+#         else:
+#             out.append('@@{} {}'.format(key, value))
 
-    return '\n'.join(out)
+#     return '\n'.join(out)
 
 
 def monthNumber(month):
