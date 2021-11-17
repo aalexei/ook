@@ -353,6 +353,8 @@ def mergeNewer(g1,g2):
     '''
 
     # keep track of node equivalences so we can check edges
+    # All the nodes in 2 end up in this dict (unless error)
+    # pointing at xisting or new unsaved nodes in g1
     node2to1 = {}
     skipped = set()
 
@@ -370,6 +372,12 @@ def mergeNewer(g1,g2):
     updateedges = ESet()
     unchangededgeuids = set()
 
+    newfiles = []
+    updatedfiles = []
+
+    #
+    # Collect new or updated nodes
+    #
     for n2 in g2.fetch('(n)'):
 
         result = matchNode(g1, n2)
@@ -392,6 +400,8 @@ def mergeNewer(g1,g2):
                 unchangednodeuids.add(n2['uid'])
 
         elif result.status == 'new':
+            # create new node (with new uid) and copy across data
+            # keep record of uid correspondence for matching edges
             n1 = g1.Node(n2['kind'])
             node2to1[n2['uid']]=n1['uid']
             newnodeuids.add(n2['uid'])
@@ -401,19 +411,24 @@ def mergeNewer(g1,g2):
             n1['ctime'] = n2['ctime']
             n1['mtime'] = n2['mtime']
             if n1['kind'] == 'File':
+                # if it's a File, store the path so we can copy binaries across
                 n1['_source'] = g2.filepath(n2)
 
             newnodes.add(n1)
 
-
+    #
+    # Collect new or updated edges
+    #
     for e2 in g2.fetch('-(e)>'):
         startuid = e2['startuid']
         enduid = e2['enduid']
 
         if startuid in skipped or enduid in skipped:
+            # one of the endpoints had an error
             errors.append('Edge {}:{} skipped as one of its nodes was skipped'.format(e2['uid'],e2['kind']))
             continue
         elif startuid in newnodeuids or enduid in newnodeuids:
+            # N.B. new, updated, and unchanged nodes in 2 end up in node2to1
             e2 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
             newedges.add(e2)
             continue
@@ -423,55 +438,85 @@ def mergeNewer(g1,g2):
         if result.status == 'error':
             errors.append(result.error)
 
+        elif result.status == 'new':
+            e1 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
+            # update keys and make sure dates match so can be safely repeated
+            copyUserKeys(e2, e1, overwrite=True)
+            e1['ctime'] = e2['ctime']
+            e1['mtime'] = e2['mtime']
+            newedges.add(e1)
         else:
-            if result.status == 'new':
-                e1 = g1.Edge(node2to1[startuid], e2['kind'], node2to1[enduid])
+            e1 = result.edge
+            if e2['mtime'] > e1['mtime']:
                 # update keys and make sure dates match so can be safely repeated
                 copyUserKeys(e2, e1, overwrite=True)
                 e1['ctime'] = e2['ctime']
                 e1['mtime'] = e2['mtime']
-                newedges.add(e1)
+                updateedges.add(e1)
+
+    #
+    # Collect new or updated files
+    #
+    for n in newnodes:
+        if n['kind'] == 'File':
+            target = g1.filepath(n)
+            if target.exists():
+                errors.append("File '{}' already exists! (uid clash?)".format(target.as_posix()))
             else:
-                e1 = result.edge
-                if e2['mtime'] > e1['mtime']:
-                    # update keys and make sure dates match so can be safely repeated
-                    copyUserKeys(e2, e1, overwrite=True)
-                    e1['ctime'] = e2['ctime']
-                    e1['mtime'] = e2['mtime']
-                    updateedges.add(e1)
+                newfiles.append({'source':n['_source'], 'target':target})
+    for n in updatenodes:
+        if n['kind'] == 'File':
+            target = g1.filepath(n)
+
+            if target.exists():
+                errors.append("File '{}' already exists! (uid clash?)".format(target.as_posix()))
+            else:
+                updatedfiles.append({'source':n['_source'], 'target':target})
 
 
     logging.info("NODE Summary: New: {}, updated: {}, unchanged: {}".format(len(newnodes),len(updatenodes),len(unchangednodeuids)))
     logging.info("EDGE Summary: New: {}, updated: {}, unchanged: {}".format(len(newedges),len(updateedges),len(unchangededgeuids)))
+    logging.info("FILE Summary: New: {}, updated: {}".format(len(newfiles),len(updatedfiles)))
+
+    for f in newfiles[:10]:
+        print(f)
 
     if len(errors)>0:
         for err in errors:
             logging.fatal(err)
 
-        logging.fatal('Errors need to be fixed before merging')
+        logging.fatal('All errors need to be fixed before merging')
         return
 
-    # good to go
+    response = input("Continue? [y/n]:")
+    if response != 'y':
+        return
+    #
+    # Good to go
+    #
+    logging.info("Saving new or updated nodes")
     newnodes.save()
     updatenodes.save()
     newedges.save()
     updateedges.save()
 
     # file handling
-    # TODO only copy on new files is this correct?
-    for n in newnodes:
-        if n['kind'] == 'File':
-            target = g1.filepath(n)
-            targetdir = target.parent
+    logging.info("Copying files")
+    for f in newfiles+updatedfiles:
+        source = f['source']
+        target = f['target']
+        targetdir = target.parent
 
-            if not targetdir.exists():
-                targetdir.mkdir(parents=True)
+        if not targetdir.exists():
+            targetdir.mkdir(parents=True)
 
-            if target.exists():
-                logging.error("File '%s' already exists! (uid clash?)", target.as_posix())
-                continue
+        shutil.copyfile(source, target)
 
-            shutil.copyfile(n['_source'], target)
+    # finally, update temp variables and fts
+    logging.info("Updating cached variables and FTS")
+    for n in newnodes|updatenodes:
+        updatePostEdit(n)
+
 
 if __name__ == "__main__":
 

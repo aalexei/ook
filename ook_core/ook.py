@@ -901,7 +901,8 @@ def updatePostEdit(node):
         updateVarDocument(node)
         node.save()
         node.updatefts(**ftsDocument(node))
-        
+
+    # TODO update edges
 
 # ===============================================================================
 if __name__ == "__main__":
