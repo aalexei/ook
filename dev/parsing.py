@@ -100,7 +100,7 @@ class Document(NODEBASE):
     editor: List[NameDict] = None
     location: str = None
     edition: str = None
-    isbn: str = None
+    isbn: List[str] = None
 
     # inbook
     booktitle: str = None
@@ -164,7 +164,7 @@ class File(NODEBASE):
     path: str = None
     pages: int = None
     doi: str = None
-    isbn: str = None
+    isbn: List[str] = None
     preprintid: str = None
     preprintversion: int = None
     preprintclass: str = None
@@ -247,7 +247,7 @@ class EditValidateError(Exception):
 
 def parse(text):
     '''
-    Parse free form text into fiedls and values
+    Parse free-form text into fields and values
     '''
     fields={}
     pieces=re.split(r'(@@\S+)', text)
@@ -315,11 +315,12 @@ def unparse(data):
 
     return '\n'.join(out)
 
-if __name__ == "__main__":
 
+def check_all_items(path):
     import sys
     sys.path.append('/Users/alexei/projects/ook/ook-git')
     from ook_core import ook
+
     g = ook.OokGraph(sys.argv[1])
 
     fails = 0
@@ -328,13 +329,13 @@ if __name__ == "__main__":
         try:
             SCHEMA[n['kind']](**n.data)
         except Exception as err:
-            print("-"*100)
-            print(f"http://localhost:8888/view/{n['uid']}")
-            print(err)
-            print(n.data)
             fails+=1
-            if fails > 100:
-                break
+            if fails < 20:
+                print("-"*100)
+                print(f"http://localhost:8888/view/{n['uid']}")
+                print(err)
+                print(n.data)
+                #break
 
     print("-"*100)
     print(f"examined {i+1}/{len(items)} nodes, {fails} failed")
@@ -346,13 +347,41 @@ if __name__ == "__main__":
         try:
             SCHEMA[n['kind']](**n.data)
         except Exception as err:
-            print("-"*100)
-            print(f"http://localhost:8888/view/{n['uid']}")
-            print(err)
-            print(n.data)
             fails+=1
-            if fails > 100:
-                break
+            if fails < 20:
+                print("-"*100)
+                print(f"http://localhost:8888/view/{n['uid']}")
+                print(err)
+                print(n.data)
+                #break
 
     print("-"*100)
     print(f"examined {i+1}/{len(items)} edges, {fails} failed")
+
+if __name__ == "__main__":
+    import sys
+    sys.path.append('/Users/alexei/projects/ook/ook-git')
+    from ook_core import ook
+    check_all_items(sys.argv[1])
+
+    sys.exit()
+    g = ook.OokGraph(sys.argv[1])
+
+    fails = 0
+    items = g.fetch('(n)')
+    for i,n in enumerate(items):
+        try:
+            # print(n.data)
+            text = unparse(n)
+            # print(text)
+            data = parse(text)
+            # print(data)
+            # print()
+        except Exception as err:
+            fails+=1
+            if fails < 10:
+                print("-"*100)
+                print(f"http://localhost:8888/view/{n['uid']}")
+                print(err)
+                print(n.data)
+                break

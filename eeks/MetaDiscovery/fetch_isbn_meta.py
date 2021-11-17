@@ -91,7 +91,8 @@ class fetchISBNMeta(Eek):
         if 'isbn' in item:
             logging.debug("Fetching ISBN %s", item['isbn'])
 
-            data = fetchOpenlibrary(item['isbn'])
+            # isbn field is a list of isbn's, go off fist
+            data = fetchOpenlibrary(item['isbn'][0])
             data = parseOpenlibrary(data)
 
         return data

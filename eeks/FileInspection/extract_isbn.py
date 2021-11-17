@@ -84,7 +84,8 @@ class identifyISBNEek(Eek):
                     data = {'src_isbn':segment}
                     isbn = extractISBN(segment)
                     if isbn is not None:
-                        data['isbn'] = isbn
+                        # isbn field should be a list of isbn's like crossref
+                        data['isbn'] = [isbn]
                     return data
 
         return {}

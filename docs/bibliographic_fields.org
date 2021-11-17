@@ -240,6 +240,7 @@ Digital Object Identifier
 
 ** isbn
 International Standard Book Number
+field is a list of isbn's if present. Different isbn's differ in uninteresting way (e.g. soft cover vs hard cover) and some may work better for search.
 
 ** issn
 An ISSN is an 8-digit code used to identify newspapers, journals, magazines and periodicals of all kinds and on all media–print and electronic. In many countries, an ISSN is mandatory for all publications subject to the legal deposit.

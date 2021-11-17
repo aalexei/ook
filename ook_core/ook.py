@@ -63,7 +63,7 @@ NODE_SCHEMAS = {
         'editor':{'type':'list', 'schema': {'type': 'dict'} },
         'location':{'type':'string', 'coerce': str},
         'edition':{'type':'string', 'coerce': str},
-        'isbn':{'type':'string', 'coerce': str},
+        'isbn':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
         'booktitle':{'type':'string', 'coerce': str},
 
         # preprint
@@ -109,7 +109,7 @@ NODE_SCHEMAS = {
         'path':{'type':'string'},
         'pages':{'type':'integer', 'coerce': int},
         'doi':{'type':'string'},
-        'isbn':{'type':'string'},
+        'isbn':{'type':'list', 'schema': {'type': 'string', 'coerce': str}},
         'preprintid':{'type':'string'},
         'preprintclass':{'type':'string'},
         'preprintsource':{'type':'string'},
@@ -578,7 +578,7 @@ def copyUserKeys(source, target, overwrite=False):
             target[k] = source[k]
 
 
-def fetchMeta(dnode):
+def fetchMeta(dnode, save=True):
     '''
     Fetch metadata for Document node
     '''
@@ -606,7 +606,8 @@ def fetchMeta(dnode):
     citekey = makeCitekey(dnode)
     dnode['citekey'] = citekey
 
-    dnode.save()
+    if save:
+        dnode.save()
 
     return {'status':'ok'}
     
