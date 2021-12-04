@@ -171,12 +171,16 @@ class Handler(util.BaseHandler):
             nn = e.start
             e['_citekey'] = nn.get('citekey', 'no-citekey')
             e['_citekind'] = nn['kind']
-            e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
+            if 'context' in e:
+                e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
+            else:
+                e['_htmlcontext'] = ""
 
         outcitations = set()
         for e in node.outE('e.kind = "Cite"'):
-            for txt in augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g ):
-                outcitations.add(txt)
+            if 'context' in e:
+                for txt in augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g ):
+                    outcitations.add(txt)
         citations['out'] = outcitations
 
         #
