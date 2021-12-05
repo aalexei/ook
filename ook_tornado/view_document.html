@@ -27,7 +27,7 @@
     <div class="ui column">
         <div class="ui horizontal list">
             <div class="item"><span class="ui label gray"><i class="cog icon"></i>{{node['uid']}}</span></div>
-            {% if 'citekey' in node %} <div class="item"><span class="ui label gray"><i class="key icon"></i>{{node['citekey']}} </span></div>{%end%}
+            {% if 'citekey' in node %} <div class="item"><span class="ui label gray"><i class="key icon"></i><a href="ook:{{node['citekey']}}">{{node['citekey']}}</a> </span></div>{%end%}
             {% if 'annotate' in node %}<div class="item"><span class="ui label orange basic"><i class="pencil icon"></i>{{node['annotate']}}</span></div>{% end %}
 
         </div>

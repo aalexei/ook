@@ -478,9 +478,6 @@ def mergeNewer(g1,g2):
     logging.info("EDGE Summary: New: {}, updated: {}, unchanged: {}".format(len(newedges),len(updateedges),len(unchangededgeuids)))
     logging.info("FILE Summary: New: {}, updated: {}".format(len(newfiles),len(updatedfiles)))
 
-    for f in newfiles[:10]:
-        print(f)
-
     if len(errors)>0:
         for err in errors:
             logging.fatal(err)

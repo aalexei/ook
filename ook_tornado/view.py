@@ -264,7 +264,7 @@ class Handler(util.BaseHandler):
             nn = e.start
             e['_citekey'] = nn.get('citekey', 'no-citekey')
             e['_citekind'] = nn['kind']
-            e['_htmlcontext'] = augmentcontext( e['context'], node.get('citekey','unknowncitekey'), g )
+            e['_htmlcontext'] = augmentcontext( e.get('context',''), node.get('citekey','unknowncitekey'), g )
 
         url=''
         self.render("view_missing.html", title=util.defaultNodeLabel(node),

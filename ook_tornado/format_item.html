@@ -12,11 +12,10 @@
                 <label></label>
             </div>
         </div>
-        {% if 'citekey' in item %} <span class="ui label gray">{{item['citekey']}}</span>{%end%}
+        {% if 'citekey' in item %} <span class="ui label gray"><a href="ook:{{item['citekey']}}">{{item['citekey']}}</a></span>{%end%}
         <a class="header" href="/view/{{ item['uid'] }}">{{ item.get('title', '(title-undefined)')}}</a>
         <div class="meta">
             {% for i,a in enumerate(item['_authors']) %}
-            {%  if i == 0 %}{% elif i == len(item['_authors'])-1 %}, and{% else %}, {% end %}
             <a href="/view/{{ a['uid'] }}">{{ a['var_name'] }}</a> <span class="ui label circular ">{{a['var_doc_count']}}</span>
             {% end %}
         </div>
