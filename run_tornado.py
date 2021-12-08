@@ -30,6 +30,7 @@ def makeApp(g):
         (r"/", search.Handler),
         (r"/webdav/.*", webdav.WebDavHandler),
         (r"/view/(\w+)", view.Handler),
+        (r"/citekey/json/(\w+)", view.CiteToJSONHandler),
         (r"/citekey/(\w+)", view.CiteHandler),
         (r"/graph/nn/(\w+)", graph.NnHandler),
         (r"/graph", graph.Handler),

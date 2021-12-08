@@ -7,6 +7,7 @@ from collections import Counter
 from . import search, util
 from ook_core.graphydb import NSet
 from ook_core.bibtex import toBibEntry
+from ook_core.ook import copyExistingKeys, formatReference
 
 def getYearCounts(n, kind):
     papers = n.inN('e.data.kind==:k',k=kind)
@@ -44,6 +45,36 @@ def augmentcontext(contexts, currentkey, g):
 
     return htmlcontexts
 
+class CiteToJSONHandler(util.BaseHandler):
+    def set_default_headers(self):
+        self.set_header("Content-Type", 'application/json')
+
+    def get(self, citekey):
+
+        g=self.settings['g']
+        dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':''}
+        if len(dnodes) == 1:
+            dnode = dnodes.one
+            data['title'] = dnode.get('title','')
+            ref = formatReference(dnode)
+            data['ref']=ref.get('plain','')
+            if 'author' in dnode:
+                names = dnode['author']
+            elif 'editor' in dnode:
+                names = dnode['editor']
+            else:
+                names = []
+
+            names2 = []
+            for name in names:
+                given = ' '.join([f[0] for f in name.get('given',[])])
+                names2.append(f"{given} {name.get('family','')}")
+            data['names'] = ', '.join(names2)
+
+
+        self.write(json.dumps(data))
 
 class CiteHandler(util.BaseHandler):
     def get(self, citekey):
