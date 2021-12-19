@@ -17,7 +17,7 @@ import logging
 class OokGraph(graphydb.Graph):
 
 
-    FTSnodefields=['ki','ty','ti','ab','gr','re','na','ci','fa']
+    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa']
     FTSedgefields=None
 
     def __init__(self, path=':memory:'):
@@ -40,7 +40,8 @@ class OokGraph(graphydb.Graph):
 
         self.dbdirpath = Path(path).parent.resolve()
 
-        self.resetfts(nodefields=self.FTSnodefields, edgefields=self.FTSedgefields)
+        # TODO Check to see if FTS exists and only reset if changed or missing
+        #self.resetfts(nodefields=self.FTSnodefields, edgefields=self.FTSedgefields)
 
     def initialiseApp(self):
         '''
