@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+
+from ook_core.ook import OokGraph
+from ook_core.eek import collectEeks
+
+import argparse, logging
+logging.basicConfig(
+    format='%(levelname)s:%(message)s',
+    level=logging.INFO,
+    )
+
+import justpy as jp
+
+async def menu_click(self, msg):
+    wp = msg.page
+    await wp.left_drawer.run_method('toggle()', msg.websocket)
+
+async def row_dclick(self, msg):
+    #wp = msg.page
+    #print(msg.rowData[msg.rowIndex])
+    print(msg.data)
+
+async def dark_mode_toggle(self, msg):
+    wp = msg.page
+    msg.page.dark = wp.dark_mode_toggle.value
+
+    await msg.page.set_dark_mode(msg.page.dark)
+
+async def kind_selection_change(self, msg):
+    wp = msg.page
+    value = msg.target.value
+    print('value: ', value)
+    print('msg: ', msg)
+    update_node_list(wp)
+
+    #await msg.page.set_dark_mode(msg.page.dark)
+
+
+async def show(*attr):
+    print(attr)
+
+
+class SearchableNodeList(jp.Div):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        #self.set_classes("full-width row q-pa-sm justify-around")
+        self.kind_select = jp.QSelect(a=self, options=["Document","Person","Group","Source","Missing"],
+                                      value="Document", input=kind_selection_change,
+                                      outlined=True, classes="col-3", label="Type", dense=True)
+        self.node_filter = jp.QInputChange(a=self, outlined=True, label="Filter", clearable=True,
+                                           classes="col-9", dense=True)
+        self.node_filter.on('change', self.filter_change)
+
+        self.node_qlist = jp.QList(a=self, bordered=False, separator=True, classes="col-12")
+
+        self.pager = jp.QPagination(a=self, max=20, classes="col-12", max_pages=6, boundary_numbers=True)
+
+        self.update_node_list()
+
+
+    async def filter_change(self, msg):
+        self.update_node_list()
+
+
+    def update_node_list(self):
+
+        kind = self.kind_select.value
+
+        if kind not in ["Document","Person","Group","Source","Missing"]:
+            kind = "Document"
+
+        filt = self.node_filter.value
+
+        if len(filt)>0:
+            nodes = G.fetch('(n:{})'.format(kind), n_fts=filt)
+        else:
+            nodes = G.fetch('(n:{})'.format(kind))
+
+        qlist = self.node_qlist
+        qlist.delete_components()
+
+        for d in nodes[:50]:
+            qi = jp.QItem(a=qlist, classes="text-body1")
+
+            qis = jp.QItemSection(a=qi, thumbnail=True)
+            jp.QAvatar(a=qis, icon="description", size="xl")
+
+            qis = jp.QItemSection(a=qi)
+            jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(d['uid'], d['title']))
+            #jp.QItemLabel(a=qis, text="A. Smith, J. Bloggs, Q. Fenukree", caption=True)
+            # jp.QItemLabel(a=qis, inner_html=f"{d['ref'].get('name','')},{d['ref']['ref']}", caption=True)
+            # if len(d['groups'])>0:
+            #     div = jp.Div(a=qis)
+
+            #     for g in d['groups']:
+            #         c=jp.QChip(a=div, square=True, dense=True, size="xs", icon="bookmark",
+            #                    color=g.get('bgcolor','gray'), text=g['name'], classes="text-caption")
+            #         # jp.QBadge(a=c, label=g['var_doc_count'], color="indigo-2", text_color="black",
+            #         #           dense=True, rounded=True, classes="text-caption")
+
+            qis = jp.QItemSection(a=qi, side=True, top=True)
+            jp.QCheckbox(a=qis, v_model="check1", dense=True, color="blue-grey-6", size="xs")
+            #jp.QRating(a=qis, size="1em", v_model='ratingmodel')
+            jp.QRating(a=qis, size="1em", value=d.get('rating',0), classes="q-py-sm")
+
+            #qi.on('click',show)
+
+
+            # jp.QSeparator(a=qlist, spaced=True, separated=True)
+
+
+@jp.SetRoute('/')
+def search(request):
+    wp = jp.QuasarPage(dark=True, title="Ook test")
+    d = jp.Div(a=wp, classes='q-pa-md q-gutter-sm')
+    lay = jp.QLayout(a=d, view="HHH Lpr lFr", container=True, style="height: 99vh;", classes="shadow-2 rounded-borders")
+
+    #
+    # Header
+    #
+    h=jp.QHeader(a=lay, elevated=True)
+    tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
+    jp.QBtn(a=tb, flat=True, round=True, dense=True, icon='menu', click=menu_click)
+    jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
+    jp.QSpace(a=tb)
+    jp.QBtn(a=tb, icon="account_circle", flat=True, round=True, dense=True)
+
+    #
+    # Left Drawer
+    #
+    wp.left_drawer=jp.QDrawer(a=lay, v_model="drawerleft", elevated=True, width=200,
+                              show_if_above=True)
+    sa = jp.QScrollArea(classes="fit", a=wp.left_drawer)
+    ml = jp.QList(a=sa)
+    jp.QItemLabel(a=ml, text="Controls", header=True)
+    for i in range(5):
+        qi=jp.QItem(a=ml, clickable=True, v_ripple=True)
+        qis=jp.QItemSection(a=qi)
+        jp.QItemLabel(a=qis, text="Some Menu Item")
+
+    # Dark mode toggle
+    qi = jp.QItem(a=sa, v_ripple=True)
+    qis = jp.QItemSection(a=qi)
+    wp.dark_mode_toggle=jp.QToggle(a=qis, label="Dark Mode", v_model="value", value=True, input=dark_mode_toggle)
+
+
+    #
+    # Search page
+    #
+    pc = jp.QPageContainer(a=lay)
+    page = jp.QPage(a=pc, padding=False)
+
+    SearchableNodeList(a=page)
+
+    return wp
+
+parser = argparse.ArgumentParser(description='Run Ook reference manager')
+
+parser.add_argument("dbfile", nargs='?',  help='DB file')
+parser.add_argument("-v",  action='store_true', help="be verbose")
+
+args = parser.parse_args()
+
+dbdirpath = Path(args.dbfile).expanduser().resolve()
+if not dbdirpath.exists():
+    raise Exception('db does not exit')
+
+G = OokGraph((dbdirpath/"graph.db").as_posix())
+
+#app = jp.app
+
+jp.justpy()
