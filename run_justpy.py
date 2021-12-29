@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, sys, socket
+import os, sys, socket, json
 from pathlib import Path
 
 from ook_core.ook import OokGraph
@@ -124,6 +124,14 @@ class SearchableNodeList(jp.QDiv):
                 qis = jp.QItemSection(a=qi)
                 jp.QItemLabel(a=qis, text=n['family'])
 
+# prototype for setting up a paralel API
+@jp.SetRoute('/hello')
+def greeter(request):
+    wp = jp.WebPage()
+    name = request.query_params.get('name', 'world')
+    wp.html = json.dumps({"value": f"hello {name}"})
+    return wp
+
 
 @jp.SetRoute('/info')
 def search(request):
@@ -146,7 +154,7 @@ def search(request):
     function doqr() {
      var qr = new QRious({
          element: document.getElementById('qrcode'),
-         size: 120,
+         size: 200,
          value: '%s'
     })
     };
@@ -191,9 +199,13 @@ def search(request):
     # IP address
     pc = jp.QPageContainer(a=lay)
     page = jp.QPage(a=pc, padding=False)
-    jp.Div(a=page, text=iplocation)
-    jp.Img(a=page, id="qrcode")
 
+    card = jp.QCard(a=page)
+    csec = jp.QCardSection(a=card)
+    jp.Div(a=csec, text="Location", classes="text-h6")
+    jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
+    div1 = jp.Div(a=card)
+    jp.Img(a=div1, id="qrcode")
 
     return wp
 
