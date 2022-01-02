@@ -5,6 +5,8 @@ from pathlib import Path
 from ook_core.ook import OokGraph
 from ook_core.eek import collectEeks
 
+from ook_juspy.graph import graph_stylesheet
+
 import argparse, logging
 # logging.basicConfig(
 #     format='%(levelname)s:%(message)s',
@@ -130,12 +132,14 @@ def greeter(request):
     wp = jp.WebPage()
     name = request.query_params.get('name', 'world')
     wp.html = json.dumps({"value": f"hello {name}"})
+    print(request.app.state.G)
     return wp
 
 
 @jp.SetRoute('/info')
 def search(request):
     wp = jp.QuasarPage(dark=True, title="Ook")
+
 
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -209,6 +213,149 @@ def search(request):
 
     return wp
 
+
+class GraphPage(jp.QuasarPage):
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.on('page_ready', self.page_ready)
+
+        self.elements = {'nodes':[
+            {'data':{'id':'1','label':'node1'}},
+            {'data':{'id':'2','label':'node2'}},
+            ],
+                         'edges':[]}
+
+        self.head_html ="""
+        <style>
+        #cy {
+            width: 100%;
+            height: 100vh;
+            position: absolute;
+            left: 0;
+            top: 0;
+            float: left;
+            /* display: block; */
+            border: 1px solid #cccccc;
+        }
+        </style>
+        <script src="/static/js/cytoscape.min.js"></script>
+        <script src="/static/js/cytoscape-cxtmenu.js"></script>
+        <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+        """
+
+        d = jp.Div(a=self, classes='q-pa-md q-gutter-sm')
+        lay = jp.QLayout(a=d, view="HHH Lpr lFr", container=True, style="height: 99vh;", classes="shadow-2 rounded-borders")
+
+        #
+        # Header
+        #
+        h=jp.QHeader(a=lay, elevated=True)
+        tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
+        jp.QBtn(a=tb, flat=True, round=True, dense=True, icon='menu', click=menu_click)
+        jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
+        jp.QSpace(a=tb)
+        jp.QBtn(a=tb, icon="account_circle", flat=True, round=True, dense=True)
+
+        #
+        # Left Drawer
+        #
+        self.left_drawer=jp.QDrawer(a=lay, v_model="drawerleft", elevated=True, width=200,
+                                show_if_above=True)
+        sa = jp.QScrollArea(classes="fit", a=self.left_drawer)
+        ml = jp.QList(a=sa)
+        jp.QItemLabel(a=ml, text="Controls", header=True)
+
+        for name,link in [("Search","/"),("Info","/info")]:
+            qi=jp.QItem(a=ml, clickable=True, v_ripple=True)
+            qis=jp.QItemSection(a=qi)
+            lnk=jp.Link(a=qis, href=link)
+            jp.QItemLabel(a=lnk, text=name)
+
+        # Dark mode toggle
+        qi = jp.QItem(a=sa, v_ripple=True)
+        qis = jp.QItemSection(a=qi)
+        self.dark_mode_toggle=jp.QToggle(a=qis, label="Dark Mode", v_model="value", value=True, input=self.dark_mode_toggle)
+
+        pc = jp.QPageContainer(a=lay)
+        page = jp.QPage(a=pc, padding=False)
+        jp.Div(a=page, id="cy")
+
+        self.elements['nodes']=[]
+        nodes = G.fetch('(n:Document)')
+        for n in nodes[:30]:
+            node = {'data':{'id':n['uid'], 'label':n.get('title','???'), 'kind':n['kind']}}
+            self.elements['nodes'].append(node)
+
+    async def dark_mode_toggle(self, msg):
+        wp = msg.page
+        msg.page.dark = wp.dark_mode_toggle.value
+        await msg.page.set_dark_mode(msg.page.dark)
+
+    async def page_ready(self, msg):
+        #wp = msg.page
+        print('page_ready')
+        await self.run_javascript("""
+        cyto = cytoscape({
+            container: document.getElementById('cy'), // container to render in
+            elements: %s,
+            style: %s,
+            layout: {name: 'cose', animate: false},
+        });
+
+         cyto.cxtmenu({
+     selector: 'node, edge',
+     commands: [
+         { content: '<i class="eye icon"></i>View Page',
+           select: function(ele){
+               window.open("/view/"+ele.id());
+         }},
+
+         { content: '<i class="eye icon"></i>Nearest Neighbours',
+           select: function(ele){
+               window.open('/graph/nn/'+ele.id());
+         }},
+
+         { content: '<i class="edit icon"></i>Edit',
+           select: function(ele){
+               window.open("/edit/"+ele.id());
+         }},
+
+         { content: '<i class="circle icon"></i>Select',
+           select: function(ele){
+               ele.select();
+         }},
+ ]});
+
+ cyto.cxtmenu({
+     selector: 'core',
+
+     commands: [
+         { content: '<i class="expand arrows alternate icon"></i>Fit',
+           select: function(){
+               cy.fit();
+         }},
+
+         { content: 'bg2',
+           select: function(){
+               console.log( 'bg2' );
+         }}
+ ]});
+
+ cyto.compoundDragAndDrop({
+
+ });
+
+        """%(json.dumps(self.elements), json.dumps(graph_stylesheet)))
+
+jp.Route('/graph', lambda: GraphPage(dark=True, title="Ook"))
+# @jp.SetRoute('/graph')
+# def search(request):
+#     wp = jp.QuasarPage(dark=True, title="Ook")
+
+
+
 @jp.SetRoute('/')
 def search(request):
     wp = jp.QuasarPage(dark=True, title="Ook")
@@ -268,6 +415,6 @@ if not dbdirpath.exists():
 
 G = OokGraph((dbdirpath/"graph.db").as_posix())
 
-#app = jp.app
+jp.app.state.G = G
 
 jp.justpy()
