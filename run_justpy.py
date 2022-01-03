@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 import os, sys, socket, json
 from pathlib import Path
+from math import ceil
 
-from ook_core.ook import OokGraph
+from ook_core.ook import OokGraph, getAuthorList, formatReference
 from ook_core.eek import collectEeks
 
 from ook_juspy.graph import graph_stylesheet
@@ -41,41 +42,100 @@ async def show(*attr):
     print(attr)
 
 
-class SearchableNodeList(jp.QDiv):
+
+class NodeSearch(jp.QDiv):
+    '''
+    Widget for searching nodes and listing matches
+    '''
 
     nodes_per_page = 20
+    sort_orders = {
+        "Document":{"Modified":'n.data.mtime DESC',
+                    "Title":'n.data.title COLLATE NOCASE ASC',
+                    # "Citekey":'n.data.citekey DESC',
+                    "Rating":'n.data.rating DESC',
+                    "Year":'json_extract(n.data.date, "$[0]") DESC'},
+        "Person":{"Modified":'n.data.mtime DESC',
+                "Family":'n.data.family ASC',
+                  "Publications":'n.data.var_doc_count DESC'},
+        "Group":{"Modified":'n.data.mtime DESC',
+                "Name":'n.data.name COLLATE NOCASE ASC',
+                "Items":'n.data.var_doc_count DESC'},
+        "Source":{"Modified":'n.data.mtime DESC',
+                "Name":'n.data.name COLLATE NOCASE ASC',
+                  "Items":'n.data.var_doc_count DESC'},
+        "Missing":{"Modified":'n.data.mtime DESC',
+                    "Citekey":'n.data.citekey DESC',
+                    "Cites":'n.data.var_cite_count DESC'},
+    }
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
         #self.set_classes("full-width row q-pa-sm justify-around")
-        self.kind_select = jp.QSelect(a=self, options=["Document","Person","Group","Source","Missing"],
-                                      value="Document", input=self.kind_selection_change,
-                                      outlined=True, classes="col-2", label="Type", dense=True)
-        self.node_filter = jp.QInputChange(a=self, outlined=True, label="Filter", clearable=True,
-                                           classes="col-10", dense=True)
+
+        self.kind_select = jp.QSelect(a=self,
+                                      options=["Document","Person","Group","Source","Missing"],
+                                      value="Document",
+                                      input=self.kind_selection_change,
+                                      outlined=True,
+                                      classes="col",
+                                      label="Type",
+                                      dense=True)
+
+        self.node_filter = jp.QInputChange(a=self,
+                                           outlined=True,
+                                           label="Filter",
+                                           clearable=True,
+                                           classes="col-6",
+                                           dense=True)
         self.node_filter.on('change', self.filter_change)
 
-        self.node_qlist = jp.QList(a=self, bordered=False, separator=True, classes="col-12")
+        self.sort_order = jp.QSelect(a=self,
+                                      options=list(self.sort_orders["Document"].keys()),
+                                      value="Modified",
+                                      input=self.sort_order_change,
+                                      outlined=True,
+                                      classes="col",
+                                      label="Sort",
+                                      dense=True)
 
-        self.pager = jp.QPagination(a=self, max=20, classes="col-12", max_pages=6, boundary_numbers=True)
+        self.node_list = jp.QList(a=self,
+                                   bordered=False,
+                                   separator=True,
+                                   classes="col-12")
 
-        self.update_node_list()
+
+        div = jp.Div(a=self, classes="flex flex-center")
+        self.pager = jp.QPagination(a=div,
+                                    max=20,
+                                    max_pages=6,
+                                    boundary_numbers=True)
+        self.pager.on('input', self.pager_change)
+
+        #await self.update_node_list()
 
 
     async def filter_change(self, msg):
-        self.update_node_list()
+        self.pager.value = 1
+        await self.update_node_list()
 
     async def kind_selection_change(self, msg):
-        # wp = msg.page
-        # value = msg.target.value
-        # print('value: ', value)
-        # print('msg: ', msg)
-        self.update_node_list()
+        self.pager.value = 1
+        self.sort_order.options = list(self.sort_orders[self.kind_select.value].keys())
+        self.sort_order.value = "Modified"
+        # self.sort_reversed.value = False
+        await self.update_node_list()
 
-        #await msg.page.set_dark_mode(msg.page.dark)
+    async def sort_order_change(self, msg):
+        self.pager.value = 1
+        await self.update_node_list()
 
+    async def pager_change(self, msg):
+        #print('\n\nPAGER: ', msg.target.value, self.pager.value)
+        await self.update_node_list()
 
-    def update_node_list(self):
+    async def update_node_list(self):
 
         kind = self.kind_select.value
 
@@ -84,18 +144,30 @@ class SearchableNodeList(jp.QDiv):
 
         filt = self.node_filter.value
 
+        page = self.pager.value
+        offset = (page-1)*self.nodes_per_page
+
+        sortorder = self.sort_orders[kind][self.sort_order.value]
+
+        collectionchain = '(n:{})'.format(kind)
+
         if len(filt)>0:
-            nodes = G.fetch('(n:{})'.format(kind), n_fts=filt)
+            N = G.fetch(collectionchain, n_fts=filt, COUNT=True)
+            nodes = G.fetch(collectionchain, n_fts=filt, ORDER=sortorder,
+                            LIMIT=self.nodes_per_page, OFFSET=offset)
         else:
-            nodes = G.fetch('(n:{})'.format(kind))
+            N = G.fetch(collectionchain,
+                            LIMIT=self.nodes_per_page, COUNT=True)
+            nodes = G.fetch(collectionchain, ORDER=sortorder,
+                            LIMIT=self.nodes_per_page, OFFSET=offset)
 
-        self.pager.max = int(len(nodes)/self.nodes_per_page)
+        self.pager.max = ceil(N/self.nodes_per_page)
 
-        qlist = self.node_qlist
-        qlist.delete_components()
+        nlist = self.node_list
+        nlist.delete_components()
 
-        for n in nodes[:self.nodes_per_page]:
-            qi = jp.QItem(a=qlist, classes="text-body1")
+        for n in nodes:
+            qi = jp.QItem(a=nlist, classes="text-body1")
 
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
@@ -103,9 +175,13 @@ class SearchableNodeList(jp.QDiv):
                 jp.Img(a=qis, src=f"/static/img/{n['var_file']['icon']}")
 
                 qis = jp.QItemSection(a=qi)
-                jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(n['uid'], n['title']))
-                jp.QItemLabel(a=qis, text="A. Smith, J. Bloggs, Q. Fenukree", caption=True)
-                #jp.QItemLabel(a=qis, inner_html=f"{n['ref'].get('name','')},{n['ref']['ref']}", caption=True)
+                #jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(n['uid'], n.get('title','')))
+                jp.QItemLabel(a=qis, text=n.get('title',''))
+                authors = ', '.join([a['full'] for a in getAuthorList(n)])
+                jp.QItemLabel(a=qis, text=authors, caption=True)
+                fref = formatReference(n)
+                ref = f"<i>{fref['name']}</i>, {fref['ref']}"
+                jp.QItemLabel(a=qis, inner_html=ref, caption=True)
 
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
@@ -114,17 +190,63 @@ class SearchableNodeList(jp.QDiv):
                     for g in groups:
                         bgcolor = g.get('bgcolor','#eeeeee')
                         fgcolor = g.get('fgcolor','#010101')
-                        c=jp.QChip(a=div, square=True, dense=True, size="xs", icon="bookmark", style=f"background-color: {bgcolor}; text-color: {fgcolor};",
-                                   text=g['name'], classes="text-caption")
+                        c=jp.QChip(a=div,
+                                   square=True,
+                                   dense=True,
+                                   size="xs",
+                                   icon="bookmark",
+                                   style=f"background-color: {bgcolor}; color: {fgcolor};",
+                                   text=g['name'],
+                                   classes="text-caption")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                #jp.QCheckbox(a=qis, v_model="check1", dense=True, color="blue-grey-6", size="xs")
                 jp.QToggle(a=qis, v_model="toggle_value", dense=True, color="yellow", size="xs", keep_color=True)
                 jp.QRating(a=qis, size="1em", value=n.get('rating',0), classes="q-py-sm")
 
             elif n['kind'] == 'Person':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=f"/static/img/Person.svg")
+
                 qis = jp.QItemSection(a=qi)
-                jp.QItemLabel(a=qis, text=n['family'])
+                jp.QItemLabel(a=qis, text=n['var_name'])
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+            elif n['kind'] == 'Group':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=f"/static/img/Group.svg")
+
+                qis = jp.QItemSection(a=qi)
+                jp.QItemLabel(a=qis, text=n['name'])
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+            elif n['kind'] == 'Missing':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=f"/static/img/Unknown.svg")
+
+                qis = jp.QItemSection(a=qi)
+                jp.QItemLabel(a=qis, text=n['citekey'])
+                jp.QItemLabel(a=qis, text=n['reference'], caption=True)
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_cite_count'])
+
+            elif n['kind'] == 'Source':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=f"/static/img/Source.svg")
+
+                qis = jp.QItemSection(a=qi)
+                jp.QItemLabel(a=qis, text=n['name'])
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_doc_count'])
 
 # prototype for setting up a paralel API
 @jp.SetRoute('/hello')
@@ -280,13 +402,18 @@ class GraphPage(jp.QuasarPage):
 
         pc = jp.QPageContainer(a=lay)
         page = jp.QPage(a=pc, padding=False)
-        jp.Div(a=page, id="cy")
+
+
+
+
+        cydiv = jp.Div(a=page,id="cy")
 
         self.elements['nodes']=[]
         nodes = G.fetch('(n:Document)')
         for n in nodes[:30]:
             node = {'data':{'id':n['uid'], 'label':n.get('title','???'), 'kind':n['kind']}}
             self.elements['nodes'].append(node)
+
 
     async def dark_mode_toggle(self, msg):
         wp = msg.page
@@ -349,7 +476,6 @@ class GraphPage(jp.QuasarPage):
 
         """%(json.dumps(self.elements), json.dumps(graph_stylesheet)))
 
-jp.Route('/graph', lambda: GraphPage(dark=True, title="Ook"))
 # @jp.SetRoute('/graph')
 # def search(request):
 #     wp = jp.QuasarPage(dark=True, title="Ook")
@@ -398,9 +524,14 @@ def search(request):
     pc = jp.QPageContainer(a=lay)
     page = jp.QPage(a=pc, padding=False)
 
-    SearchableNodeList(a=page, classes="full-width row q-pa-sm justify-around")
+    NodeSearch(a=page, classes="full-width row q-gutter-sm q-py-sm justify-around")
+
 
     return wp
+
+
+jp.Route('/graph', lambda: GraphPage(dark=True, title="Ook"))
+
 
 parser = argparse.ArgumentParser(description='Run Ook reference manager')
 
