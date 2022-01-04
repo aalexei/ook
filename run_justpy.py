@@ -172,7 +172,8 @@ class NodeSearch(jp.QDiv):
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
                 #av = jp.QAvatar(a=qis, size="xl")
-                jp.Img(a=qis, src=f"/static/img/{n['var_file']['icon']}")
+                lnk=jp.Link(a=qis, href=f"/?view=item&uid={n['uid']}")
+                jp.Img(a=lnk, src=f"/static/img/{n['var_file']['icon']}")
 
                 qis = jp.QItemSection(a=qi)
                 #jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(n['uid'], n.get('title','')))
@@ -257,6 +258,33 @@ def greeter(request):
     print(request.app.state.G)
     return wp
 
+class Info(jp.QDiv):
+    '''
+    Widget displaying info for DB
+    '''
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            # doesn't even have to be reachable
+            s.connect(('10.255.255.255', 1))
+            IP = s.getsockname()[0]
+        except:
+            IP = '127.0.0.1'
+        finally:
+            s.close()
+
+        iplocation = "http://{}:8000".format(IP)
+
+        card = jp.QCard(a=self)
+        csec = jp.QCardSection(a=card)
+        jp.Div(a=csec, text="Location", classes="text-h6")
+        jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
+
+        div1 = jp.Div(a=card)
+        jp.Img(a=div1, id="qrcode")
 
 @jp.SetRoute('/info')
 def search(request):
@@ -404,8 +432,6 @@ class GraphPage(jp.QuasarPage):
         page = jp.QPage(a=pc, padding=False)
 
 
-
-
         cydiv = jp.Div(a=page,id="cy")
 
         self.elements['nodes']=[]
@@ -480,9 +506,83 @@ class GraphPage(jp.QuasarPage):
 # def search(request):
 #     wp = jp.QuasarPage(dark=True, title="Ook")
 
+class OokPage(jp.QuasarPage):
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.on('page_ready', self.page_ready)
+
+        d = jp.Div(a=self, classes='q-pa-md q-gutter-sm')
+        lay = jp.QLayout(a=d, view="HHH Lpr lFr", container=True, style="height: 99vh;", classes="shadow-2 rounded-borders")
+
+        #
+        # Header
+        #
+        h=jp.QHeader(a=lay, elevated=True)
+        tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
+        jp.QBtn(a=tb, flat=True, round=True, dense=True, icon='menu', click=menu_click)
+        jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
+        jp.QSpace(a=tb)
+        jp.QBtn(a=tb, icon="account_circle", flat=True, round=True, dense=True)
+
+        #
+        # Left Drawer
+        #
+        self.left_drawer=jp.QDrawer(a=lay, v_model="drawerleft", elevated=True, width=200,
+                                show_if_above=True)
+        sa = jp.QScrollArea(classes="fit", a=self.left_drawer)
+        ml = jp.QList(a=sa)
+        jp.QItemLabel(a=ml, text="Controls", header=True)
+
+        qi=jp.QItem(a=ml, clickable=True, v_ripple=True, click=self.search_switch)
+        qis=jp.QItemSection(a=qi)
+        jp.QItemLabel(a=qis, text="Search")
+
+        qi=jp.QItem(a=ml, clickable=True, v_ripple=True, click=self.info_switch)
+        qis=jp.QItemSection(a=qi)
+        jp.QItemLabel(a=qis, text="Info")
+
+        # Dark mode toggle
+        qi = jp.QItem(a=sa, v_ripple=True)
+        qis = jp.QItemSection(a=qi)
+        self.dark_mode_toggle=jp.QToggle(a=qis, label="Dark Mode", v_model="value", value=True, input=self.dark_mode_toggle)
+
+        jp.QToggle(a=qis, label="Fullscreen", v_model="fs_value", value=False,
+                   input=self.fullscreen_mode_toggle)
+
+        pc = jp.QPageContainer(a=lay)
+        self.page = jp.QPage(a=pc, padding=False)
+
+        self.content_search = NodeSearch(classes="full-width row q-gutter-sm q-py-sm justify-around")
+        self.content_info = Info(classes="full-width row q-gutter-sm q-py-sm justify-around")
+
+        self.page.add(self.content_search)
+
+    async def info_switch(self, msg):
+        self.page.remove(self.content_search)
+        self.page.add(self.content_info)
+
+    async def search_switch(self, msg):
+        self.page.remove(self.content_info)
+        self.page.add(self.content_search)
+
+    async def dark_mode_toggle(self, msg):
+        wp = msg.page
+        msg.page.dark = wp.dark_mode_toggle.value
+        await msg.page.set_dark_mode(msg.page.dark)
+
+    async def fullscreen_mode_toggle(self, msg):
+        await msg.page.toggle_full_screen()
+
+    async def page_ready(self, msg):
+        pass
 
 
-@jp.SetRoute('/')
+
+
+
+# @jp.SetRoute('/')
 def search(request):
     wp = jp.QuasarPage(dark=True, title="Ook")
     d = jp.Div(a=wp, classes='q-pa-md q-gutter-sm')
@@ -531,6 +631,7 @@ def search(request):
 
 
 jp.Route('/graph', lambda: GraphPage(dark=True, title="Ook"))
+jp.Route('/', lambda: OokPage(dark=True, title="Ook"))
 
 
 parser = argparse.ArgumentParser(description='Run Ook reference manager')
