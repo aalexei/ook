@@ -434,7 +434,7 @@ class BasePage(jp.QuasarPage):
                 dense=True,
                 icon='menu',
                 click=menu_click)
-        jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
+        self.page_title=jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
         jp.QSpace(a=tb)
         jp.QBtn(a=tb,
                 icon="account_circle",
@@ -451,15 +451,17 @@ class BasePage(jp.QuasarPage):
                                     width=200,
                                     show_if_above=True)
         sa = jp.QScrollArea(a=self.left_drawer, classes="fit")
-        self.left_drawer_list = jp.QList(a=sa)
-        jp.QItemLabel(a=self.left_drawer_list,
+
+        jp.QItemLabel(a=sa,
                       text="Controls",
                       header=True)
 
-        self.left_drawer_items()
+        self.left_drawer_list = jp.QList(a=sa)
 
+
+        end_list = jp.QList(a=sa)
         # Dark mode toggle
-        qi = jp.QItem(a=self.left_drawer_list, v_ripple=True)
+        qi = jp.QItem(a=end_list, v_ripple=True)
         qis = jp.QItemSection(a=qi)
         self.dark_mode_toggle=jp.QToggle(a=qis,
                                          label="Dark Mode",
@@ -468,7 +470,7 @@ class BasePage(jp.QuasarPage):
                                          input=self.dark_mode_toggle)
 
         # Full screen toggle
-        qi = jp.QItem(a=self.left_drawer_list, v_ripple=True)
+        qi = jp.QItem(a=end_list, v_ripple=True)
         qis = jp.QItemSection(a=qi)
         jp.QToggle(a=qis,
                    label="Fullscreen",
@@ -483,14 +485,6 @@ class BasePage(jp.QuasarPage):
         pc = jp.QPageContainer(a=lay)
         self.page = jp.QPage(a=pc, padding=False)
 
-        self.set_page_content()
-
-
-    def left_drawer_items(self):
-        pass
-
-    def set_page_content(self):
-        pass
 
     def run(self, request):
         return self
@@ -513,15 +507,10 @@ class SearchPage(BasePage):
         kwargs['title']='Ook Search'
         super().__init__(**kwargs)
 
-    def left_drawer_items(self):
-        pass
-
-    def set_page_content(self):
-        self.search = NodeSearch(a=self.page,
-                            classes="full-width row q-gutter-sm q-py-sm justify-around")
-
     def run(self, request):
-        self.search.update_node_list()
+        search = NodeSearch(a=self.page,
+                            classes="full-width row q-gutter-sm q-py-sm justify-around")
+        search.update_node_list()
         return self
 
 class ViewPage(BasePage):
@@ -530,13 +519,11 @@ class ViewPage(BasePage):
         kwargs['title']='View'
         super().__init__(**kwargs)
 
-    def left_drawer_items(self):
-        pass
 
-    def set_page_content(self):
+    def run(self, request):
         search = NodeSearch(a=self.page,
                             classes="full-width row q-gutter-sm q-py-sm justify-around")
-
+        return self
 
 class InfoPage(BasePage):
 
@@ -544,11 +531,8 @@ class InfoPage(BasePage):
         kwargs['title']='Ook Info'
         super().__init__(**kwargs)
 
-    def left_drawer_items(self):
-        pass
 
-    def set_page_content(self):
-
+    def run(self, request):
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             # doesn't even have to be reachable
@@ -580,6 +564,8 @@ class InfoPage(BasePage):
         };
         </script>
         """%(iplocation)
+
+        return self
 
     async def page_ready(self, msg):
         await self.run_javascript("doqr()")
