@@ -172,12 +172,13 @@ class NodeSearch(jp.QDiv):
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
                 #av = jp.QAvatar(a=qis, size="xl")
-                lnk=jp.Link(a=qis, href=f"/?view=item&uid={n['uid']}")
+                lnk=jp.Link(a=qis, href=f"/view/{n['var_file']['uid']}", target="_blank")
                 jp.Img(a=lnk, src=f"/static/img/{n['var_file']['icon']}")
 
                 qis = jp.QItemSection(a=qi)
+                lnk=jp.Link(a=qis, href=f"/view/{n['uid']}", target="_blank")
                 #jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(n['uid'], n.get('title','')))
-                jp.QItemLabel(a=qis, text=n.get('title',''))
+                jp.QItemLabel(a=lnk, text=n.get('title',''))
                 authors = ', '.join([a['full'] for a in getAuthorList(n)])
                 jp.QItemLabel(a=qis, text=authors, caption=True)
                 fref = formatReference(n)
@@ -191,7 +192,8 @@ class NodeSearch(jp.QDiv):
                     for g in groups:
                         bgcolor = g.get('bgcolor','#eeeeee')
                         fgcolor = g.get('fgcolor','#010101')
-                        c=jp.QChip(a=div,
+                        lnk=jp.Link(a=div, href=f"/view/{g['uid']}", target="_blank")
+                        c=jp.QChip(a=lnk,
                                    square=True,
                                    dense=True,
                                    size="xs",
@@ -249,6 +251,15 @@ class NodeSearch(jp.QDiv):
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
 
+
+
+class NodeView(jp.QDiv):
+    def __init__(self, node):
+        super().__init__()
+
+        jp.Div(a=self, classes="text-h2", text=node['uid'])
+
+
 # prototype for setting up a paralel API
 @jp.SetRoute('/hello')
 def greeter(request):
@@ -256,111 +267,6 @@ def greeter(request):
     name = request.query_params.get('name', 'world')
     wp.html = json.dumps({"value": f"hello {name}"})
     print(request.app.state.G)
-    return wp
-
-class Info(jp.QDiv):
-    '''
-    Widget displaying info for DB
-    '''
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            # doesn't even have to be reachable
-            s.connect(('10.255.255.255', 1))
-            IP = s.getsockname()[0]
-        except:
-            IP = '127.0.0.1'
-        finally:
-            s.close()
-
-        iplocation = "http://{}:8000".format(IP)
-
-        card = jp.QCard(a=self)
-        csec = jp.QCardSection(a=card)
-        jp.Div(a=csec, text="Location", classes="text-h6")
-        jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
-
-        div1 = jp.Div(a=card)
-        jp.Img(a=div1, id="qrcode")
-
-@jp.SetRoute('/info')
-def search(request):
-    wp = jp.QuasarPage(dark=True, title="Ook")
-
-
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # doesn't even have to be reachable
-        s.connect(('10.255.255.255', 1))
-        IP = s.getsockname()[0]
-    except:
-        IP = '127.0.0.1'
-    finally:
-        s.close()
-
-    iplocation = "http://{}:8000".format(IP)
-
-    wp.head_html =""" <script src="/static/js/qrious.min.js"></script>
-    <script>
-    function doqr() {
-     var qr = new QRious({
-         element: document.getElementById('qrcode'),
-         size: 200,
-         value: '%s'
-    })
-    };
-    doqr();
-    </script>
-    """%(iplocation)
-    wp.on('page_ready', page_ready)
-    d = jp.Div(a=wp, classes='q-pa-md q-gutter-sm')
-    lay = jp.QLayout(a=d, view="HHH Lpr lFr", container=True, style="height: 99vh;", classes="shadow-2 rounded-borders")
-
-    #
-    # Header
-    #
-    h=jp.QHeader(a=lay, elevated=True)
-    tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-    jp.QBtn(a=tb, flat=True, round=True, dense=True, icon='menu', click=menu_click)
-    jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
-    jp.QSpace(a=tb)
-    jp.QBtn(a=tb, icon="account_circle", flat=True, round=True, dense=True)
-
-    #
-    # Left Drawer
-    #
-    wp.left_drawer=jp.QDrawer(a=lay, v_model="drawerleft", elevated=True, width=200,
-                              show_if_above=True)
-    sa = jp.QScrollArea(classes="fit", a=wp.left_drawer)
-    ml = jp.QList(a=sa)
-    jp.QItemLabel(a=ml, text="Controls", header=True)
-
-    for name,link in [("Search","/"),("Info","/info")]:
-        qi=jp.QItem(a=ml, clickable=True, v_ripple=True)
-        qis=jp.QItemSection(a=qi)
-        lnk=jp.Link(a=qis, href=link)
-        jp.QItemLabel(a=lnk, text=name)
-
-    # Dark mode toggle
-    qi = jp.QItem(a=sa, v_ripple=True)
-    qis = jp.QItemSection(a=qi)
-    wp.dark_mode_toggle=jp.QToggle(a=qis, label="Dark Mode", v_model="value", value=True, input=dark_mode_toggle)
-    jp.QToggle(a=qis, label="Fullscreen", v_model="fs_value", value=False, input=fullscreen_mode_toggle)
-
-    # IP address
-    pc = jp.QPageContainer(a=lay)
-    page = jp.QPage(a=pc, padding=False)
-
-    card = jp.QCard(a=page)
-    csec = jp.QCardSection(a=card)
-    jp.Div(a=csec, text="Location", classes="text-h6")
-    jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
-    div1 = jp.Div(a=card)
-    jp.Img(a=div1, id="qrcode")
-
     return wp
 
 
@@ -502,11 +408,8 @@ class GraphPage(jp.QuasarPage):
 
         """%(json.dumps(self.elements), json.dumps(graph_stylesheet)))
 
-# @jp.SetRoute('/graph')
-# def search(request):
-#     wp = jp.QuasarPage(dark=True, title="Ook")
 
-class OokPage(jp.QuasarPage):
+class BasePage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -514,58 +417,83 @@ class OokPage(jp.QuasarPage):
         self.on('page_ready', self.page_ready)
 
         d = jp.Div(a=self, classes='q-pa-md q-gutter-sm')
-        lay = jp.QLayout(a=d, view="HHH Lpr lFr", container=True, style="height: 99vh;", classes="shadow-2 rounded-borders")
+        lay = jp.QLayout(a=d,
+                         view="HHH Lpr lFr",
+                         container=True,
+                         style="height: 99vh;",
+                         classes="shadow-2 rounded-borders")
 
         #
         # Header
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-        jp.QBtn(a=tb, flat=True, round=True, dense=True, icon='menu', click=menu_click)
+        jp.QBtn(a=tb,
+                flat=True,
+                round=True,
+                dense=True,
+                icon='menu',
+                click=menu_click)
         jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
         jp.QSpace(a=tb)
-        jp.QBtn(a=tb, icon="account_circle", flat=True, round=True, dense=True)
+        jp.QBtn(a=tb,
+                icon="account_circle",
+                flat=True,
+                round=True,
+                dense=True)
 
         #
         # Left Drawer
         #
-        self.left_drawer=jp.QDrawer(a=lay, v_model="drawerleft", elevated=True, width=200,
-                                show_if_above=True)
-        sa = jp.QScrollArea(classes="fit", a=self.left_drawer)
-        ml = jp.QList(a=sa)
-        jp.QItemLabel(a=ml, text="Controls", header=True)
+        self.left_drawer=jp.QDrawer(a=lay,
+                                    v_model="drawerleft",
+                                    elevated=True,
+                                    width=200,
+                                    show_if_above=True)
+        sa = jp.QScrollArea(a=self.left_drawer, classes="fit")
+        self.left_drawer_list = jp.QList(a=sa)
+        jp.QItemLabel(a=self.left_drawer_list,
+                      text="Controls",
+                      header=True)
 
-        qi=jp.QItem(a=ml, clickable=True, v_ripple=True, click=self.search_switch)
-        qis=jp.QItemSection(a=qi)
-        jp.QItemLabel(a=qis, text="Search")
-
-        qi=jp.QItem(a=ml, clickable=True, v_ripple=True, click=self.info_switch)
-        qis=jp.QItemSection(a=qi)
-        jp.QItemLabel(a=qis, text="Info")
+        self.left_drawer_items()
 
         # Dark mode toggle
-        qi = jp.QItem(a=sa, v_ripple=True)
+        qi = jp.QItem(a=self.left_drawer_list, v_ripple=True)
         qis = jp.QItemSection(a=qi)
-        self.dark_mode_toggle=jp.QToggle(a=qis, label="Dark Mode", v_model="value", value=True, input=self.dark_mode_toggle)
+        self.dark_mode_toggle=jp.QToggle(a=qis,
+                                         label="Dark Mode",
+                                         v_model="value",
+                                         value=True,
+                                         input=self.dark_mode_toggle)
 
-        jp.QToggle(a=qis, label="Fullscreen", v_model="fs_value", value=False,
+        # Full screen toggle
+        qi = jp.QItem(a=self.left_drawer_list, v_ripple=True)
+        qis = jp.QItemSection(a=qi)
+        jp.QToggle(a=qis,
+                   label="Fullscreen",
+                   v_model="fs_value",
+                   value=False,
                    input=self.fullscreen_mode_toggle)
 
+
+        #
+        # Page
+        #
         pc = jp.QPageContainer(a=lay)
         self.page = jp.QPage(a=pc, padding=False)
 
-        self.content_search = NodeSearch(classes="full-width row q-gutter-sm q-py-sm justify-around")
-        self.content_info = Info(classes="full-width row q-gutter-sm q-py-sm justify-around")
+        self.set_page_content()
 
-        self.page.add(self.content_search)
 
-    async def info_switch(self, msg):
-        self.page.remove(self.content_search)
-        self.page.add(self.content_info)
+    def left_drawer_items(self):
+        pass
 
-    async def search_switch(self, msg):
-        self.page.remove(self.content_info)
-        self.page.add(self.content_search)
+    def set_page_content(self):
+        pass
+
+    def run(self, request):
+        return self
 
     async def dark_mode_toggle(self, msg):
         wp = msg.page
@@ -579,60 +507,98 @@ class OokPage(jp.QuasarPage):
         pass
 
 
+class SearchPage(BasePage):
+
+    def __init__(self, **kwargs):
+        kwargs['title']='Ook Search'
+        super().__init__(**kwargs)
+
+    def left_drawer_items(self):
+        pass
+
+    def set_page_content(self):
+        self.search = NodeSearch(a=self.page,
+                            classes="full-width row q-gutter-sm q-py-sm justify-around")
+
+    def run(self, request):
+        self.search.update_node_list()
+        return self
+
+class ViewPage(BasePage):
+
+    def __init__(self, **kwargs):
+        kwargs['title']='View'
+        super().__init__(**kwargs)
+
+    def left_drawer_items(self):
+        pass
+
+    def set_page_content(self):
+        search = NodeSearch(a=self.page,
+                            classes="full-width row q-gutter-sm q-py-sm justify-around")
 
 
+class InfoPage(BasePage):
+
+    def __init__(self, **kwargs):
+        kwargs['title']='Ook Info'
+        super().__init__(**kwargs)
+
+    def left_drawer_items(self):
+        pass
+
+    def set_page_content(self):
+
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            # doesn't even have to be reachable
+            s.connect(('10.255.255.255', 1))
+            IP = s.getsockname()[0]
+        except:
+            IP = '127.0.0.1'
+        finally:
+            s.close()
+
+        iplocation = "http://{}:8000".format(IP)
+
+        card = jp.QCard(a=self.page)
+        csec = jp.QCardSection(a=card)
+        jp.Div(a=csec, text="Location", classes="text-h6")
+        jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
+
+        div1 = jp.Div(a=card)
+        jp.Img(a=div1, id="qrcode")
+
+        self.head_html =""" <script src="/static/js/qrious.min.js"></script>
+        <script>
+        function doqr() {
+        var qr = new QRious({
+            element: document.getElementById('qrcode'),
+            size: 200,
+            value: '%s'
+        })
+        };
+        </script>
+        """%(iplocation)
+
+    async def page_ready(self, msg):
+        await self.run_javascript("doqr()")
 
 # @jp.SetRoute('/')
-def search(request):
-    wp = jp.QuasarPage(dark=True, title="Ook")
-    d = jp.Div(a=wp, classes='q-pa-md q-gutter-sm')
-    lay = jp.QLayout(a=d, view="HHH Lpr lFr", container=True, style="height: 99vh;", classes="shadow-2 rounded-borders")
+# def search(request):
+#     wp = SearchPage(dark=True)
+#     return wp
 
-    #
-    # Header
-    #
-    h=jp.QHeader(a=lay, elevated=True)
-    tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-    jp.QBtn(a=tb, flat=True, round=True, dense=True, icon='menu', click=menu_click)
-    jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
-    jp.QSpace(a=tb)
-    jp.QBtn(a=tb, icon="account_circle", flat=True, round=True, dense=True)
-
-    #
-    # Left Drawer
-    #
-    wp.left_drawer=jp.QDrawer(a=lay, v_model="drawerleft", elevated=True, width=200,
-                              show_if_above=True)
-    sa = jp.QScrollArea(classes="fit", a=wp.left_drawer)
-    ml = jp.QList(a=sa)
-    jp.QItemLabel(a=ml, text="Controls", header=True)
-    for name,link in [("Search","/"),("Info","/info")]:
-        qi=jp.QItem(a=ml, clickable=True, v_ripple=True)
-        qis=jp.QItemSection(a=qi)
-        lnk=jp.Link(a=qis, href=link)
-        jp.QItemLabel(a=lnk, text=name)
-
-    # Dark mode toggle
-    qi = jp.QItem(a=sa, v_ripple=True)
-    qis = jp.QItemSection(a=qi)
-    wp.dark_mode_toggle=jp.QToggle(a=qis, label="Dark Mode", v_model="value", value=True, input=dark_mode_toggle)
-    jp.QToggle(a=qis, label="Fullscreen", v_model="fs_value", value=False, input=fullscreen_mode_toggle)
-
-    #
-    # Search page
-    #
-    pc = jp.QPageContainer(a=lay)
-    page = jp.QPage(a=pc, padding=False)
-
-    NodeSearch(a=page, classes="full-width row q-gutter-sm q-py-sm justify-around")
-
-
-    return wp
-
+# @jp.SetRoute('/info')
+# def search(request):
+#     wp = InfoPage(dark=True)
+#     return wp
 
 jp.Route('/graph', lambda: GraphPage(dark=True, title="Ook"))
-jp.Route('/', lambda: OokPage(dark=True, title="Ook"))
+#jp.Route('/', lambda: OokPage(dark=True, title="Ook"))
 
+jp.Route('/info', lambda request: InfoPage(dark=True).run(request))
+jp.Route('/', lambda request: SearchPage(dark=True).run(request))
 
 parser = argparse.ArgumentParser(description='Run Ook reference manager')
 
