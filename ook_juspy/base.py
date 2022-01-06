@@ -86,7 +86,8 @@ class OokPage(jp.QuasarPage):
         pc = jp.QPageContainer(a=lay)
         self.content = jp.QPage(a=pc,
                                 padding=False,
-                                classes="full-width row q-gutter-sm q-py-sm justify-around" )
+                                #classes="full-width row q-gutter-sm q-py-sm justify-around"
+                                )
 
 
     def run(self, request):
