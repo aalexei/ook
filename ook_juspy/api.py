@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import justpy as jp
 import json
 from .base import OokPage

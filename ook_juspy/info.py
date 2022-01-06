@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import justpy as jp
 import os, sys, socket, json
 

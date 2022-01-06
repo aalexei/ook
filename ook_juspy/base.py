@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import justpy as jp
 
 async def menu_click(self, msg):
