@@ -2,10 +2,99 @@ import justpy as jp
 import json
 from .base import OokPage
 
+# cmd=view
+# citekey=xxx
+# cmd=json
+# citekey=xxx
+
 
 @jp.SetRoute('/api')
 def api(request):
+
+    cmd = request.query_params.get('cmd','none')
+    citekey = request.query_params.get('citekey','')
+
+    G = jp.app.state.G
+
+    if cmd=='view':
+        dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+        if len(dnodes) == 1:
+            dnode = dnodes.one
+            #wp = jp.WebPage()
+            wp = OokPage()
+            wp.redirect = '/view/%s'%dnode['uid']
+            return wp
+
+        elif len(dnodes) > 1:
+            wp = OokPage(dark=True, title="Ook API")
+            jp.Div(a=wp.content, text="Multiple matches to citekey")
+        #     self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
+            return wp
+
+        else:
+            # TODO search for Missing with citekey
+            mnode = G.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
+            if mnode is not None:
+                wp = jp.WebPage()
+                wp.redirect = '/view/%s'%mnode['uid']
+                return wp
+            else:
+                raise Exception('citekey %s not found'%citekey)
+
+    data = {'cmd':cmd, 'citekey':citekey}
+
     wp = OokPage(dark=True, title="Ook API")
-    name = request.query_params.get('name', 'world')
-    wp.html = json.dumps({"value": f"hello {name}"})
+    wp.html = json.dumps(data)
     return wp
+
+# class CiteToJSONHandler(util.BaseHandler):
+#     def set_default_headers(self):
+#         self.set_header("Content-Type", 'application/json')
+
+#     def get(self, citekey):
+
+#         g=self.settings['g']
+#         dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+#         data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':''}
+#         if len(dnodes) == 1:
+#             dnode = dnodes.one
+#             data['title'] = dnode.get('title','')
+#             ref = formatReference(dnode)
+#             data['ref']=ref.get('plain','')
+#             if 'author' in dnode:
+#                 names = dnode['author']
+#             elif 'editor' in dnode:
+#                 names = dnode['editor']
+#             else:
+#                 names = []
+
+#             names2 = []
+#             for name in names:
+#                 given = ' '.join([f[0] for f in name.get('given',[])])
+#                 names2.append(f"{given} {name.get('family','')}")
+#             data['names'] = ', '.join(names2)
+
+
+#         self.write(json.dumps(data))
+
+# class CiteHandler(util.BaseHandler):
+#     def get(self, citekey):
+
+#         g=self.settings['g']
+#         dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+#         if len(dnodes) == 1:
+#             dnode = dnodes.one
+#             self.redirect('/view/%s'%dnode['uid'])
+#         elif len(dnodes) > 1:
+#             self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
+
+#         else:
+#             # TODO search for Missing with citekey
+#             mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
+#             if mnode is not None:
+#                 self.redirect('/view/%s'%mnode['uid'])
+#             else:
+#                 raise tornado.web.HTTPError(status_code=404, log_message="citekey %s not found"%citekey)
