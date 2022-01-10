@@ -153,9 +153,16 @@ class NodeSearch(jp.QDiv):
                 jp.Span(a=lab, inner_html=f" {fref['ref']}")
 
 
+                div = jp.Div(a=qis)
+                if 'citations' in n:
+                    jp.QIcon(a=div, name="group_work")
+                if 'annotated' in n:
+                    jp.QIcon(a=div, name="create")
+                if 'annotate' in n:
+                    # XXX why annotate and annotated?
+                    jp.QIcon(a=div, name="create")
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
-                    div = jp.Div(a=qis)
 
                     for g in groups:
                         bgcolor = g.get('bgcolor','#eeeeee')

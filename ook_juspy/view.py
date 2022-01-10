@@ -34,7 +34,8 @@ async def servepdf(request):
         media_type='application/pdf'
     )
 
-
+async def copy_citekey(self, msg):
+    await msg.page.run_javascript(f"navigator.clipboard.writeText('{msg.target.href}')")
 
 @jp.SetRoute('/view/{uid}')
 async def view(request):
@@ -72,9 +73,26 @@ async def view(request):
 
         jp.Div(a=content, classes="col-12 text-h6 q-pa-sm", inner_html=ref)
 
-
         div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
+        #{% if 'citations' in item %}<i class="sitemap icon"></i>{% end %}
+        #{% if 'annotated' in item['var_file'] %}<i class="pencil alternate icon"></i>{% end %}
+        #{% if 'annotate' in item %}<span class="ui label orange basic"><i class="pencil icon"></i>{{item['annotate']}}</span>{% end %}
+        if 'citations' in item:
+            jp.QIcon(a=div, name="group_work")
+        if 'annotated' in item:
+            jp.QIcon(a=div, name="create")
+        if 'annotate' in item:
+            jp.QIcon(a=div, name="create")
+
         jp.QRating(a=div, value=item.get('rating',0))
+
+        if 'citekey' in item:
+            #jp.Link(a=div, href=f"ook:{item['citekey']}", text=item['citekey'])
+            jp.QBtn(a=div,
+                    #type='a',
+                    href=f"ook:{item['citekey']}",
+                    text=item['citekey'],
+                    click=copy_citekey)
 
 
         div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
@@ -179,6 +197,7 @@ async def view(request):
                 )
 
 
+    div = jp.QDiv(a=content, classes='col-12 q-pa-lg')
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
 
@@ -187,16 +206,17 @@ async def view(request):
         'value':str(v),
     } for k,v in item.items()]
 
-    jp.QTable(a=content,
+    jp.QTable(a=div,
               title='Data for item:',
               row_key='key',
-              classes='col-12',
+              classes='',
               color='info',
               columns=columns,
-              selection="single",
+              #selection="single",
               wrap_cells=True,
               dense=True,
               data=data)
+
     # t = jp.QMarkupTable(a=content, classes="col-12")
     # th = jp.Thead(a=t)
     # tr = jp.Tr(a=th)
