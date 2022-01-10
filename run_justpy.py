@@ -3,6 +3,7 @@ import os, sys, socket, json
 from pathlib import Path
 import justpy as jp
 import argparse, logging
+import starlette
 
 from ook_core.ook import OokGraph
 from ook_core.eek import collectEeks
@@ -10,7 +11,7 @@ from ook_core.eek import collectEeks
 from ook_juspy.graph import graph_stylesheet
 from ook_juspy.info import info
 from ook_juspy.search import search
-from ook_juspy.view import view
+from ook_juspy.view import view, servepdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
 
@@ -19,6 +20,7 @@ from ook_juspy.api import api
 #     level=logging.INFO,
 #     )
 
+jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 
 # jp.Route('/', lambda request: SearchPage(dark=True).run(request))
 

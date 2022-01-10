@@ -1,8 +1,40 @@
 import justpy as jp
 
+class Link(jp.Span):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.classes="q-pa-xs"
+        self.style="hover:bg-blue-700;"
+        self.ripple=True
+
+        def default_click(self, msg):
+            print('click on ', self.href)
+            return True
+
+        self.on('click', default_click)
+
+class Link2(jp.QBtn):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.flat = True
+        self.dense = True
+        self.no_caps = True
+        self.align = 'left'
+        self.padding = "xs"
+        #self.stretch = False
+        self.classes = "text-left"
+        self.type = 'a'
+
+
+class Link(jp.Link):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.style = 'text-decoration:none;'
+        #self.tex_color = 'text-black'
+
 async def menu_click(self, msg):
     wp = msg.page
-    await wp.left_drawer.run_method('toggle()', msg.websocket)
+    await wp.drawer.run_method('toggle()', msg.websocket)
 
 async def dark_mode_toggle(self, msg):
     wp = msg.page
@@ -17,24 +49,20 @@ class OokPage(jp.QuasarPage):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        d = jp.Div(a=self, classes='q-pa-md q-gutter-sm')
+        #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
+        d = jp.Div(a=self)
         lay = jp.QLayout(a=d,
-                         view="HHH Lpr lFr",
-                         container=True,
-                         style="height: 99vh;",
-                         classes="shadow-2 rounded-borders")
+                         view="hHh lpR fFf",
+                         container=False,
+                         #style="height: 100vh;",
+                         #classes="shadow-2 rounded-borders"
+                         )
 
         #
         # Header
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-        jp.QBtn(a=tb,
-                flat=True,
-                round=True,
-                dense=True,
-                icon='menu',
-                click=menu_click)
         self.page_title=jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
         jp.QSpace(a=tb)
         jp.QBtn(a=tb,
@@ -42,22 +70,33 @@ class OokPage(jp.QuasarPage):
                 flat=True,
                 round=True,
                 dense=True)
+        jp.QBtn(a=tb,
+                flat=True,
+                round=True,
+                dense=True,
+                icon='menu',
+                click=menu_click)
+
 
         #
-        # Left Drawer
+        # Drawer
         #
-        self.left_drawer=jp.QDrawer(a=lay,
-                                    v_model="drawerleft",
-                                    elevated=True,
-                                    width=200,
-                                    show_if_above=True)
-        sa = jp.QScrollArea(a=self.left_drawer, classes="fit")
+        self.drawer=jp.QDrawer(a=lay,
+                               v_model="drawer",
+                               side='right',
+                               elevated=True,
+                               overlay=True,
+                               width=200,
+                               )
+        sa = jp.QScrollArea(a=self.drawer, classes="fit")
+        # self.drawer.run_method('hide()',None)
+
 
         jp.QItemLabel(a=sa,
                       text="Controls",
                       header=True)
 
-        self.left_drawer_list = jp.QList(a=sa)
+        self.drawer_list = jp.QList(a=sa)
 
 
         end_list = jp.QList(a=sa)

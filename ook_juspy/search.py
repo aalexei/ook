@@ -1,5 +1,5 @@
 import justpy as jp
-from .base import OokPage
+from .base import OokPage, Link
 from math import ceil
 
 from ook_core.ook import OokGraph, getAuthorList, formatReference
@@ -137,18 +137,21 @@ class NodeSearch(jp.QDiv):
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
                 #av = jp.QAvatar(a=qis, size="xl")
-                lnk=jp.Link(a=qis, href=f"/view/{n['var_file']['uid']}", target="_blank")
+                lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}", target="_blank")
                 jp.Img(a=lnk, src=f"/static/img/{n['var_file']['icon']}")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=jp.Link(a=qis, href=f"/view/{n['uid']}", target="_blank")
+                lnk=Link(a=qis, href=f"/view/{n['uid']}", target="_blank")
                 #jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(n['uid'], n.get('title','')))
                 jp.QItemLabel(a=lnk, text=n.get('title',''))
                 authors = ', '.join([a['full'] for a in getAuthorList(n)])
                 jp.QItemLabel(a=qis, text=authors, caption=True)
+                lab = jp.QItemLabel(a=qis, caption=True)
                 fref = formatReference(n)
-                ref = f"<i>{fref['name']}</i>, {fref['ref']}"
-                jp.QItemLabel(a=qis, inner_html=ref, caption=True)
+                lnk = Link(a=lab, href=f"/view/{fref['uid']}", target="_blank")
+                jp.I(a=lnk, text=fref['name'])
+                jp.Span(a=lab, inner_html=f" {fref['ref']}")
+
 
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
@@ -157,7 +160,7 @@ class NodeSearch(jp.QDiv):
                     for g in groups:
                         bgcolor = g.get('bgcolor','#eeeeee')
                         fgcolor = g.get('fgcolor','#010101')
-                        lnk=jp.Link(a=div, href=f"/view/{g['uid']}", target="_blank")
+                        lnk=Link(a=div, href=f"/view/{g['uid']}", target="_blank")
                         c=jp.QChip(a=lnk,
                                    square=True,
                                    dense=True,
