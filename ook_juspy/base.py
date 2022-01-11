@@ -1,6 +1,6 @@
 import justpy as jp
 
-class Link(jp.Span):
+class Link2(jp.Span):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.classes="q-pa-xs"
@@ -13,20 +13,21 @@ class Link(jp.Span):
 
         self.on('click', default_click)
 
-class Link2(jp.QBtn):
+class Link(jp.QBtn):
     def __init__(self, **kwargs):
+
         super().__init__(**kwargs)
         self.flat = True
         self.dense = True
         self.no_caps = True
         self.align = 'left'
-        self.padding = "xs"
+        self.padding = "none"
         #self.stretch = False
-        self.classes = "text-left"
+        #self.classes = "text-left"
         self.type = 'a'
 
 
-class Link(jp.Link):
+class Link3(jp.Link):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.style = 'text-decoration:none;'
@@ -63,7 +64,16 @@ class OokPage(jp.QuasarPage):
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-        self.page_title=jp.QToolbarTitle(a=tb, text="Ook: house_of_wisdom")
+        # jp.QToolbarTitle(a=tb, text="Ook")
+        jp.QBtn(a=tb,
+                type="a",
+                href="/",
+                text="Ook",
+                #flat=True,
+                #dense=True,
+                no_caps=True,
+                )
+        self.page_title=jp.QToolbarTitle(a=tb, classes="text-subtitle1", text="Ook database")
         jp.QSpace(a=tb)
         jp.QBtn(a=tb,
                 icon="account_circle",

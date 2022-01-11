@@ -52,12 +52,16 @@ async def view(request):
 
     kind = item['kind']
 
+
+
     if kind=='Document':
         jp.Div(a=content, classes="text-h4 q-pa-sm", text=item['title'], dense=True)
+        wp.page_title.text=item['title']
+        wp.title=item['title']
 
         div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
         for author in getAuthorList(item):
-            lnk=Link(a=div, href=f"/view/{author['uid']}", target="_blank")
+            lnk=Link(a=div, href=f"/view/{author['uid']}")
             jp.Span(a=lnk, text=author['full'], classes="q-pa-sm")
 
             c=jp.QChip(a=lnk,
@@ -68,15 +72,27 @@ async def view(request):
                         color="secondary",
                     )
 
+
+        div = jp.Div(a=content, classes="col-12")
+        if 'citekey' in item:
+            chip=jp.QChip(a=div,
+                          color="gray",
+                          square=True,
+                          )
+            av = jp.QAvatar(a=chip)
+            jp.QBtn(a=av,
+                    icon="content_copy",
+                    href=f"ook:{item['citekey']}",
+                    click=copy_citekey,
+                    flat=True,
+                    dense=True)
+            jp.Span(a=chip, text=item['citekey'])
         fref = formatReference(item)
         ref = f"<i>{fref['name']}</i>, {fref['ref']}"
-
-        jp.Div(a=content, classes="col-12 text-h6 q-pa-sm", inner_html=ref)
+        jp.Div(a=div, classes="text-h6 q-pa-sm", inner_html=ref)
 
         div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
-        #{% if 'citations' in item %}<i class="sitemap icon"></i>{% end %}
-        #{% if 'annotated' in item['var_file'] %}<i class="pencil alternate icon"></i>{% end %}
-        #{% if 'annotate' in item %}<span class="ui label orange basic"><i class="pencil icon"></i>{{item['annotate']}}</span>{% end %}
+
         if 'citations' in item:
             jp.QIcon(a=div, name="group_work")
         if 'annotated' in item:
@@ -86,13 +102,6 @@ async def view(request):
 
         jp.QRating(a=div, value=item.get('rating',0))
 
-        if 'citekey' in item:
-            #jp.Link(a=div, href=f"ook:{item['citekey']}", text=item['citekey'])
-            jp.QBtn(a=div,
-                    #type='a',
-                    href=f"ook:{item['citekey']}",
-                    text=item['citekey'],
-                    click=copy_citekey)
 
 
         div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
@@ -103,7 +112,7 @@ async def view(request):
             for g in groups:
                 bgcolor = g.get('bgcolor','#eeeeee')
                 fgcolor = g.get('fgcolor','#010101')
-                lnk=Link(a=div, href=f"/view/{g['uid']}", target="_blank")
+                lnk=Link(a=div, href=f"/view/{g['uid']}")
                 c=jp.QChip(a=lnk,
                             square=True,
                             dense=False,
@@ -120,10 +129,13 @@ async def view(request):
             )
 
 
+
     elif kind=='Person':
         name = ' '.join(item['given']) + ' ' + item['family']
 
         jp.Div(a=content, classes="text-h4 q-pa-sm", text=name, dense=True)
+        wp.page_title.text=name
+        wp.title=name
 
         # Collect documents by person
         docs = item.inN('e.kind = "Author"')
@@ -170,8 +182,14 @@ async def view(request):
         #                  theme='ag-theme-alpine-dark')
 
 
+
+
     elif kind=='Group':
         jp.Div(a=content, classes="text-h4 q-pa-sm", text=item['name'], dense=True)
+        wp.page_title.text=item['name']
+        wp.title=item['name']
+
+
 
     elif kind=='File':
 
@@ -189,15 +207,19 @@ async def view(request):
         else:
             full_path = G.filepath(item)
             wp.page_title.text=parent['title']
+            wp.title=parent['title']
             jp.Iframe(a=content, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
+
+
 
     else:
         jp.Div(a=content, classes="text-h4 q-pa-sm col-12",
                 text="Specialised view not implemented"
                 )
+        wp.page_title.text=''
 
 
-    div = jp.QDiv(a=content, classes='col-12 q-pa-lg')
+    div = jp.QDiv(a=content, classes='col-12 q-pa-xl')
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
 
@@ -210,7 +232,6 @@ async def view(request):
               title='Data for item:',
               row_key='key',
               classes='',
-              color='info',
               columns=columns,
               #selection="single",
               wrap_cells=True,

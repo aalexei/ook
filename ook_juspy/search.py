@@ -134,21 +134,29 @@ class NodeSearch(jp.QDiv):
         for n in nodes:
             qi = jp.QItem(a=nlist, classes="text-body1")
 
+
+
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
                 #av = jp.QAvatar(a=qis, size="xl")
-                lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}", target="_blank")
+                lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}")
                 jp.Img(a=lnk, src=f"/static/img/{n['var_file']['icon']}")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=Link(a=qis, href=f"/view/{n['uid']}", target="_blank")
-                #jp.QItemLabel(a=qis, inner_html='<a class="text-blue-grey-6 text-bold" style="text-decoration: none;" href="/view/{}" target="_blank">{}</a>'.format(n['uid'], n.get('title','')))
-                jp.QItemLabel(a=lnk, text=n.get('title',''))
-                authors = ', '.join([a['full'] for a in getAuthorList(n)])
-                jp.QItemLabel(a=qis, text=authors, caption=True)
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.Span(a=lnk, text=n.get('title',''), classes="text-left text-h6")
+
+                # authors = ', '.join([a['full'] for a in getAuthorList(n)])
+                # lab = jp.QItemLabel(a=qis, text=authors, caption=True)
+                lab = jp.QItemLabel(a=qis, caption=True)
+                for author in getAuthorList(n):
+                    lnk = Link(a=lab, href=f"/view/{author['uid']}")
+                    jp.Span(a=lnk, text=author['full'], classes="text-subtitle1")
+                    # TODO change full to var_fullname, or provide functions
+
                 lab = jp.QItemLabel(a=qis, caption=True)
                 fref = formatReference(n)
-                lnk = Link(a=lab, href=f"/view/{fref['uid']}", target="_blank")
+                lnk = Link(a=lab, href=f"/view/{fref['uid']}")
                 jp.I(a=lnk, text=fref['name'])
                 jp.Span(a=lab, inner_html=f" {fref['ref']}")
 
@@ -167,19 +175,29 @@ class NodeSearch(jp.QDiv):
                     for g in groups:
                         bgcolor = g.get('bgcolor','#eeeeee')
                         fgcolor = g.get('fgcolor','#010101')
-                        lnk=Link(a=div, href=f"/view/{g['uid']}", target="_blank")
-                        c=jp.QChip(a=lnk,
+                        lnk=Link(a=div, href=f"/view/{g['uid']}")
+                        jp.QChip(a=lnk,
                                    square=True,
                                    dense=True,
                                    size="xs",
                                    icon="bookmark",
-                                   style=f"background-color: {bgcolor}; color: {fgcolor};",
                                    text=g['name'],
+                                   style=f"background-color: {bgcolor}; color: {fgcolor};",
                                    classes="text-caption")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QToggle(a=qis, v_model="toggle_value", dense=True, color="yellow", size="xs", keep_color=True)
-                jp.QRating(a=qis, size="1em", value=n.get('rating',0), classes="q-py-sm")
+                jp.QCheckbox(a=qis,
+                             v_model="toggle_value",
+                             dense=True,
+                             size="xs",
+                             keep_color=True)
+                jp.QRating(a=qis,
+                           size="1em",
+                           value=n.get('rating',0),
+                           color="primary",
+                           classes="q-py-sm")
+
+
 
             elif n['kind'] == 'Person':
                 qis = jp.QItemSection(a=qi, avatar=True)
@@ -192,6 +210,8 @@ class NodeSearch(jp.QDiv):
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
 
+
+
             elif n['kind'] == 'Group':
                 qis = jp.QItemSection(a=qi, avatar=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
@@ -202,6 +222,8 @@ class NodeSearch(jp.QDiv):
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+
 
             elif n['kind'] == 'Missing':
                 qis = jp.QItemSection(a=qi, avatar=True)
@@ -214,6 +236,8 @@ class NodeSearch(jp.QDiv):
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_cite_count'])
+
+
 
             elif n['kind'] == 'Source':
                 qis = jp.QItemSection(a=qi, avatar=True)
