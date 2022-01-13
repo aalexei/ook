@@ -9,6 +9,7 @@ async def info_page_ready(self, msg):
 @jp.SetRoute('/info')
 async def info(request):
     wp = OokPage(dark=True, title="Ook Info")
+    wp.info_btn.disable=True
 
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -22,8 +23,8 @@ async def info(request):
 
     iplocation = "http://{}:8000".format(IP)
 
-    div = jp.Div(a=wp.content, classes="col-6")
-    card = jp.QCard(a=div)
+    row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+    card = jp.QCard(a=row)
     csec = jp.QCardSection(a=card)
     jp.Div(a=csec, text="Location", classes="text-h6")
     jp.Div(a=csec, text=iplocation, classes="text-subtitle2")

@@ -1,5 +1,5 @@
 import justpy as jp
-from .base import OokPage, Link
+from .base import OokPage, Link, ratingChange, GroupChip
 from math import ceil
 
 from ook_core.ook import OokGraph, getAuthorList, formatReference
@@ -12,22 +12,26 @@ class NodeSearch(jp.QDiv):
     nodes_per_page = 20
     sort_orders = {
         "Document":{"Modified":'n.data.mtime DESC',
+                    "Created":'n.data.ctime DESC',
                     "Title":'n.data.title COLLATE NOCASE ASC',
-                    # "Citekey":'n.data.citekey DESC',
                     "Rating":'n.data.rating DESC',
                     "Year":'json_extract(n.data.date, "$[0]") DESC'},
         "Person":{"Modified":'n.data.mtime DESC',
-                "Family":'n.data.family ASC',
+                  "Created":'n.data.ctime DESC',
+                  "Family":'n.data.family ASC',
                   "Publications":'n.data.var_doc_count DESC'},
         "Group":{"Modified":'n.data.mtime DESC',
-                "Name":'n.data.name COLLATE NOCASE ASC',
-                "Items":'n.data.var_doc_count DESC'},
+                 "Created":'n.data.ctime DESC',
+                 "Name":'n.data.name COLLATE NOCASE ASC',
+                 "Items":'n.data.var_doc_count DESC'},
         "Source":{"Modified":'n.data.mtime DESC',
-                "Name":'n.data.name COLLATE NOCASE ASC',
+                  "Created":'n.data.ctime DESC',
+                  "Name":'n.data.name COLLATE NOCASE ASC',
                   "Items":'n.data.var_doc_count DESC'},
         "Missing":{"Modified":'n.data.mtime DESC',
-                    "Citekey":'n.data.citekey DESC',
-                    "Cites":'n.data.var_cite_count DESC'},
+                   "Created":'n.data.ctime DESC',
+                   "Citekey":'n.data.citekey DESC',
+                   "Cites":'n.data.var_cite_count DESC'},
     }
 
     def __init__(self, **kwargs):
@@ -148,10 +152,19 @@ class NodeSearch(jp.QDiv):
 
                 # authors = ', '.join([a['full'] for a in getAuthorList(n)])
                 # lab = jp.QItemLabel(a=qis, text=authors, caption=True)
-                lab = jp.QItemLabel(a=qis, caption=True)
+                lab = jp.QItemLabel(a=qis)
                 for author in getAuthorList(n):
-                    lnk = Link(a=lab, href=f"/view/{author['uid']}")
-                    jp.Span(a=lnk, text=author['full'], classes="text-subtitle1")
+                    lnk = Link(a=lab, href=f"/view/{author['uid']}", classes="text-subtitle1")
+                    sp=jp.Span(a=lnk, text=author['full'])
+
+                    c=jp.QBadge(a=sp,
+                                align="top",
+                                #square=True,
+                                #dense=True,
+                                size="xs",
+                                text=author['count'],
+                                color="indigo-4",
+                            )
                     # TODO change full to var_fullname, or provide functions
 
                 lab = jp.QItemLabel(a=qis, caption=True)
@@ -173,17 +186,18 @@ class NodeSearch(jp.QDiv):
                 if len(groups)>0:
 
                     for g in groups:
-                        bgcolor = g.get('bgcolor','#eeeeee')
-                        fgcolor = g.get('fgcolor','#010101')
-                        lnk=Link(a=div, href=f"/view/{g['uid']}")
-                        jp.QChip(a=lnk,
-                                   square=True,
-                                   dense=True,
-                                   size="xs",
-                                   icon="bookmark",
-                                   text=g['name'],
-                                   style=f"background-color: {bgcolor}; color: {fgcolor};",
-                                   classes="text-caption")
+                        GroupChip(a=div, node=g)
+                        # bgcolor = g.get('bgcolor','#eeeeee')
+                        # fgcolor = g.get('fgcolor','#010101')
+                        # lnk=Link(a=div, href=f"/view/{g['uid']}")
+                        # jp.QChip(a=lnk,
+                        #            square=True,
+                        #            dense=True,
+                        #            #size="xs",
+                        #            icon="bookmark",
+                        #            text=g['name'],
+                        #            style=f"background-color: {bgcolor}; color: {fgcolor};",
+                        #            classes="text-caption")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QCheckbox(a=qis,
@@ -191,12 +205,14 @@ class NodeSearch(jp.QDiv):
                              dense=True,
                              size="xs",
                              keep_color=True)
-                jp.QRating(a=qis,
+                rat = jp.QRating(a=qis,
                            size="1em",
                            value=n.get('rating',0),
                            color="primary",
                            classes="q-py-sm")
 
+                rat.item = n
+                rat.on('input', ratingChange)
 
 
             elif n['kind'] == 'Person':
@@ -255,6 +271,7 @@ class NodeSearch(jp.QDiv):
 @jp.SetRoute('/')
 async def search(request):
     wp = OokPage(dark=True, title="Ook Seach")
+    wp.search_btn.disable=True
 
     #wp.G = jp.app.state.G
 

@@ -37,7 +37,7 @@ if __name__ == "__main__":
         raise Exception('db does not exit')
 
     G = OokGraph((dbdirpath/"graph.db").as_posix())
-
+    collectEeks(G.ookeekdir)
     jp.app.state.G = G
 
     jp.justpy()

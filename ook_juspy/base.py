@@ -45,6 +45,16 @@ async def dark_mode_toggle(self, msg):
 async def fullscreen_mode_toggle(self, msg):
     await msg.page.toggle_full_screen()
 
+async def ratingChange(self, msg):
+    if msg.target.value == 0:
+        if 'rating' in  msg.target.item:
+            del msg.target.item['rating']
+    else:
+        msg.target.item['rating'] = msg.target.value
+
+    msg.target.item.save()
+    #print(msg.target.item, msg.target.value)
+
 class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
@@ -95,7 +105,7 @@ class OokPage(jp.QuasarPage):
                                v_model="drawer",
                                side='right',
                                elevated=True,
-                               overlay=True,
+                               #overlay=True,
                                width=200,
                                )
         sa = jp.QScrollArea(a=self.drawer, classes="fit")
@@ -106,23 +116,41 @@ class OokPage(jp.QuasarPage):
                       text="Controls",
                       header=True)
 
+        pre_list = jp.QList(a=sa)
+
+        self.search_btn = jp.QBtn(a=pre_list,
+                text='Search',
+                icon='search',
+                href='/',
+                type='a',
+                classes="full-width",
+                align="between")
+
+        self.info_btn = jp.QBtn(a=pre_list,
+                text='Info',
+                icon='info',
+                href='/info',
+                type='a',
+                classes="full-width",
+                align="between")
+
         self.drawer_list = jp.QList(a=sa)
 
 
-        end_list = jp.QList(a=sa)
+        post_list = jp.QList(a=sa)
         # Dark mode toggle
-        qi = jp.QItem(a=end_list, v_ripple=True)
-        qis = jp.QItemSection(a=qi)
-        self.dark_mode_toggle=jp.QToggle(a=qis,
+        qi = jp.QItem(a=post_list, v_ripple=True)
+        #qis = jp.QItemSection(a=qi)
+        self.dark_mode_toggle=jp.QToggle(a=qi,
                                          label="Dark Mode",
                                          v_model="value",
                                          value=True,
                                          input=self.dark_mode_toggle)
 
         # Full screen toggle
-        qi = jp.QItem(a=end_list, v_ripple=True)
-        qis = jp.QItemSection(a=qi)
-        jp.QToggle(a=qis,
+        qi = jp.QItem(a=post_list, v_ripple=True)
+        #qis = jp.QItemSection(a=qi)
+        jp.QToggle(a=qi,
                    label="Fullscreen",
                    v_model="fs_value",
                    value=False,
@@ -152,3 +180,22 @@ class OokPage(jp.QuasarPage):
 
     async def page_ready(self, msg):
         pass
+
+
+class GroupChip(Link):
+    def __init__(self, **args):
+        super().__init__(**args)
+        g = self.node
+        bgcolor = g.get('bgcolor','#eeeeee')
+        fgcolor = g.get('fgcolor','#010101')
+        self.href = f"/view/{g['uid']}"
+        c=jp.QChip(a=self,
+                    square=True,
+                    dense=False,
+                    size="xs",
+                    #icon="bookmark",
+                    style=f"background-color: {bgcolor}; color: {fgcolor};",
+                    #text=g['name'],
+                    classes="text-caption col-min")
+        jp.QAvatar(a=c, text=g.get('var_doc_count',0), color="blue-grey-3")
+        jp.Span(a=c, text=g['name'])

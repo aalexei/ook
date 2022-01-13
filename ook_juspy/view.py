@@ -1,12 +1,11 @@
 import justpy as jp
-import json
+import json, string
 import starlette
-from .base import OokPage, Link
-from ook_core.ook import OokGraph, getAuthorList, formatReference
+from .base import OokPage, Link, ratingChange, GroupChip
+from ook_core.ook import OokGraph, getAuthorList, formatReference, stripNonAlnum
 
 async def show(self, msg):
     print(msg)
-
 
 class ItemView(jp.QDiv):
     def __init__(self, item):
@@ -14,6 +13,83 @@ class ItemView(jp.QDiv):
 
         jp.Div(a=self, classes="text-h2", text=item['uid'])
 
+# async def page_grid_ready(self, msg):
+#     page = msg.page
+#     page.grid.run_api('sizeColumnsToFit()', page)
+
+
+def cleanTitle(text):
+    '''
+    strip out characters like "\n"
+    '''
+    allowed = string.ascii_letters+string.digits+' '+string.punctuation
+    return ''.join(x for x in text if x in allowed)
+
+
+def createDocTable(docs):
+
+    columns = [{'name':'year', 'field':'year', 'label':'Year', 'align':'left', 'sortable': True,
+                #'format': "(val, row) => `${row.rating}%`"
+                },
+                {'name':'title', 'field':'title', 'label':'Title', 'align':'left', 'sortable': True},
+                {'name':'rating', 'field':'rating', 'label':'Rating', 'align':'left', 'sortable': True},
+                #{'name':'citekey', 'field':'citekey', 'label':'Citekey', 'align':'left'}
+                ]
+
+    data = [{
+        'uid':d['uid'],
+        'year':d.get('date',[0])[0],
+        'title':d.get('title','?'),
+        'rating':d.get('rating',''),
+    } for d in docs]
+
+    tab = jp.QTable(#a=row,
+                    title='%d publications in DB:'%len(docs),
+                    row_key='uid',
+                    classes='col',
+                    columns=columns,
+                    wrap_cells=True,
+                    selection="single",
+                    dense=True,
+                    data=data)
+
+    tab.on('update:selected', show)
+
+    # options = {
+    #     'defaultColDef':{
+    #         'sortable': True,
+    #         'resizable': True,
+    #     },
+    #     'columnDefs':[
+    #         {'headerName':'Year', 'field':'year'},
+    #         {'headerName':'Title', 'field':'title', 'flex':1},
+    #         {'headerName':'Rating', 'field':'rating'},
+    #         ],
+    #     'rowData':data,
+    #     }
+    # wp.grid = jp.AgGrid(a=row, options=options,
+    #                  style='height: 200px; width: 100%; margin: 0.25em',
+    #                  theme='ag-theme-alpine-dark')
+
+    # wp.on('page_ready', page_grid_ready)
+
+    return tab
+
+# async def file_page_ready(self, msg):
+#     wp = msg.page
+
+#     # initialDoc: 'http://localhost:8000/file/%s',
+#     cmd = """
+#     WebViewer({
+#         path: 'static/lib',
+#         licenseKey: 'dcDVG45jqfuisi3N2mHF',
+#         initialDoc: 'https://pdftron.s3.amazonaws.com/downloads/pl/demo-annotated.pdf',
+#     }, document.getElementById('viewer')).then(instance => {
+#         const { documentViewer } = instance;
+#         });
+#     """
+#     print(cmd)
+#     await wp.run_javascript(cmd)
 
 #@jp.SetRoute('/file/{uid}')
 async def servepdf(request):
@@ -48,36 +124,41 @@ async def view(request):
         raise Exception('No item with requested uid')
 
     wp = OokPage(dark=True, title="Ook Item")
-    content = jp.Div(a=wp.content, classes="row fit items-start")
 
     kind = item['kind']
 
 
 
     if kind=='Document':
-        jp.Div(a=content, classes="text-h4 q-pa-sm", text=item['title'], dense=True)
-        wp.page_title.text=item['title']
-        wp.title=item['title']
+        # Title
+        title = item.get('title','?')
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="col text-h4 q-pa-sm", text=title, dense=True)
+        wp.page_title.text=title
+        wp.title=cleanTitle(title)
 
-        div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
+        # Authors
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         for author in getAuthorList(item):
-            lnk=Link(a=div, href=f"/view/{author['uid']}")
-            jp.Span(a=lnk, text=author['full'], classes="q-pa-sm")
+            lnk=Link(a=row, classes="col-min", href=f"/view/{author['uid']}")
+            sp=jp.Span(a=lnk, text=author['full'], classes="q-pa-sm text-h6")
 
-            c=jp.QChip(a=lnk,
-                        square=True,
-                        dense=True,
+            c=jp.QBadge(a=sp,
+                        align="top",
+                        #square=True,
+                        #dense=True,
                         size="xs",
                         text=author['count'],
                         color="secondary",
                     )
 
-
-        div = jp.Div(a=content, classes="col-12")
+        # Citekey and ref
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         if 'citekey' in item:
-            chip=jp.QChip(a=div,
+            chip=jp.QChip(a=row,
                           color="gray",
                           square=True,
+                          classes="col-min text-body2"
                           )
             av = jp.QAvatar(a=chip)
             jp.QBtn(a=av,
@@ -89,110 +170,119 @@ async def view(request):
             jp.Span(a=chip, text=item['citekey'])
         fref = formatReference(item)
         ref = f"<i>{fref['name']}</i>, {fref['ref']}"
-        jp.Div(a=div, classes="text-h6 q-pa-sm", inner_html=ref)
+        jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
-        div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
 
+        # Symbols Rating and Groups
+        row = jp.Div(a=wp.content, classes="row fit items-center text-body1 q-px-sm")
         if 'citations' in item:
-            jp.QIcon(a=div, name="group_work")
+            jp.QIcon(a=row, name="group_work", classes="q-px-md")
         if 'annotated' in item:
-            jp.QIcon(a=div, name="create")
+            jp.QIcon(a=row, name="create", classes="q-px-sm")
+
+        rat = jp.QRating(a=row, value=item.get('rating',0), classes="q-px-md")
+        rat.item = item
+        rat.on('input', ratingChange)
+
         if 'annotate' in item:
-            jp.QIcon(a=div, name="create")
+            jp.QChip(a=row, text=item['annotate'], icon="create", classes="q-px-md")
 
-        jp.QRating(a=div, value=item.get('rating',0))
+        jp.QBtn(a=row, text="Groups:", classes="q-pl-md")
 
-
-
-        div=jp.Div(a=content, classes="col-12 text-h6 q-pa-sm")
         groups = item.outN('n.kind = "Group"')
-        if len(groups)>0:
-            div = jp.Div(a=div)
 
-            for g in groups:
-                bgcolor = g.get('bgcolor','#eeeeee')
-                fgcolor = g.get('fgcolor','#010101')
-                lnk=Link(a=div, href=f"/view/{g['uid']}")
-                c=jp.QChip(a=lnk,
-                            square=True,
-                            dense=False,
-                            size="xs",
-                            icon="bookmark",
-                            style=f"background-color: {bgcolor}; color: {fgcolor};",
-                            text=g['name'],
-                            classes="text-caption")
+        for g in groups:
+            GroupChip(a=row, node=g)
+            # bgcolor = g.get('bgcolor','#eeeeee')
+            # fgcolor = g.get('fgcolor','#010101')
+            # lnk=Link(a=row, href=f"/view/{g['uid']}", classes="q-px-sm")
+            # c=jp.QChip(a=lnk,
+            #             square=True,
+            #             dense=False,
+            #             size="xs",
+            #             #icon="bookmark",
+            #             style=f"background-color: {bgcolor}; color: {fgcolor};",
+            #             #text=g['name'],
+            #             classes="text-caption col-min")
+            # jp.QAvatar(a=c, text=g.get('var_doc_count',0), color="blue-grey-3")
+            # jp.Span(a=c, text=g['name'])
 
-
-        jp.Div(a=content,
-            classes="text-body1 col-12 q-pa-sm",
+        # Abstract
+        row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
+        jp.Div(a=row,
+            classes="text-body1 q-pa-sm col-11 text-justify",
             text=item.get('abstract',''),
             )
+
+        # Files
+        row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
 
 
 
     elif kind=='Person':
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         name = ' '.join(item['given']) + ' ' + item['family']
 
-        jp.Div(a=content, classes="text-h4 q-pa-sm", text=name, dense=True)
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=name, dense=True)
         wp.page_title.text=name
         wp.title=name
 
         # Collect documents by person
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         docs = item.inN('e.kind = "Author"')
+        row.add(createDocTable(docs))
+        # columns = [{'name':'year', 'field':'year', 'label':'Year', 'align':'left', 'sortable': True},
+        #            {'name':'title', 'field':'title', 'label':'Title', 'align':'left', 'sortable': True},
+        #            {'name':'rating', 'field':'rating', 'label':'Rating', 'align':'left', 'sortable': True},
+        #            #{'name':'citekey', 'field':'citekey', 'label':'Citekey', 'align':'left'}
+        #            ]
 
-        columns = [{'name':'year', 'field':'year', 'label':'Year', 'align':'left', 'sortable': True},
-                   {'name':'title', 'field':'title', 'label':'Title', 'align':'left', 'sortable': True},
-                   {'name':'rating', 'field':'rating', 'label':'Rating', 'align':'left', 'sortable': True},
-                   #{'name':'citekey', 'field':'citekey', 'label':'Citekey', 'align':'left'}
-                   ]
+        # data = [{
+        #     'uid':d['uid'],
+        #     'year':d.get('date',[0])[0],
+        #     'title':d.get('title','?'),
+        #     'rating':d.get('rating',''),
+        # } for d in docs]
 
-        data = [{
-            'uid':d['uid'],
-            'year':d.get('date',[0])[0],
-            'title':d.get('title','?'),
-            'rating':d.get('rating',''),
-        } for d in docs]
+        # tab = jp.QTable(a=row,
+        #                 title='%d publications in DB:'%len(docs),
+        #                 row_key='uid',
+        #                 classes='col',
+        #                 columns=columns,
+        #                 wrap_cells=True,
+        #                 selection="single",
+        #                 dense=True,
+        #                 data=data)
 
-        tab = jp.QTable(a=content,
-                        title='%d publications in DB:'%len(docs),
-                        row_key='uid',
-                        classes='col-12',
-                        columns=columns,
-                        wrap_cells=True,
-                        selection="single",
-                        dense=True,
-                        data=data)
-
-        tab.on('update:selected', show)
-
-        # options = {
-        #     'defaultColDef':{
-        #         'sortable': True,
-        #         'resizable': True,
-        #     },
-        #     'columnDefs':[
-        #         {'headerName':'Year', 'field':'year'},
-        #         {'headerName':'Title', 'field':'title', 'flex':1},
-        #         {'headerName':'Rating', 'field':'rating'},
-        #         ],
-        #     'rowData':data,
-        #     }
-        # grid = jp.AgGrid(a=content, options=options,
-        #                  style='height: 200px; width: 100%; margin: 0.25em',
-        #                  theme='ag-theme-alpine-dark')
+        # tab.on('update:selected', show)
 
 
 
 
     elif kind=='Group':
-        jp.Div(a=content, classes="text-h4 q-pa-sm", text=item['name'], dense=True)
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=item['name'], dense=True)
         wp.page_title.text=item['name']
         wp.title=item['name']
 
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        docs = item.inN('e.kind = "In"')
+        row.add(createDocTable(docs))
 
+    elif kind=='Source':
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=item['name'], dense=True)
+        wp.page_title.text=item['name']
+        wp.title=item['name']
+
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        docs = item.inN('e.kind = "From"')
+        row.add(createDocTable(docs))
 
     elif kind=='File':
 
+        wp.head_html = "<script src='/static/lib/webviewer.min.js'></script>"
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         parent = None
         tmp = item
         for i in range(10):
@@ -203,23 +293,36 @@ async def view(request):
             tmp=parent
 
         if parent is None:
-            jp.Div(a=content, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
+            jp.Div(a=row, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
         else:
             full_path = G.filepath(item)
             wp.page_title.text=parent['title']
-            wp.title=parent['title']
-            jp.Iframe(a=content, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
+            wp.title=cleanTitle(parent['title'])
 
+            jp.QBtn(a=wp.drawer_list,
+                text='Document',
+                icon='description',
+                href='/view/'+parent['uid'],
+                type='a',
+                classes="full-width",
+                align="between")
 
+            jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
+            # jp.Div(a=row, id="viewer", classes="col", style="height: 100vh;")
+            # jp.Div(a=row, id="viewer2", classes="col", style="height: 100px;")
+            # wp.item = item
+
+            # wp.on('page_ready', file_page_ready)
 
     else:
-        jp.Div(a=content, classes="text-h4 q-pa-sm col-12",
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="text-h4 q-pa-sm col-12",
                 text="Specialised view not implemented"
                 )
         wp.page_title.text=''
 
 
-    div = jp.QDiv(a=content, classes='col-12 q-pa-xl')
+    row = jp.Div(a=wp.content, classes="row fit  justify-center q-px-sm")
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
 
@@ -228,10 +331,10 @@ async def view(request):
         'value':str(v),
     } for k,v in item.items()]
 
-    jp.QTable(a=div,
+    jp.QTable(a=row,
               title='Data for item:',
               row_key='key',
-              classes='',
+              classes='col-10',
               columns=columns,
               #selection="single",
               wrap_cells=True,
