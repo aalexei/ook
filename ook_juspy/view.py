@@ -1,11 +1,25 @@
 import justpy as jp
 import json, string
 import starlette
-from .base import OokPage, Link, ratingChange, GroupChip
+from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from ook_core.ook import OokGraph, getAuthorList, formatReference, stripNonAlnum
 
 async def show(self, msg):
+    print('SHOW ', msg)
+
+async def groupsChanged(self, msg):
+    groups = msg.page.data['groups']
+    print("groups changed", groups)
     print(msg)
+
+async def group_filter(self, msg):
+    print("group filer", self, msg)
+
+async def groupsClicked(self, msg):
+    wp = msg.page
+    groups = wp.item.outN('n.kind = "Group"')
+    wp.data['groups']=[n['name'] for n in groups]
+    wp.group_dialog.value = True
 
 class ItemView(jp.QDiv):
     def __init__(self, item):
@@ -123,13 +137,15 @@ async def view(request):
     if item is None:
         raise Exception('No item with requested uid')
 
-    wp = OokPage(dark=True, title="Ook Item")
+    wp = OokPage(dark=True, title="Ook Item", data={})
+    wp.item = item
 
     kind = item['kind']
 
 
 
     if kind=='Document':
+
         # Title
         title = item.get('title','?')
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
@@ -140,17 +156,18 @@ async def view(request):
         # Authors
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         for author in getAuthorList(item):
-            lnk=Link(a=row, classes="col-min", href=f"/view/{author['uid']}")
-            sp=jp.Span(a=lnk, text=author['full'], classes="q-pa-sm text-h6")
+            PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
+            # lnk=Link(a=row, classes="col-min", href=f"/view/{author['uid']}")
+            # sp=jp.Span(a=lnk, text=author['full'], classes="q-pa-sm text-h6")
 
-            c=jp.QBadge(a=sp,
-                        align="top",
-                        #square=True,
-                        #dense=True,
-                        size="xs",
-                        text=author['count'],
-                        color="secondary",
-                    )
+            # c=jp.QBadge(a=sp,
+            #             align="top",
+            #             #square=True,
+            #             #dense=True,
+            #             size="xs",
+            #             text=author['count'],
+            #             color="secondary",
+            #         )
 
         # Citekey and ref
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
@@ -180,17 +197,17 @@ async def view(request):
         if 'annotated' in item:
             jp.QIcon(a=row, name="create", classes="q-px-sm")
 
-        rat = jp.QRating(a=row, value=item.get('rating',0), classes="q-px-md")
+        rat = jp.QRating(a=row, value=item.get('rating',0), classes="q-px-md", color="indigo-4")
         rat.item = item
         rat.on('input', ratingChange)
 
         if 'annotate' in item:
             jp.QChip(a=row, text=item['annotate'], icon="create", classes="q-px-md")
 
-        jp.QBtn(a=row, text="Groups:", classes="q-pl-md")
+        jp.QBtn(a=row, text="Groups:", classes="q-pl-md").on('click',groupsClicked)
+
 
         groups = item.outN('n.kind = "Group"')
-
         for g in groups:
             GroupChip(a=row, node=g)
             # bgcolor = g.get('bgcolor','#eeeeee')
@@ -206,6 +223,31 @@ async def view(request):
             #             classes="text-caption col-min")
             # jp.QAvatar(a=c, text=g.get('var_doc_count',0), color="blue-grey-3")
             # jp.Span(a=c, text=g['name'])
+
+        wp.data['groups']=[]
+        allgroups = G.fetch('(n:Group)')
+        allgroupnames = [n['name'] for n in allgroups]
+        wp.group_dialog = jp.QDialog(a=wp, persistent=True)
+        card = jp.QCard(a=wp.group_dialog)
+        sec = jp.QCardSection(a=card)
+        jp.Div(a=sec, text="Document Groups")
+        sec = jp.QCardSection(a=card, classes="q-pt-none")
+        sel=jp.QSelect(a=sec,
+                   use_input=True,
+                   use_chips=True,
+                   multiple=True,
+                   # autocomplete='value',
+                   new_value_mode="add-unique",
+                   options=allgroupnames,
+                   options_dense=True,
+                   classes="col-12",
+                   model=[wp, 'groups'],
+                   )
+        #sel.on('filter', group_filter)
+        ac = jp.QCardActions(a=card, align="right", classes="text-primary")
+        jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True)
+        jp.QBtn(a=ac, flat=True, label="OK", v_close_popup=True).on('click', groupsChanged)
+
 
         # Abstract
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
@@ -260,21 +302,62 @@ async def view(request):
 
 
     elif kind=='Group':
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=item['name'], dense=True)
-        wp.page_title.text=item['name']
-        wp.title=item['name']
+        wp.page_title.text=f"G:{item['name']}"
+        wp.title=f"G:{item['name']}"
+        wp.data['bgcolor']=item.get('bgcolor','')
+        wp.data['fgcolor']=item.get('fgcolor','')
 
+        # Title
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Group: {item['name']}", dense=True)
+
+        # Colors
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+
+        jp.Div(a=row, text="Colors", classes="text-h6 col-min")
+
+        inbg=jp.QInputChange(a=row,
+                       filled=True,
+                       dense=True,
+                       label="background",
+                       classes="col-min q-px-sm",
+                       model=[wp, 'bgcolor'],
+                       rules="['anyColor']"
+                       )
+        ic=jp.QIcon(name="colorize", classes="cursor-pointer")
+        pp=jp.QPopupProxy(a=ic, cover=True)
+        jp.QColor(a=pp, model=[wp, 'bgcolor'])
+        inbg.append_slot=ic
+
+        infg=jp.QInputChange(a=row,
+                       filled=True,
+                       dense=True,
+                       label="foreground",
+                       classes="col-min q-px-sm",
+                       model=[wp, 'fgcolor'],
+                       rules="['anyColor']"
+                       )
+        infg.on('change', show)
+        ic=jp.QIcon(name="colorize", classes="cursor-pointer")
+        pp=jp.QPopupProxy(a=ic, cover=True)
+        jp.QColor(a=pp, model=[wp, 'fgcolor'])
+        infg.append_slot=ic
+
+
+        # Documents
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         docs = item.inN('e.kind = "In"')
         row.add(createDocTable(docs))
 
     elif kind=='Source':
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=item['name'], dense=True)
-        wp.page_title.text=item['name']
-        wp.title=item['name']
+        wp.page_title.text=f"S:{item['name']}"
+        wp.title=f"S:{item['name']}"
 
+        # Title
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Source: {item['name']}", dense=True)
+
+        # Documents
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         docs = item.inN('e.kind = "From"')
         row.add(createDocTable(docs))
@@ -296,8 +379,8 @@ async def view(request):
             jp.Div(a=row, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
         else:
             full_path = G.filepath(item)
-            wp.page_title.text=parent['title']
-            wp.title=cleanTitle(parent['title'])
+            wp.page_title.text=f"F:{cleanTitle(parent['title'])}"
+            wp.title=f"F:{cleanTitle(parent['title'])}"
 
             jp.QBtn(a=wp.drawer_list,
                 text='Document',

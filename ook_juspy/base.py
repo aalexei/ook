@@ -35,6 +35,7 @@ class Link3(jp.Link):
 
 async def menu_click(self, msg):
     wp = msg.page
+    #wp.data['drawer'] = not wp.data['drawer']
     await wp.drawer.run_method('toggle()', msg.websocket)
 
 async def dark_mode_toggle(self, msg):
@@ -59,6 +60,8 @@ class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
+        self.data = {'drawer':False}
 
         #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
         d = jp.Div(a=self)
@@ -102,7 +105,9 @@ class OokPage(jp.QuasarPage):
         # Drawer
         #
         self.drawer=jp.QDrawer(a=lay,
-                               v_model="drawer",
+                               #v_model="drawer",
+                               model=[self, "drawer"],
+                               value=self.data['drawer'],
                                side='right',
                                elevated=True,
                                #overlay=True,
@@ -199,3 +204,25 @@ class GroupChip(Link):
                     classes="text-caption col-min")
         jp.QAvatar(a=c, text=g.get('var_doc_count',0), color="blue-grey-3")
         jp.Span(a=c, text=g['name'])
+
+
+class PersonSpan(Link):
+
+    def __init__(self, **args):
+        super().__init__(**args)
+
+        self.href=f"/view/{self.node['uid']}"
+        sp=jp.Span(a=self, text=self.node['full'])
+
+        c=jp.QBadge(a=sp,
+                    align="top",
+                    #square=True,
+                    #dense=True,
+                    size="xs",
+                    classes="q-ml-xs",
+                    transparent=True,
+                    #outline=True,
+                    text=self.node['count'],
+                    color="indigo-4",
+                )
+        # self.default_slot = sp

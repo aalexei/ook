@@ -1,5 +1,5 @@
 import justpy as jp
-from .base import OokPage, Link, ratingChange, GroupChip
+from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from math import ceil
 
 from ook_core.ook import OokGraph, getAuthorList, formatReference
@@ -148,23 +148,26 @@ class NodeSearch(jp.QDiv):
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.Span(a=lnk, text=n.get('title',''), classes="text-left text-h6")
+                jp.Span(a=lnk, text=n.get('title',''), classes="text-left text-h6 text-weight-light")
 
                 # authors = ', '.join([a['full'] for a in getAuthorList(n)])
                 # lab = jp.QItemLabel(a=qis, text=authors, caption=True)
                 lab = jp.QItemLabel(a=qis)
                 for author in getAuthorList(n):
-                    lnk = Link(a=lab, href=f"/view/{author['uid']}", classes="text-subtitle1")
-                    sp=jp.Span(a=lnk, text=author['full'])
+                    PersonSpan(a=lab, node=author, classes="q-mr-sm")
+                    # lnk = Link(a=lab, href=f"/view/{author['uid']}", classes="text-subtitle1")
+                    # sp=jp.Span(a=lnk, text=author['full'])
 
-                    c=jp.QBadge(a=sp,
-                                align="top",
-                                #square=True,
-                                #dense=True,
-                                size="xs",
-                                text=author['count'],
-                                color="indigo-4",
-                            )
+                    # c=jp.QBadge(a=sp,
+                    #             align="top",
+                    #             #square=True,
+                    #             #dense=True,
+                    #             size="xs",
+                    #             transparent=True,
+                    #             #outline=True,
+                    #             text=author['count'],
+                    #             color="indigo-4",
+                    #         )
                     # TODO change full to var_fullname, or provide functions
 
                 lab = jp.QItemLabel(a=qis, caption=True)
@@ -208,7 +211,7 @@ class NodeSearch(jp.QDiv):
                 rat = jp.QRating(a=qis,
                            size="1em",
                            value=n.get('rating',0),
-                           color="primary",
+                           color="indigo-4",
                            classes="q-py-sm")
 
                 rat.item = n

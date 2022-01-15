@@ -3,6 +3,8 @@ import os, sys, socket, json
 from pathlib import Path
 import justpy as jp
 import argparse, logging
+import time
+import asyncio
 import starlette
 
 from ook_core.ook import OokGraph
@@ -14,7 +16,6 @@ from ook_juspy.search import search
 from ook_juspy.view import view, servepdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
-
 # logging.basicConfig(
 #     format='%(levelname)s:%(message)s',
 #     level=logging.INFO,
@@ -22,6 +23,14 @@ from ook_juspy.api import api
 
 jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 
+async def background_tasks():
+    while True:
+        await asyncio.sleep(60)
+        logging.info("Bacground tasks running...")
+        #jp.run_task(wp.update())
+
+async def background_init():
+    jp.run_task(background_tasks())
 # jp.Route('/', lambda request: SearchPage(dark=True).run(request))
 
 if __name__ == "__main__":
@@ -40,4 +49,4 @@ if __name__ == "__main__":
     collectEeks(G.ookeekdir)
     jp.app.state.G = G
 
-    jp.justpy()
+    jp.justpy(startup=background_init)
