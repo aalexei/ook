@@ -69,41 +69,66 @@ def createDocTable(docs):
 
     tab.on('update:selected', show)
 
-    # options = {
-    #     'defaultColDef':{
-    #         'sortable': True,
-    #         'resizable': True,
-    #     },
-    #     'columnDefs':[
-    #         {'headerName':'Year', 'field':'year'},
-    #         {'headerName':'Title', 'field':'title', 'flex':1},
-    #         {'headerName':'Rating', 'field':'rating'},
-    #         ],
-    #     'rowData':data,
-    #     }
-    # wp.grid = jp.AgGrid(a=row, options=options,
-    #                  style='height: 200px; width: 100%; margin: 0.25em',
-    #                  theme='ag-theme-alpine-dark')
+    options = {
+        'defaultColDef':{
+            'sortable': True,
+            'resizable': True,
+            'width':100,
+            #'editable': True,
+            'filter': 'agTextColumnFilter',
+            'floatingFilter': True,
+        },
+        'columnDefs':[
+            {'headerName':'Year', 'field':'year', },
+            {'headerName':'Title', 'field':'title'},
+            {'headerName':'Rating', 'field':'rating'},
+            ],
+        'rowData':data,
+        }
+    tab = jp.AgGrid(#a=row,
+        options=options,
+        style='height: 200px; width: 100%; margin: 0.25em',
+        theme='ag-theme-alpine-dark')
 
-    # wp.on('page_ready', page_grid_ready)
+    #wp.on('page_ready', page_grid_ready)
 
     return tab
 
-# async def file_page_ready(self, msg):
-#     wp = msg.page
+async def filePageReady(self, msg):
+    wp = msg.page
 
-#     # initialDoc: 'http://localhost:8000/file/%s',
+    # initialDoc: 'http://localhost:8000/file/%s',
+    # cmd = """
+    # WebViewer({
+    #     path: 'http://localhost:8000/static/lib',
+    #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
+    #     initialDoc: 'http://localhost:8000/file/%s',
+    # }, document.getElementById('viewer')).then(instance => {
+    #     const { documentViewer } = instance;
+    #     });
+    # """%wp.item['uid']
+
 #     cmd = """
-#     WebViewer({
-#         path: 'static/lib',
-#         licenseKey: 'dcDVG45jqfuisi3N2mHF',
-#         initialDoc: 'https://pdftron.s3.amazonaws.com/downloads/pl/demo-annotated.pdf',
-#     }, document.getElementById('viewer')).then(instance => {
-#         const { documentViewer } = instance;
-#         });
-#     """
-#     print(cmd)
-#     await wp.run_javascript(cmd)
+#     pdfjsLib.GlobalWorkerOptions.workerSrc =
+#   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
+# pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
+#   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
+# });
+#     """%wp.item['uid']
+
+    cmd = """
+    document.addEventListener("adobe_dc_view_sdk.ready", function(){
+        var adobeDCView = new AdobeDC.View({clientId: "31f06deb7bdf42ddb058dfc36613230b", divId: "adobe-dc-view"});
+        adobeDCView.previewFile({
+            content:{location: {url:  "https://documentcloud.adobe.com/view-sdk-demo/PDFs/Bodea Brochure.pdf"}},
+            metaData:{fileName: "Paper.pdf"}
+        }, {});
+    });
+    """%wp.item['uid']
+
+    # "http://localhost:8000/file/%s"
+    print(cmd)
+    await wp.run_javascript(cmd)
 
 #@jp.SetRoute('/file/{uid}')
 async def servepdf(request):
@@ -262,8 +287,11 @@ async def view(request):
 
 
     elif kind=='Person':
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         name = ' '.join(item['given']) + ' ' + item['family']
+
+        av=jp.QAvatar(a=row, square=True, size="md")
+        jp.Img(a=av, src=f"/static/img/Person.svg")
 
         jp.Div(a=row, classes="text-h4 q-pa-sm", text=name, dense=True)
         wp.page_title.text=name
@@ -308,8 +336,10 @@ async def view(request):
         wp.data['fgcolor']=item.get('fgcolor','')
 
         # Title
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Group: {item['name']}", dense=True)
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        av=jp.QAvatar(a=row, square=True, size="md")
+        jp.Img(a=av, src=f"/static/img/Group.svg")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"{item['name']}", dense=True)
 
         # Colors
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
@@ -354,8 +384,10 @@ async def view(request):
         wp.title=f"S:{item['name']}"
 
         # Title
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Source: {item['name']}", dense=True)
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        av=jp.QAvatar(a=row, square=True, size="md")
+        jp.Img(a=av, src=f"/static/img/Source.svg")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"{item['name']}", dense=True)
 
         # Documents
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
@@ -364,7 +396,10 @@ async def view(request):
 
     elif kind=='File':
 
-        wp.head_html = "<script src='/static/lib/webviewer.min.js'></script>"
+        # wp.head_html = "<script src='http://127.0.0.1:8000/static/lib/webviewer.min.js'></script>"
+        # wp.head_html = '<script src="https://mozilla.github.io/pdf.js/build/pdf.js"></script>'
+
+
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         parent = None
         tmp = item
@@ -390,12 +425,31 @@ async def view(request):
                 classes="full-width",
                 align="between")
 
-            jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
+            #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
+            # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
+            #           src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
+
+            #jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
+            #          src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
             # jp.Div(a=row, id="viewer", classes="col", style="height: 100vh;")
-            # jp.Div(a=row, id="viewer2", classes="col", style="height: 100px;")
             # wp.item = item
 
-            # wp.on('page_ready', file_page_ready)
+            jp.Div(a=row, id="adobe-dc-view", classes="col", style="height: 95vh;")
+
+            #jp.Div(a=row, classes="col", style="height: 100vh;", inner_html='<canvas id="the-canvas"></canvas>')
+            wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            <script type="text/javascript">
+                document.addEventListener("adobe_dc_view_sdk.ready", function(){
+            var adobeDCView = new AdobeDC.View({clientId: "31f06deb7bdf42ddb058dfc36613230b", divId: "adobe-dc-view"});
+            adobeDCView.previewFile({
+                content:{location: {url:  "http://localhost:8000/file/%s"}},
+                metaData:{fileName: "%s.pdf"}
+            }, {dockPageControls: true});
+            });
+            </script>
+            '''%(item['uid'],cleanTitle(parent['title']))
+
+            # wp.on('page_ready', filePageReady)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
