@@ -21,6 +21,13 @@ async def groupsClicked(self, msg):
     wp.data['groups']=[n['name'] for n in groups]
     wp.group_dialog.value = True
 
+async def docClicked(self, msg):
+    wp = msg.page
+
+    uid = msg['value'][0]['uid']
+    wp.redirect = f'/view/{uid}'
+
+
 class ItemView(jp.QDiv):
     def __init__(self, item):
         super().__init__()
@@ -42,20 +49,33 @@ def cleanTitle(text):
 
 def createDocTable(docs):
 
-    columns = [{'name':'year', 'field':'year', 'label':'Year', 'align':'left', 'sortable': True,
-                #'format': "(val, row) => `${row.rating}%`"
-                },
-                {'name':'title', 'field':'title', 'label':'Title', 'align':'left', 'sortable': True},
-                {'name':'rating', 'field':'rating', 'label':'Rating', 'align':'left', 'sortable': True},
-                #{'name':'citekey', 'field':'citekey', 'label':'Citekey', 'align':'left'}
-                ]
+
+    # scroll = jp.QScrollArea(style='width:100%;height:400px;')
+    # li = jp.QList(a=scroll)
+    # for d in docs:
+    #     qi = jp.QItem(a=li, dense=True)
+    #     qis = jp.QItemSection(a=qi)
+    #     jp.QItemLabel(a=qis, text=d.get('title','?'))
+
+
+    # tab = scroll
 
     data = [{
         'uid':d['uid'],
         'year':d.get('date',[0])[0],
         'title':d.get('title','?'),
         'rating':d.get('rating',''),
+        'type':d.get('type',''),
+        'authors':', '.join([a['family'] for a in getAuthorList(d)]),
     } for d in docs]
+
+    columns = [
+        {'name':'year', 'field':'year', 'label':'Year', 'align':'left', 'sortable': True},
+        {'name':'rating', 'field':'rating', 'label':'Rating', 'align':'left', 'sortable': True},
+        {'name':'type', 'field':'type', 'label':'Type', 'align':'left', 'sortable': True},
+        {'name':'authors', 'field':'authors', 'label':'Authors', 'align':'left', 'sortable': True},
+        {'name':'title', 'field':'title', 'label':'Title', 'align':'left', 'sortable': True},
+    ]
 
     tab = jp.QTable(#a=row,
                     title='%d publications in DB:'%len(docs),
@@ -65,32 +85,41 @@ def createDocTable(docs):
                     wrap_cells=True,
                     selection="single",
                     dense=True,
+                    rows_per_page_options=[10,20,40,0],
+                    pagination={'rowsPerPage':10, 'sortBy':'year', 'descending':True},
                     data=data)
 
-    tab.on('update:selected', show)
+    # XXX this is an ugly hack since its the only exposed event we can see
+    tab.on('update:selected', docClicked)
 
-    options = {
-        'defaultColDef':{
-            'sortable': True,
-            'resizable': True,
-            'width':100,
-            #'editable': True,
-            'filter': 'agTextColumnFilter',
-            'floatingFilter': True,
-        },
-        'columnDefs':[
-            {'headerName':'Year', 'field':'year', },
-            {'headerName':'Title', 'field':'title'},
-            {'headerName':'Rating', 'field':'rating'},
-            ],
-        'rowData':data,
-        }
-    tab = jp.AgGrid(#a=row,
-        options=options,
-        style='height: 200px; width: 100%; margin: 0.25em',
-        theme='ag-theme-alpine-dark')
+
+    # options = {
+    #     'defaultColDef':{
+    #         'sortable': True,
+    #         'resizable': True,
+    #         #'width':100,
+    #         #'editable': True,
+    #         'filter': 'agTextColumnFilter',
+    #         'floatingFilter': True,
+    #         'flex':1,
+    #         'cellClass':'text-white',
+    #     },
+    #     'columnDefs':[
+    #         {'headerName':'Year', 'field':'year', 'sort':'desc'},
+    #         {'headerName':'Title', 'field':'title'},
+    #         {'headerName':'Rating', 'field':'rating'},
+    #         ],
+    #     'rowData':data,
+    #     }
+    # tab = jp.AgGrid(#a=row,
+    #     options=options,
+    #     style='height: 200px; width: 100%; margin: 0.25em',
+    #     theme='ag-theme-alpine-dark')
+    # tab.html_columns = [1]
 
     #wp.on('page_ready', page_grid_ready)
+
+
 
     return tab
 
@@ -372,7 +401,6 @@ async def view(request):
         pp=jp.QPopupProxy(a=ic, cover=True)
         jp.QColor(a=pp, model=[wp, 'fgcolor'])
         infg.append_slot=ic
-
 
         # Documents
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
