@@ -1,5 +1,5 @@
 import justpy as jp
-import json, string
+import json, string, re
 import starlette
 from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from ook_core.ook import OokGraph, getAuthorList, formatReference, stripNonAlnum
@@ -46,6 +46,29 @@ def cleanTitle(text):
     allowed = string.ascii_letters+string.digits+' '+string.punctuation
     return ''.join(x for x in text if x in allowed)
 
+def augmentcontext(contexts, currentkey, g):
+    '''
+    Resolve citations. contexts is a list of citation contexts.
+    Citations are marked as ==citekey
+    '''
+
+    # N.B. Justpy's parse_html() can't cope with multiple top-level text sequences
+    # so wrap everything in <spans>'s
+
+    htmlcontexts = []
+    for text in contexts:
+        text = re.sub('=='+currentkey, '</span><q-icon name="lens" color="primary"></q-icon><span>', text)
+        for i,ref in enumerate(re.findall('==\w+', text)):
+            node = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=ref[2:]).one
+            if node is not None:
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-icon name="lens" color="positive"><q-tooltip>{node["title"]}</q-tooltip></q-icon></a><span>', text)
+            else:
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/citekey/{ref[2:]}"><q-icon name="lens" color="negative"><q-tooltip>{ref[2:]}</q-tooltip></q-icon></a><span>', text)
+
+        text = f'<span>{text}</span>'
+        htmlcontexts.append(text)
+
+    return htmlcontexts
 
 def createDocTable(docs):
 
@@ -313,7 +336,45 @@ async def view(request):
         # Files
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
 
+        # Other info
+        row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
+        lst = jp.QList(a=row, bordered=True, classes="col")
 
+        incites = item.inE('e.kind = "Cite"')
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(incites)} Citations In")
+        lst2 = jp.QList(a=ex, separator=True, classes="col")
+        for i,e in enumerate(incites):
+            nn = e.start
+
+            qi = jp.QItem(a=lst2)
+            qis = jp.QItemSection(a=qi)
+            jp.QItemLabel(a=qis, text=nn.get('citekey', ''), header=True)
+
+            contexts = e.get('context',[])
+            contexts = augmentcontext(contexts, item.get('citekey','unknowncitekey'), G)
+            for context in contexts:
+                qi = jp.QItem(a=lst2)
+                qis = jp.QItemSection(a=qi)
+                jp.parse_html(context, a=qis)
+
+
+        outcitations = set()
+        for e in item.outE('e.kind = "Cite"'):
+            if 'context' in e:
+                contexts = e.get('context',[])
+                contexts = augmentcontext(contexts, item.get('citekey','unknowncitekey'), G)
+                for txt in contexts:
+                    outcitations.add(txt)
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(outcitations)} Citations Out")
+        lst2 = jp.QList(a=ex, separator=True, classes="col")
+        for c in outcitations:
+            qi = jp.QItem(a=lst2)
+            qis = jp.QItemSection(a=qi)
+            p=jp.parse_html(c, a=qis)
+
+
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label="References")
+        jp.Div(a=ex, text="Lorem ipsum dolor sit amet, consectetur adipisicing elit. Quidem, eius reprehenderit eos corrupti commodi magni quaerat ex numquam, dolorum officiis modi facere maiores architecto suscipit iste eveniet doloribus ullam aliquid.")
 
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
