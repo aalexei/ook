@@ -2,7 +2,8 @@ import justpy as jp
 import json, string, re
 import starlette
 from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
-from ook_core.ook import OokGraph, getAuthorList, formatReference, stripNonAlnum
+from ook_core.ook import (OokGraph, getAuthorList, formatReference,
+                          stripNonAlnum, formatCrossrefRef)
 
 async def show(self, msg):
     print('SHOW ', msg)
@@ -287,19 +288,6 @@ async def view(request):
         groups = item.outN('n.kind = "Group"')
         for g in groups:
             GroupChip(a=row, node=g)
-            # bgcolor = g.get('bgcolor','#eeeeee')
-            # fgcolor = g.get('fgcolor','#010101')
-            # lnk=Link(a=row, href=f"/view/{g['uid']}", classes="q-px-sm")
-            # c=jp.QChip(a=lnk,
-            #             square=True,
-            #             dense=False,
-            #             size="xs",
-            #             #icon="bookmark",
-            #             style=f"background-color: {bgcolor}; color: {fgcolor};",
-            #             #text=g['name'],
-            #             classes="text-caption col-min")
-            # jp.QAvatar(a=c, text=g.get('var_doc_count',0), color="blue-grey-3")
-            # jp.Span(a=c, text=g['name'])
 
         wp.data['groups']=[]
         allgroups = G.fetch('(n:Group)')
@@ -335,6 +323,39 @@ async def view(request):
 
         # Files
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
+        files = []
+        for f in item.outN('n.kind=="File"', ORDER='e.data.order'):
+            files.append(f)
+            for af in f.outN('e.kind=="Annotated"'):
+                af['_annotated'] = True
+                if 'role' in f and 'role' not in af:
+                    # TODO this should be fixed elsewhere
+                    af['role'] = f['role']
+                if 'pages' in f and 'pages' not in af:
+                    # TODO this should be fixed elsewhere
+                    af['pages'] = f['pages']
+                files.append(af)
+
+        for f in files:
+            c = jp.QCard(a=row, classes="q-ma-sm")
+            cs = jp.QCardSection(a=c, classes="text-center")
+            if 'pdf' in f['mime_type']:
+                jp.QIcon(a=cs, name="ion-document", size="md")
+            else:
+                jp.QIcon(a=cs, name="ion-document", size="md")
+            jp.Div(a=cs, text=f['mime_type'])
+            jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
+            jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
+            if '_annotated' in f:
+                jp.Div(a=cs, text='(Annotated)')
+            else:
+                jp.Div(a=cs, text='(Original)')
+            jp.QSeparator(a=c)
+            cs = jp.QCardActions(a=c, vertical=True)
+            jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", text="Download")
+            if '_annotated' in f:
+                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", text="View")
+
 
         # Other info
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
@@ -374,7 +395,23 @@ async def view(request):
 
 
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label="References")
-        jp.Div(a=ex, text="Lorem ipsum dolor sit amet, consectetur adipisicing elit. Quidem, eius reprehenderit eos corrupti commodi magni quaerat ex numquam, dolorum officiis modi facere maiores architecto suscipit iste eveniet doloribus ullam aliquid.")
+        lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
+
+        for ref in  item.get('references',[]):
+            qi = jp.QItem(a=lst2)
+            qis = jp.QItemSection(a=qi)
+
+            ql = jp.QItemLabel(a=qis)
+
+
+            if 'doi' in ref:
+                doinode = G.fetch('[n]', WHERE='n.data.doi = :doi', doi=ref['doi']).one
+                if doinode is not None:
+                    lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}")
+                    jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm", style="text-decorations:none;")
+
+            formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
+
 
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")

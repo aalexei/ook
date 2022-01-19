@@ -177,14 +177,17 @@ class OokPage(jp.QuasarPage):
 
     async def dark_mode_toggle(self, msg):
         wp = msg.page
+
+        #session_data = jp.app.state.sessions[msg.session_id]
         msg.page.dark = wp.dark_mode_toggle.value
         await msg.page.set_dark_mode(msg.page.dark)
+
 
     async def fullscreen_mode_toggle(self, msg):
         await msg.page.toggle_full_screen()
 
-    async def page_ready(self, msg):
-        pass
+    # async def page_ready(self, msg):
+    #     pass
 
 
 class GroupChip(Link):
