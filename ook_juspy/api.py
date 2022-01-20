@@ -22,7 +22,7 @@ def api(request):
         if len(dnodes) == 1:
             dnode = dnodes.one
             #wp = jp.WebPage()
-            wp = OokPage()
+            wp = OokPage(session_id=request.session_id)
             wp.redirect = '/view/%s'%dnode['uid']
             return wp
 
@@ -44,7 +44,7 @@ def api(request):
 
     data = {'cmd':cmd, 'citekey':citekey}
 
-    wp = OokPage(dark=True, title="Ook API")
+    wp = OokPage(title="Ook API", session_id=request.session_id)
     wp.html = json.dumps(data)
     return wp
 

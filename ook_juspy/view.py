@@ -215,11 +215,10 @@ async def view(request):
     if item is None:
         raise Exception('No item with requested uid')
 
-    wp = OokPage(dark=True, title="Ook Item", data={})
+    wp = OokPage(title="Ook Item", data={}, session_id=request.session_id)
     wp.item = item
 
     kind = item['kind']
-
 
 
     if kind=='Document':
@@ -235,17 +234,6 @@ async def view(request):
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         for author in getAuthorList(item):
             PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
-            # lnk=Link(a=row, classes="col-min", href=f"/view/{author['uid']}")
-            # sp=jp.Span(a=lnk, text=author['full'], classes="q-pa-sm text-h6")
-
-            # c=jp.QBadge(a=sp,
-            #             align="top",
-            #             #square=True,
-            #             #dense=True,
-            #             size="xs",
-            #             text=author['count'],
-            #             color="secondary",
-            #         )
 
         # Citekey and ref
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
@@ -350,7 +338,7 @@ async def view(request):
                 jp.Div(a=cs, text='(Annotated)')
             else:
                 jp.Div(a=cs, text='(Original)')
-            jp.QSeparator(a=c)
+            # jp.QSeparator(a=c)
             cs = jp.QCardActions(a=c, vertical=True)
             jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", text="Download")
             if '_annotated' in f:
@@ -361,6 +349,7 @@ async def view(request):
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         lst = jp.QList(a=row, bordered=True, classes="col")
 
+        # incomming citations
         incites = item.inE('e.kind = "Cite"')
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(incites)} Citations In")
         lst2 = jp.QList(a=ex, separator=True, classes="col")
@@ -378,7 +367,7 @@ async def view(request):
                 qis = jp.QItemSection(a=qi)
                 jp.parse_html(context, a=qis)
 
-
+        # outgoing citations
         outcitations = set()
         for e in item.outE('e.kind = "Cite"'):
             if 'context' in e:
@@ -393,23 +382,19 @@ async def view(request):
             qis = jp.QItemSection(a=qi)
             p=jp.parse_html(c, a=qis)
 
-
+        # references
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label="References")
         lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
 
         for ref in  item.get('references',[]):
             qi = jp.QItem(a=lst2)
             qis = jp.QItemSection(a=qi)
-
             ql = jp.QItemLabel(a=qis)
-
-
             if 'doi' in ref:
                 doinode = G.fetch('[n]', WHERE='n.data.doi = :doi', doi=ref['doi']).one
                 if doinode is not None:
-                    lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}")
-                    jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm", style="text-decorations:none;")
-
+                    lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
+                    jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
 

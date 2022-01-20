@@ -135,7 +135,7 @@ cyto.compoundDragAndDrop({
 
 @jp.SetRoute('/graph')
 async def graph(request):
-    wp = OokPage(dark=True, title="Ook graph")
+    wp = OokPage(title="Ook graph", session_id=request.session_id)
 
     wp.on('page_ready', page_ready)
 

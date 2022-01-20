@@ -63,6 +63,9 @@ class OokPage(jp.QuasarPage):
 
         self.data = {'drawer':False}
 
+        session = jp.app.state.sessions.setdefault(self.session_id, {})
+
+
         #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
         d = jp.Div(a=self)
         lay = jp.QLayout(a=d,
@@ -146,11 +149,17 @@ class OokPage(jp.QuasarPage):
         # Dark mode toggle
         qi = jp.QItem(a=post_list, v_ripple=True)
         #qis = jp.QItemSection(a=qi)
-        self.dark_mode_toggle=jp.QToggle(a=qi,
-                                         label="Dark Mode",
-                                         v_model="value",
-                                         value=True,
-                                         input=self.dark_mode_toggle)
+        # self.dark_mode_toggle=jp.QToggle(a=qi,
+        #                                  label="Dark Mode",
+        #                                  v_model="value",
+        #                                  value=True,
+        #                                  input=self.dark_mode_toggle)
+
+        if 'darkmode' not in session:
+            session['darkmode'] = False
+        self.dark = session['darkmode']
+
+        jp.QBtn(a=qi, label="Dark/Light", click=self.dark_mode_toggle)
 
         # Full screen toggle
         qi = jp.QItem(a=post_list, v_ripple=True)
@@ -178,10 +187,17 @@ class OokPage(jp.QuasarPage):
     async def dark_mode_toggle(self, msg):
         wp = msg.page
 
-        #session_data = jp.app.state.sessions[msg.session_id]
-        msg.page.dark = wp.dark_mode_toggle.value
+        session = jp.app.state.sessions.setdefault(msg.session_id, {})
+        if 'darkmode' not in session:
+            session['darkmode'] = False
+
+        session['darkmode'] = not session['darkmode']
+
+        msg.page.dark = session['darkmode']
         await msg.page.set_dark_mode(msg.page.dark)
 
+        # msg.page.dark = wp.dark_mode_toggle.value
+        # await msg.page.set_dark_mode(msg.page.dark)
 
     async def fullscreen_mode_toggle(self, msg):
         await msg.page.toggle_full_screen()

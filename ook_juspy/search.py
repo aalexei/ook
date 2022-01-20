@@ -154,7 +154,7 @@ class NodeSearch(jp.QDiv):
                 # lab = jp.QItemLabel(a=qis, text=authors, caption=True)
                 lab = jp.QItemLabel(a=qis)
                 for author in getAuthorList(n):
-                    PersonSpan(a=lab, node=author, classes="q-mr-sm")
+                    PersonSpan(a=lab, node=author, classes="q-mr-sm text-weight-light")
                     # lnk = Link(a=lab, href=f"/view/{author['uid']}", classes="text-subtitle1")
                     # sp=jp.Span(a=lnk, text=author['full'])
 
@@ -273,7 +273,7 @@ class NodeSearch(jp.QDiv):
 
 @jp.SetRoute('/')
 async def search(request):
-    wp = OokPage(dark=True, title="Ook Seach")
+    wp = OokPage(title="Ook Seach", session_id=request.session_id)
     wp.search_btn.disable=True
 
     #wp.G = jp.app.state.G

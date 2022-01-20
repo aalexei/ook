@@ -49,4 +49,6 @@ if __name__ == "__main__":
     collectEeks(G.ookeekdir)
     jp.app.state.G = G
 
+    jp.app.state.sessions = {}
+
     jp.justpy(startup=background_init)

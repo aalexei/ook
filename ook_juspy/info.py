@@ -8,7 +8,7 @@ async def info_page_ready(self, msg):
 
 @jp.SetRoute('/info')
 async def info(request):
-    wp = OokPage(dark=True, title="Ook Info")
+    wp = OokPage(title="Ook Info", session_id=request.session_id)
     wp.info_btn.disable=True
 
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
