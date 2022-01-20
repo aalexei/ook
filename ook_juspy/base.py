@@ -174,22 +174,14 @@ class OokPage(jp.QuasarPage):
 
 
 
-        # qi = jp.QItem(a=post_list, v_ripple=True)
-        # #qis = jp.QItemSection(a=qi)
-        # jp.QToggle(a=qi,
-        #            label="Fullscreen",
-        #            v_model="fs_value",
-        #            value=False,
-        #            input=self.fullscreen_mode_toggle)
-
-
         #
         # Page content
         #
         pc = jp.QPageContainer(a=lay)
         self.content = jp.QPage(a=pc,
-                                padding=False,
+                                #padding=False,
                                 #classes="full-width row q-gutter-sm q-py-sm justify-around"
+                                classes="q-px-sm",
                                 )
 
 

@@ -8,8 +8,9 @@ async def info_page_ready(self, msg):
 
 @jp.SetRoute('/info')
 async def info(request):
-    wp = OokPage(title="Ook Info", session_id=request.session_id)
+    wp = OokPage(title="DB Info", session_id=request.session_id)
     wp.info_btn.disable=True
+    wp.page_title.text="DB Info"
 
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -23,12 +24,12 @@ async def info(request):
 
     iplocation = "http://{}:8000".format(IP)
 
-    row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
-    card = jp.QCard(a=row)
+    row = jp.Div(a=wp.content, classes="row items-start justify-around")
+
+    card = jp.QCard(a=row, classes="col-shrink")
     csec = jp.QCardSection(a=card)
     jp.Div(a=csec, text="Location", classes="text-h6")
     jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
-
     div1 = jp.Div(a=card)
     jp.Img(a=div1, id="qrcode")
 
@@ -46,6 +47,34 @@ async def info(request):
 
     wp.on('page_ready', info_page_ready)
 
-    print(request.app.state.G)
+    row = jp.Div(a=wp.content, classes="row items-center justify-around")
+    G = jp.app.state.G
+    stats = G.stats
+    nl, nv = zip(*(stats['Node kinds'].items()))
+    chart = jp.Pie(a=row,
+                   data=nv,
+                   labels=nl,
+                   classes="col")
+    chart.options.title.text = "Nodes"
+
+    el, ev = zip(*(stats['Edge kinds'].items()))
+    chart = jp.Pie(a=row,
+                   data=ev,
+                   labels=el,
+                   classes="col")
+    chart.options.title.text = "Edges"
+
+    row = jp.Div(a=wp.content, classes="row items-center justify-around")
+
+    for label, value in [
+            ("Nodes",stats['Total nodes']),
+            ("Edges",stats['Total edges']),
+            ("Changes",stats['Changes']),
+            ("File size",stats['File size']),
+    ]:
+        ca=jp.QCard(a=row, classes="col-shrink text-center")
+        cas=jp.QCardSection(a=ca)
+        jp.Div(a=cas, classes="text-h6 text-weight-light", text=str(value))
+        jp.Div(a=cas, classes="text-subtitle2", text=label)
 
     return wp
