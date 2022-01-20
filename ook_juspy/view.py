@@ -326,12 +326,15 @@ async def view(request):
 
         for f in files:
             c = jp.QCard(a=row, classes="q-ma-sm")
-            cs = jp.QCardSection(a=c, classes="text-center")
-            if 'pdf' in f['mime_type']:
-                jp.QIcon(a=cs, name="ion-document", size="md")
+            csh = jp.QCardSection(a=c, horizontal=True)
+            if '_annotated' in f:
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-white")
             else:
-                jp.QIcon(a=cs, name="ion-document", size="md")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-white")
+            cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
+            jp.QIcon(a=cs, name="ion-document", size="md")
             jp.Div(a=cs, text=f['mime_type'])
+            cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
             jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
             jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
             if '_annotated' in f:
@@ -339,10 +342,10 @@ async def view(request):
             else:
                 jp.Div(a=cs, text='(Original)')
             # jp.QSeparator(a=c)
-            cs = jp.QCardActions(a=c, vertical=True)
-            jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", text="Download")
+            cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
+            jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
             if '_annotated' in f:
-                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", text="View")
+                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
 
 
         # Other info
@@ -383,18 +386,24 @@ async def view(request):
             p=jp.parse_html(c, a=qis)
 
         # references
-        ex = jp.QExpansionItem(a=lst, expand_separator=True, label="References")
+        refs  = item.get('references',[])
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(refs)} References")
         lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
 
-        for ref in  item.get('references',[]):
+        for ref in refs:
+            print(ref)
             qi = jp.QItem(a=lst2)
             qis = jp.QItemSection(a=qi)
             ql = jp.QItemLabel(a=qis)
+            doinode = None
             if 'doi' in ref:
-                doinode = G.fetch('[n]', WHERE='n.data.doi = :doi', doi=ref['doi']).one
-                if doinode is not None:
-                    lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
-                    jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
+                doinode = G.fetch('[n:Document]', WHERE='n.data.doi = :doi', doi=ref['doi']).one
+
+            if doinode is not None:
+                lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
+                jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
+            else:
+                jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
 
@@ -533,6 +542,7 @@ async def view(request):
                 icon='description',
                 href='/view/'+parent['uid'],
                 type='a',
+                flat=True,
                 classes="full-width",
                 align="between")
 
@@ -570,7 +580,7 @@ async def view(request):
         wp.page_title.text=''
 
 
-    row = jp.Div(a=wp.content, classes="row fit  justify-center q-px-sm")
+    row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
 

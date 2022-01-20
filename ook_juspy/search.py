@@ -224,7 +224,8 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Person.svg")
 
                 qis = jp.QItemSection(a=qi)
-                jp.QItemLabel(a=qis, text=n['var_name'])
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['var_name'], classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
@@ -237,7 +238,8 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Group.svg")
 
                 qis = jp.QItemSection(a=qi)
-                jp.QItemLabel(a=qis, text=n['name'])
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
@@ -250,7 +252,8 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Unknown.svg")
 
                 qis = jp.QItemSection(a=qi)
-                jp.QItemLabel(a=qis, text=n['citekey'])
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['citekey'], classes="text-left text-h6 text-weight-light")
                 jp.QItemLabel(a=qis, text=n['reference'], caption=True)
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
@@ -264,7 +267,8 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Source.svg")
 
                 qis = jp.QItemSection(a=qi)
-                jp.QItemLabel(a=qis, text=n['name'])
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])

@@ -131,6 +131,7 @@ class OokPage(jp.QuasarPage):
                 icon='search',
                 href='/',
                 type='a',
+                flat=True,
                 classes="full-width",
                 align="between")
 
@@ -139,36 +140,47 @@ class OokPage(jp.QuasarPage):
                 icon='info',
                 href='/info',
                 type='a',
+                flat=True,
                 classes="full-width",
                 align="between")
 
         self.drawer_list = jp.QList(a=sa)
 
-
         post_list = jp.QList(a=sa)
-        # Dark mode toggle
-        qi = jp.QItem(a=post_list, v_ripple=True)
-        #qis = jp.QItemSection(a=qi)
-        # self.dark_mode_toggle=jp.QToggle(a=qi,
-        #                                  label="Dark Mode",
-        #                                  v_model="value",
-        #                                  value=True,
-        #                                  input=self.dark_mode_toggle)
 
+        # Dark mode toggle
         if 'darkmode' not in session:
             session['darkmode'] = False
         self.dark = session['darkmode']
 
-        jp.QBtn(a=qi, label="Dark/Light", click=self.dark_mode_toggle)
+        jp.QBtn(a=post_list,
+                text='Dark/Light',
+                click=self.dark_mode_toggle,
+                icon='ion-contrast',
+                flat=True,
+                classes="full-width",
+                align="between")
 
         # Full screen toggle
-        qi = jp.QItem(a=post_list, v_ripple=True)
-        #qis = jp.QItemSection(a=qi)
-        jp.QToggle(a=qi,
-                   label="Fullscreen",
-                   v_model="fs_value",
-                   value=False,
-                   input=self.fullscreen_mode_toggle)
+        jp.QBtn(a=post_list,
+                text='Fullscreen',
+                v_model="fs_value",
+                value=False,
+                icon='ion-expand',
+                flat=True,
+                classes="full-width",
+                align="between",
+                click=self.fullscreen_mode_toggle)
+
+
+
+        # qi = jp.QItem(a=post_list, v_ripple=True)
+        # #qis = jp.QItemSection(a=qi)
+        # jp.QToggle(a=qi,
+        #            label="Fullscreen",
+        #            v_model="fs_value",
+        #            value=False,
+        #            input=self.fullscreen_mode_toggle)
 
 
         #
