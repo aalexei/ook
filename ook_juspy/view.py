@@ -5,8 +5,13 @@ from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           stripNonAlnum, formatCrossrefRef)
 
+from ook_core import parsing
+
 async def show(self, msg):
     print('SHOW ', msg)
+
+async def openDialog(self, msg):
+    self.dialog.value = True
 
 async def groupsChanged(self, msg):
     groups = msg.page.data['groups']
@@ -28,6 +33,9 @@ async def docClicked(self, msg):
     uid = msg['value'][0]['uid']
     wp.redirect = f'/view/{uid}'
 
+async def bulkEditClicked(self, msg):
+    wp = msg.page
+    wp.bulk_edit_dialog.value = True
 
 class ItemView(jp.QDiv):
     def __init__(self, item):
@@ -598,6 +606,39 @@ async def view(request):
               wrap_cells=True,
               dense=True,
               data=data)
+
+    row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
+
+    di = jp.QDialog(a=row,
+                    v_model="persistent",
+                    name="bulkedit_dialog",
+                    persistent=True,
+                    transition_show="scale",
+                    transition_hide="scale",
+                    full_width=True,
+                    full_height=True,
+                    )
+    jp.QBtn(a=row,
+            dialog=di,
+            name="bulkedit_button",
+            label="Bulk Edit",
+            ).on('click',openDialog)
+    ca = jp.QCard(a=di)
+    cas = jp.QCardSection(a=ca)
+    jp.QInput(a=cas,
+              type="textarea",
+              input_style="width:100%;height:85vh;resize: none;",
+              input_class="items-stretch",
+              outlined=True,
+              # filled=True,
+              #autogrow=True,
+              value=parsing.unparse(item),
+              )
+    jp.QSpace(a=ca)
+    caa = jp.QCardActions(a=ca, align="right")
+    jp.QBtn(a=caa, flat=True, label="Save", v_close_popup=True, color="primary")
+    jp.QBtn(a=caa, flat=True, label="Cancel", v_close_popup=True, color="primary")
+
 
     # t = jp.QMarkupTable(a=content, classes="col-12")
     # th = jp.Thead(a=t)
