@@ -33,9 +33,10 @@ async def docClicked(self, msg):
     uid = msg['value'][0]['uid']
     wp.redirect = f'/view/{uid}'
 
-async def bulkEditClicked(self, msg):
+async def bulkeditClicked(self, msg):
     wp = msg.page
-    wp.bulk_edit_dialog.value = True
+    wp.bulkedit_input.value=parsing.unparse(wp.item)
+    wp.bulkedit_dialog.value = True
 
 class ItemView(jp.QDiv):
     def __init__(self, item):
@@ -618,21 +619,19 @@ async def view(request):
                     full_width=True,
                     full_height=True,
                     )
+    wp.bulkedit_dialog = di
     jp.QBtn(a=row,
             dialog=di,
             name="bulkedit_button",
             label="Bulk Edit",
-            ).on('click',openDialog)
+            ).on('click',bulkeditClicked)
     ca = jp.QCard(a=di)
     cas = jp.QCardSection(a=ca)
-    jp.QInput(a=cas,
+    wp.bulkedit_input = jp.QInput(a=cas,
               type="textarea",
               input_style="width:100%;height:85vh;resize: none;",
               input_class="items-stretch",
               outlined=True,
-              # filled=True,
-              #autogrow=True,
-              value=parsing.unparse(item),
               )
     jp.QSpace(a=ca)
     caa = jp.QCardActions(a=ca, align="right")
