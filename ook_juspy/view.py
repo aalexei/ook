@@ -1,5 +1,7 @@
 import justpy as jp
-import json, string, re
+import json, string, re, logging
+import asyncio
+from pydantic import ValidationError
 import starlette
 from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
@@ -9,6 +11,19 @@ from ook_core import parsing
 
 async def show(self, msg):
     print('SHOW ', msg)
+
+def formatError(error):
+    out = []
+    print(error)
+    for k in error:
+    # for k,v in error.items():
+        #out.append('<div>{}</div>'.format(k+': '+'; '.join(v)))
+        out.append('<div>{}</div>'.format(k))
+
+    #return ' '.join(out)
+    return(str(error.json()))
+
+
 
 async def openDialog(self, msg):
     self.dialog.value = True
@@ -37,6 +52,89 @@ async def bulkeditClicked(self, msg):
     wp = msg.page
     wp.bulkedit_input.value=parsing.unparse(wp.item)
     wp.bulkedit_dialog.value = True
+
+async def bulkeditSave(self, msg):
+    wp = msg.page
+    item = wp.item
+    #wp.bulkedit_input.value=parsing.unparse(wp.item)
+
+    try:
+        params = parsing.parse(wp.bulkedit_input.value)
+    except ValidationError as error:
+        el =  wp.bulkedit_errordialog.errorlist
+        el.delete_components()
+        for e in error.errors():
+            ei = jp.QItem(a=el)
+            eis = jp.QItemSection(a=ei)
+            jp.QItemLabel(a=eis, text=e['loc'])
+            jp.QItemLabel(a=eis, text=e['msg'], caption=True)
+
+        wp.bulkedit_errordialog.value = True
+        return
+
+    datakeys = list(item.data.keys())
+    added = []
+    changed = []
+    deleted = []
+    for key in datakeys:
+        if key in parsing.skipfields or key.startswith('var_'):
+            continue
+        elif key not in params:
+            deleted.append(key)
+            del item.data[key]
+        elif item[key]!=params[key]:
+            changed.append(key)
+            item[key]=params[key]
+
+    for key in params.keys():
+        if key not in datakeys:
+            item[key] = params[key]
+            added.append(key)
+
+    feedback = []
+    if len(added)>0:
+        feedback.append('Added: [{}]'.format(', '.join(added)))
+    if len(changed)>0:
+        feedback.append('Changed: [{}]'.format(', '.join(changed)))
+    if len(deleted)>0:
+        feedback.append('Deleted: [{}]'.format(', '.join(deleted)))
+
+    if len(feedback)==0:
+        feedback = "No changes"
+    else:
+        feedback = ' '.join(feedback)
+
+    item.save()
+
+    wp.bulkedit_dialog.value = False
+
+    #await reloadnotify(wp, feedback)
+    # TODO this kills the notification: (how to fix)
+
+
+    # wp.banner.text = feedback
+    # wp.banner.show = True
+
+    logging.info(feedback)
+    msg.page.notification.caption = feedback
+    msg.page.notification.notify = True
+
+    # await asyncio.sleep(5)
+
+    await msg.page.reload()
+
+    #msg.page.banner.text = feedback
+    #msg.page.banner.show = True
+    return True
+
+# async def reloadnotify(wp, feedback):
+#     await wp.reload()
+#     wp.banner.text = feedback
+#     wp.banner.show = True
+
+#     wp.notification.caption = feedback
+#     wp.notification.notify = True
+
 
 class ItemView(jp.QDiv):
     def __init__(self, item):
@@ -234,8 +332,10 @@ async def view(request):
 
         # Title
         title = item.get('title','?')
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        jp.Div(a=row, classes="col text-h4 q-pa-sm", text=title, dense=True)
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        #av=jp.QAvatar(a=row, square=True, size="md")
+        #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=title, dense=True)
         wp.page_title.text=title
         wp.title=cleanTitle(title)
 
@@ -588,8 +688,29 @@ async def view(request):
                 )
         wp.page_title.text=''
 
+    #
+    # Common
+    #
+    wp.data_dialog = jp.QDialog(a=wp,
+                    # v_model="persistent",
+                    # persistent=True,
+                    transition_show="scale",
+                    transition_hide="scale",
+                    full_width=True,
+                    full_height=True,
+                    )
+    jp.QBtn(a=wp.drawer_list,
+            icon='ion-list',
+            dialog=wp.data_dialog,
+            flat=True,
+            classes="full-width",
+            label="Item data",
+            align="between").on('click',openDialog)
 
-    row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
+    ca = jp.QCard(a=wp.data_dialog)
+    cas = jp.QCardSection(a=ca)
+
+    #row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
 
@@ -598,34 +719,64 @@ async def view(request):
         'value':str(v),
     } for k,v in item.items()]
 
-    jp.QTable(a=row,
+    jp.QTable(a=cas,
               title='Data for item:',
               row_key='key',
               classes='col-10',
               columns=columns,
-              #selection="single",
               wrap_cells=True,
               dense=True,
+              pagination={'rowsPerPage':10},
               data=data)
 
-    row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
+    caa = jp.QCardActions(a=ca, align="right")
+    jp.QBtn(a=caa,
+            flat=True,
+            label="Dismiss",
+            v_close_popup=True,
+            color="primary")
 
-    di = jp.QDialog(a=row,
+    #row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
+
+    wp.bulkedit_dialog = jp.QDialog(a=wp,
                     v_model="persistent",
-                    name="bulkedit_dialog",
                     persistent=True,
                     transition_show="scale",
                     transition_hide="scale",
                     full_width=True,
                     full_height=True,
                     )
-    wp.bulkedit_dialog = di
-    jp.QBtn(a=row,
-            dialog=di,
-            name="bulkedit_button",
+
+    jp.QBtn(a=wp.drawer_list,
+            icon='ion-create',
+            flat=True,
+            classes="full-width",
             label="Bulk Edit",
-            ).on('click',bulkeditClicked)
-    ca = jp.QCard(a=di)
+            align="between").on('click',bulkeditClicked)
+
+
+    # error dialog
+    wp.bulkedit_errordialog = jp.QDialog(a=wp.bulkedit_dialog,
+                    #v_model="persistent",
+                    #name="bulkedit_dialog",
+                    # persistent=True,
+                    transition_show="scale",
+                    transition_hide="scale",
+                    #full_width=True,
+                    #full_height=True,
+                    )
+    ca = jp.QCard(a=wp.bulkedit_errordialog)
+    cas = jp.QCardSection(a=ca)
+    jp.QDiv(a=cas, text="Error", classes="text-h6")
+
+    cas = jp.QCardSection(a=ca, classes="q-pt-none")
+    wp.bulkedit_errordialog.errorlist = jp.QList(a=cas)
+    #wp.bulkedit_errordialog.message = jp.QDiv(a=cas)
+
+    caa = jp.QCardActions(a=ca, align="right")
+    jp.QBtn(a=caa, v_close_popup=True, flat=True, color="primary", label="OK")
+
+    ca = jp.QCard(a=wp.bulkedit_dialog)
     cas = jp.QCardSection(a=ca)
     wp.bulkedit_input = jp.QInput(a=cas,
               type="textarea",
@@ -633,10 +784,19 @@ async def view(request):
               input_class="items-stretch",
               outlined=True,
               )
-    jp.QSpace(a=ca)
+    #jp.QSpace(a=ca)
     caa = jp.QCardActions(a=ca, align="right")
-    jp.QBtn(a=caa, flat=True, label="Save", v_close_popup=True, color="primary")
-    jp.QBtn(a=caa, flat=True, label="Cancel", v_close_popup=True, color="primary")
+    btn = jp.QBtn(a=caa,
+            flat=True,
+            label="Save",
+            color="primary")
+    btn.on('click', bulkeditSave)
+    btn.on('after', wp.afterNotify)
+    jp.QBtn(a=caa,
+            flat=True,
+            label="Cancel",
+            v_close_popup=True,
+            color="primary")
 
 
     # t = jp.QMarkupTable(a=content, classes="col-12")

@@ -33,6 +33,9 @@ class Link3(jp.Link):
         self.style = 'text-decoration:none;'
         #self.tex_color = 'text-black'
 
+async def dissmiss(self, msg):
+    msg.target.show=False
+
 async def menu_click(self, msg):
     wp = msg.page
     #wp.data['drawer'] = not wp.data['drawer']
@@ -178,15 +181,27 @@ class OokPage(jp.QuasarPage):
         # Page content
         #
         pc = jp.QPageContainer(a=lay)
+        self.banner = jp.QBanner(a=pc,
+                                 rounded=True,
+                                 classes="bg-orange",
+                                 text="",
+                                 click=dissmiss,
+                                 show=False,
+                                 )
+        self.banner.action_slot = jp.QBtn(label="Dissmiss")
         self.content = jp.QPage(a=pc,
                                 #padding=False,
                                 #classes="full-width row q-gutter-sm q-py-sm justify-around"
                                 classes="q-px-sm",
                                 )
 
+        self.notification = jp.QNotify(a=self, position='top-right', closeBtn='Close')
 
     def run(self, request):
         return self
+
+    def afterNotify(self, msg):
+        self.notification.notify=False
 
     async def dark_mode_toggle(self, msg):
         wp = msg.page

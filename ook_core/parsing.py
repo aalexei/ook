@@ -240,7 +240,11 @@ SCHEMA = {
     'Annotated':Annotated,
     }
 
+# structural fields we don't want to make user editable
 skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
+
+# long awkward fields that shouldn't appear in bulk edit
+awkwardfields=['references', 'citations']
 
 class EditValidateError(Exception):
     pass
