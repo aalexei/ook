@@ -5,12 +5,13 @@ from pydantic import ValidationError
 import starlette
 from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
-                          stripNonAlnum, formatCrossrefRef)
+                          stripNonAlnum, formatCrossrefRef, getAnnotatedMain,
+                          linkOrCreateGroups, delinkGroups)
 
 from ook_core import parsing
 
 async def show(self, msg):
-    print('SHOW ', msg)
+    print('SHOW ', self, '\n', msg)
 
 def formatError(error):
     out = []
@@ -28,10 +29,46 @@ def formatError(error):
 async def openDialog(self, msg):
     self.dialog.value = True
 
-async def groupsChanged(self, msg):
-    groups = msg.page.data['groups']
-    print("groups changed", groups)
-    print(msg)
+
+async def annotateClicked(self, msg):
+    wp = msg.page
+    wp.data['annotate']=wp.item.get('annotate',None)
+    wp.annotate_dialog.value = True
+
+async def annotateSet(self, msg):
+    annotate = msg.page.data['annotate']
+    item = msg.page.item
+    item_annotate = item.get('annotate', None)
+    if annotate == item_annotate:
+        logging.info(f'annotation unchnaged')
+    elif annotate is not None and item_annotate is None:
+        logging.info(f'new annotate to "{annotate}"')
+    elif annotate is None and item_annotate is not None:
+        logging.info(f'remove annotate from "{item_annotate}"')
+    else:
+        logging.info(f'annotate changed from "{item_annotate}" to "{annotate}"')
+
+async def annotateFilter(self, msg, *args):
+    print('filter ', msg)
+    return True
+
+
+
+
+async def groupsSet(self, msg):
+    new_group_names = set(msg.page.data['groups'])
+    item = msg.page.item
+    current_groups = item.outN('n.kind = "Group"')
+    current_group_names = set([g['name'] for g in current_groups])
+    groups_to_add = new_group_names-current_group_names
+    groups_to_remove = current_group_names-new_group_names
+
+    linkOrCreateGroups(item, groups_to_add)
+    delinkGroups(item, groups_to_remove)
+
+    logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
+    await msg.page.reload()
+    #print(msg)
 
 async def group_filter(self, msg):
     print("group filer", self, msg)
@@ -365,22 +402,73 @@ async def view(request):
         jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
 
-        # Symbols Rating and Groups
+        # Symbols
         row = jp.Div(a=wp.content, classes="row fit items-center text-body1 q-px-sm")
         if 'citations' in item:
             jp.QIcon(a=row, name="group_work", classes="q-px-md")
-        if 'annotated' in item:
-            jp.QIcon(a=row, name="create", classes="q-px-sm")
+        if getAnnotatedMain(item) is not None:
+            jp.QIcon(a=row, name="ion-create", classes="q-px-sm")
 
-        rat = jp.QRating(a=row, value=item.get('rating',0), classes="q-px-md", color="indigo-4")
+        # Rating
+        rat = jp.QRating(a=row,
+                         value=item.get('rating',0),
+                         classes="q-mx-sm",
+                         size="sm",
+                         color="indigo-4")
         rat.item = item
         rat.on('input', ratingChange)
 
+        # Annotation
+        # collect annotation folders currently in use
+        annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
+        folders = set()
+        for an in annots:
+            folders.add(an['annotate'])
+
         if 'annotate' in item:
-            jp.QChip(a=row, text=item['annotate'], icon="create", classes="q-px-md")
+            aname = item['annotate']
+        else:
+            aname = None
+        jp.QBtn(a=row,
+                label=aname,
+                icon_right="ion-create",
+                classes="q-mx-sm",
+                no_caps=True,
+                color="indigo-4",
+                ).on('click', annotateClicked)
 
-        jp.QBtn(a=row, text="Groups:", classes="q-pl-md").on('click',groupsClicked)
+        wp.data['annotate']=None
+        wp.annotate_dialog = jp.QDialog(a=wp, persistent=True)
+        card = jp.QCard(a=wp.annotate_dialog)
+        sec = jp.QCardSection(a=card)
 
+        sel=jp.QSelect(a=sec,
+                       use_input=True,
+                       #use_chips=True,
+                       multiple=False,
+                       clearable=True,
+                       #hide_selected=True,
+                       #autocomplete='value',
+                       new_value_mode="add-unique",
+                       value=item.get('annotate', None),
+                       options=list(folders),
+                       options_dense=True,
+                       classes="col-12",
+                       model=[wp, 'annotate'],
+                       )
+        #sel.on('filter', annotateFilter)
+
+        ac = jp.QCardActions(a=card, align="right", classes="text-primary")
+        jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True)
+        jp.QBtn(a=ac, flat=True, label="OK", v_close_popup=True).on('click', annotateSet)
+
+        # Groups
+        jp.QBtn(a=row,
+                icon="ion-pricetag",
+                padding="xs",
+                classes="q-mx-sm",
+                color="indigo-4",
+                ).on('click',groupsClicked)
 
         groups = item.outN('n.kind = "Group"')
         for g in groups:
@@ -408,8 +496,7 @@ async def view(request):
         #sel.on('filter', group_filter)
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True)
-        jp.QBtn(a=ac, flat=True, label="OK", v_close_popup=True).on('click', groupsChanged)
-
+        jp.QBtn(a=ac, flat=True, label="OK", v_close_popup=True).on('click', groupsSet)
 
         # Abstract
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
@@ -461,7 +548,7 @@ async def view(request):
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         lst = jp.QList(a=row, bordered=True, classes="col")
 
-        # incomming citations
+        # Incomming citations
         incites = item.inE('e.kind = "Cite"')
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(incites)} Citations In")
         lst2 = jp.QList(a=ex, separator=True, classes="col")
@@ -479,7 +566,7 @@ async def view(request):
                 qis = jp.QItemSection(a=qi)
                 jp.parse_html(context, a=qis)
 
-        # outgoing citations
+        # Outgoing citations
         outcitations = set()
         for e in item.outE('e.kind = "Cite"'):
             if 'context' in e:
@@ -494,7 +581,7 @@ async def view(request):
             qis = jp.QItemSection(a=qi)
             p=jp.parse_html(c, a=qis)
 
-        # references
+        # References
         refs  = item.get('references',[])
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(refs)} References")
         lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
@@ -798,18 +885,13 @@ async def view(request):
             v_close_popup=True,
             color="primary")
 
-
-    # t = jp.QMarkupTable(a=content, classes="col-12")
-    # th = jp.Thead(a=t)
-    # tr = jp.Tr(a=th)
-    # jp.Td(a=tr, text='Key')
-    # jp.Td(a=tr, text='Value')
-    # tb = jp.Tbody(a=t)
-    # for k,v in item.data.items():
-    #     tr = jp.Tr(a=tb)
-    #     jp.Td(a=tr, text=k)
-    #     jp.Td(a=tr, text=str(v))
+    # TMP
+    # b=jp.QBtn(a=row,
+    #           flat=True,
+    #           label="Test",
+    #           click=show,
+    #           additional_properties=['button', 'metaKey','shiftKey','ctrlKey','altKey'],
+    #           color="primary")
 
 
-        
     return wp

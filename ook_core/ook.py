@@ -285,7 +285,8 @@ def linkOrCreateSource(dnode):
 
 def linkOrCreateGroups(dnode, groups):
     '''
-    Either link or create Group nodes
+    Either link or create Group nodes.
+    groups = list of group names
     '''
     g = dnode.graph
 
@@ -301,7 +302,30 @@ def linkOrCreateGroups(dnode, groups):
             if ngroup['name'] not in existing_names:
                 g.Edge(dnode, 'In', ngroup).save()
                 logging.debug('Linked Group %s (%s)', ngroup['uid'], ngroup['name'])
-       
+
+def delinkGroups(dnode, groups):
+    '''
+    remove links to Group nodes
+    groups = list of group names
+    '''
+    g = dnode.graph
+
+    for e in dnode.outE('e.kind="In"'):
+        n=e.end
+        n_name = n.get('name',None)
+        if n_name is not None and n_name in groups:
+            e.delete()
+
+def getAnnotatedMain(dnode):
+    '''
+    get node for annotated file if it exists
+    '''
+    Fs = dnode.outN('n.kind = "File"', ORDER='e.data.order').one
+    af = None
+    if Fs is not None:
+        af = Fs.outN('e.kind = "Annotated"').one
+    return af
+
 def matchSource(graph, source):
     '''
     Find a matching Source node to a source dict {type:str, name:str}
