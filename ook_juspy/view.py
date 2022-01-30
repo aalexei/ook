@@ -2,9 +2,11 @@ import justpy as jp
 import json, string, re, logging
 import asyncio
 from pydantic import ValidationError
+from urllib.parse import urlsplit, urlparse
 import starlette
 from .base import (OokPage, Link, ratingChange, GroupChip, PersonSpan,
                    pullAnnotated,pushAnnotated)
+from . import base
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           stripNonAlnum, formatCrossrefRef, getAnnotatedMain,
                           linkOrCreateGroups, delinkGroups
@@ -328,22 +330,26 @@ async def filePageReady(self, msg):
 # });
 #     """%wp.item['uid']
 
+    # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
+
     cmd = """
     document.addEventListener("adobe_dc_view_sdk.ready", function(){
-        var adobeDCView = new AdobeDC.View({clientId: "31f06deb7bdf42ddb058dfc36613230b", divId: "adobe-dc-view"});
+        var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
         adobeDCView.previewFile({
-            content:{location: {url:  "https://documentcloud.adobe.com/view-sdk-demo/PDFs/Bodea Brochure.pdf"}},
             metaData:{fileName: "Paper.pdf"}
         }, {});
     });
     """%wp.item['uid']
 
     # "http://localhost:8000/file/%s"
-    print(cmd)
+    #print(cmd)
     await wp.run_javascript(cmd)
 
-#@jp.SetRoute('/file/{uid}')
+@jp.SetRoute('/file/{uid}')
 async def servepdf(request):
+    if not base.loggedin(request):
+       return jp.redirect('/login')
+
     G = jp.app.state.G
     uid = request.path_params.get('uid')
 
@@ -353,8 +359,6 @@ async def servepdf(request):
     with full_path.open('rb') as fp:
         data = fp.read()
 
-    #app.routes.insert(0, starlette.routing.Route('/imagedata/{id}', get_image_data))
-    #return starlette.responses.Response(content=data, media_type='application/pdf')
     return starlette.responses.Response(
         content=data,
         #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
@@ -366,6 +370,9 @@ async def copyCitekey(self, msg):
 
 @jp.SetRoute('/view/{uid}')
 def view(request):
+    if not base.loggedin(request):
+        return jp.redirect('/login')
+
     G = jp.app.state.G
     uid = request.path_params.get('uid')
 
@@ -743,17 +750,38 @@ def view(request):
             jp.Div(a=row, id="adobe-dc-view", classes="col", style="height: 95vh;")
 
             #jp.Div(a=row, classes="col", style="height: 100vh;", inner_html='<canvas id="the-canvas"></canvas>')
+
+            # localhost 31f06deb7bdf42ddb058dfc36613230b
+            # tardis.aalexei.github.beta.tailscale.net a090b57499074340b92453a7a29f1f6a
+
+            keys = {
+                'localhost':'31f06deb7bdf42ddb058dfc36613230b',
+                'tardis.aalexei.github.beta.tailscale.net':'a090b57499074340b92453a7a29f1f6a',
+            }
+
+            u = urlparse(str(request.url))
+            bits = u.netloc.split(':')
+            host = bits[0].strip()
+            port = ''
+            key = ''
+            if len(bits)==2:
+                port = bits[1].strip()
+            if host in keys:
+                key = keys[host]
+
+            print(host, port)
+
             wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
             <script type="text/javascript">
                 document.addEventListener("adobe_dc_view_sdk.ready", function(){
-            var adobeDCView = new AdobeDC.View({clientId: "31f06deb7bdf42ddb058dfc36613230b", divId: "adobe-dc-view"});
+            var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
             adobeDCView.previewFile({
-                content:{location: {url:  "http://localhost:8000/file/%s"}},
+                content:{location: {url:  "/file/%s"}},
                 metaData:{fileName: "%s.pdf"}
             }, {dockPageControls: true});
             });
             </script>
-            '''%(item['uid'],cleanTitle(parent['title']))
+            '''%(key,item['uid'],cleanTitle(parent['title']))
 
             # wp.on('page_ready', filePageReady)
 

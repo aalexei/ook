@@ -278,6 +278,10 @@ class NodeSearch(jp.QDiv):
 
 @jp.SetRoute('/')
 async def search(request):
+
+    if not base.loggedin(request):
+        return jp.redirect('/login')
+
     wp = OokPage(title="Ook Seach", session_id=request.session_id)
     wp.search_btn.disable=True
 

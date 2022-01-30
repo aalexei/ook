@@ -1,7 +1,7 @@
 import justpy as jp
 import json
 from .base import OokPage
-
+from . import base
 
 graph_stylesheet=[
     {'selector': 'edge',
@@ -135,6 +135,9 @@ cyto.compoundDragAndDrop({
 
 @jp.SetRoute('/graph')
 async def graph(request):
+    if not base.loggedin(request):
+        return jp.redirect('/login')
+
     wp = OokPage(title="Ook graph", session_id=request.session_id)
 
     wp.on('page_ready', page_ready)

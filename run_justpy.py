@@ -23,7 +23,8 @@ from ook_juspy.user import login, logout
 #     level=logging.INFO,
 #     )
 
-jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
+
+#jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 
 async def background_tasks():
     while True:

@@ -16,16 +16,19 @@ def logout(msg):
     session.pop('loggedin', None)
     msg.page.redirect="/login"
 
-def loggedin(f):
-    @wraps(f)
-    async def wrapper(request):
-        session = jp.app.state.sessions.get(request.session_id, {})
-        if 'loggedin' in session:
-            return f(request)
-        else:
-            return jp.redirect('/login')
-    return wrapper
+# def loggedin(f):
+#     @wraps(f)
+#     async def wrapper(request):
+#         session = jp.app.state.sessions.get(request.session_id, {})
+#         if 'loggedin' in session:
+#             return f(request)
+#         else:
+#             return jp.redirect('/login')
+#     return wrapper
 
+def loggedin(request):
+    session = jp.app.state.sessions.get(request.session_id, {})
+    return 'loggedin' in session
 
 class Link2(jp.Span):
     def __init__(self, **kwargs):
@@ -89,15 +92,15 @@ async def ratingChange(self, msg):
 class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
-        self.public = False
+        # self.public = False
         super().__init__(**kwargs)
 
         self.data = {'drawer':False}
 
         session = jp.app.state.sessions.setdefault(self.session_id, {})
 
-        if not self.public and 'loggedin' not in session:
-            self.redirect = '/login'
+        # if not self.public and 'loggedin' not in session:
+        #     self.redirect = '/login'
 
         #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
         d = jp.Div(a=self)
