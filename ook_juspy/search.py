@@ -1,5 +1,4 @@
 import justpy as jp
-from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
 from . import base
 from math import ceil
 
@@ -144,18 +143,18 @@ class NodeSearch(jp.QDiv):
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
                 #av = jp.QAvatar(a=qis, size="xl")
-                lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}")
+                lnk=base.Link(a=qis, href=f"/view/{n['var_file']['uid']}")
                 jp.Img(a=lnk, src=f"/static/img/{n['var_file']['icon']}")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                lnk=base.Link(a=qis, href=f"/view/{n['uid']}")
                 jp.Span(a=lnk, text=n.get('title',''), classes="text-left text-h6 text-weight-light")
 
                 # authors = ', '.join([a['full'] for a in getAuthorList(n)])
                 # lab = jp.QItemLabel(a=qis, text=authors, caption=True)
                 lab = jp.QItemLabel(a=qis)
                 for author in getAuthorList(n):
-                    PersonSpan(a=lab, node=author, classes="q-mr-sm text-weight-light")
+                    base.PersonSpan(a=lab, node=author, classes="q-mr-sm text-weight-light")
                     # lnk = Link(a=lab, href=f"/view/{author['uid']}", classes="text-subtitle1")
                     # sp=jp.Span(a=lnk, text=author['full'])
 
@@ -173,7 +172,7 @@ class NodeSearch(jp.QDiv):
 
                 lab = jp.QItemLabel(a=qis, caption=True)
                 fref = formatReference(n)
-                lnk = Link(a=lab, href=f"/view/{fref['uid']}")
+                lnk = base.Link(a=lab, href=f"/view/{fref['uid']}")
                 jp.I(a=lnk, text=fref['name'])
                 jp.Span(a=lab, inner_html=f" {fref['ref']}")
 
@@ -190,7 +189,7 @@ class NodeSearch(jp.QDiv):
                 if len(groups)>0:
 
                     for g in groups:
-                        GroupChip(a=div, node=g)
+                        base.GroupChip(a=div, node=g)
                         # bgcolor = g.get('bgcolor','#eeeeee')
                         # fgcolor = g.get('fgcolor','#010101')
                         # lnk=Link(a=div, href=f"/view/{g['uid']}")
@@ -216,7 +215,7 @@ class NodeSearch(jp.QDiv):
                            classes="q-py-sm")
 
                 rat.item = n
-                rat.on('input', ratingChange)
+                rat.on('input', base.ratingChange)
 
 
             elif n['kind'] == 'Person':
@@ -225,7 +224,7 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Person.svg")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                lnk=base.Link(a=qis, href=f"/view/{n['uid']}")
                 jp.QItemLabel(a=lnk, text=n['var_name'], classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
@@ -239,7 +238,7 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Group.svg")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                lnk=base.Link(a=qis, href=f"/view/{n['uid']}")
                 jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
@@ -253,7 +252,7 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Unknown.svg")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                lnk=base.Link(a=qis, href=f"/view/{n['uid']}")
                 jp.QItemLabel(a=lnk, text=n['citekey'], classes="text-left text-h6 text-weight-light")
                 jp.QItemLabel(a=qis, text=n['reference'], caption=True)
 
@@ -268,7 +267,7 @@ class NodeSearch(jp.QDiv):
                 jp.Img(a=av, src=f"/static/img/Source.svg")
 
                 qis = jp.QItemSection(a=qi)
-                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                lnk=base.Link(a=qis, href=f"/view/{n['uid']}")
                 jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
@@ -282,7 +281,7 @@ async def search(request):
     if not base.loggedin(request):
         return jp.redirect('/login')
 
-    wp = OokPage(title="Ook Seach", session_id=request.session_id)
+    wp = base.OokPage(title="Ook Seach", session_id=request.session_id)
     wp.search_btn.disable=True
 
     #wp.G = jp.app.state.G

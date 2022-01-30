@@ -4,8 +4,6 @@ import asyncio
 from pydantic import ValidationError
 from urllib.parse import urlsplit, urlparse
 import starlette
-from .base import (OokPage, Link, ratingChange, GroupChip, PersonSpan,
-                   pullAnnotated,pushAnnotated)
 from . import base
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           stripNonAlnum, formatCrossrefRef, getAnnotatedMain,
@@ -49,18 +47,18 @@ async def annotateSet(self, msg):
         logging.info(f'new annotate to "{annotate}"')
         item['annotate'] = annotate
         item.save()
-        pushAnnotated(item)
+        base.pushAnnotated(item)
     elif annotate is None and item_annotate is not None:
         logging.info(f'remove annotate from "{item_annotate}"')
         del item['annotate']
         item.save()
-        pullAnnotated(item)
+        base.pullAnnotated(item)
     else:
         logging.info(f'annotate changed from "{item_annotate}" to "{annotate}"')
         item['annotate'] = annotate
         item.save()
-        pullAnnotated(item)
-        pushAnnotated(item)
+        base.pullAnnotated(item)
+        base.pushAnnotated(item)
 
     await msg.page.reload()
 
@@ -381,7 +379,7 @@ def view(request):
     if item is None:
         raise Exception('No item with requested uid')
 
-    wp = OokPage(title="Ook Item", data={}, session_id=request.session_id)
+    wp = base.OokPage(title="Ook Item", data={}, session_id=request.session_id)
     wp.item = item
 
     kind = item['kind']
@@ -401,7 +399,7 @@ def view(request):
         # Authors
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         for author in getAuthorList(item):
-            PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
+            base.PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
 
         # Citekey and ref
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
@@ -438,7 +436,7 @@ def view(request):
                          size="sm",
                          color="indigo-4")
         rat.item = item
-        rat.on('input', ratingChange)
+        rat.on('input', base.ratingChange)
 
         # Annotation
         # collect annotation folders currently in use
@@ -494,7 +492,7 @@ def view(request):
 
         groups = item.outN('n.kind = "Group"')
         for g in groups:
-            GroupChip(a=row, node=g)
+            base.GroupChip(a=row, node=g)
 
         wp.data['groups']=[]
         allgroups = G.fetch('(n:Group)')

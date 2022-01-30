@@ -1,7 +1,6 @@
 import justpy as jp
 import os, sys, socket, json
 
-from .base import OokPage
 from . import base
 
 async def info_page_ready(self, msg):
@@ -11,7 +10,7 @@ async def info_page_ready(self, msg):
 async def info(request):
     if not base.loggedin(request):
         return jp.redirect('/login')
-    wp = OokPage(title="DB Info", session_id=request.session_id)
+    wp = base.OokPage(title="DB Info", session_id=request.session_id)
     wp.info_btn.disable=True
     wp.page_title.text="DB Info"
 

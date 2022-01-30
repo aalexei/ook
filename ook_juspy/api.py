@@ -1,6 +1,6 @@
 import justpy as jp
 import json
-from .base import OokPage
+from . import base
 
 # cmd=view
 # citekey=xxx
@@ -22,12 +22,12 @@ def api(request):
         if len(dnodes) == 1:
             dnode = dnodes.one
             #wp = jp.WebPage()
-            wp = OokPage(session_id=request.session_id)
+            wp = base.OokPage(session_id=request.session_id)
             wp.redirect = '/view/%s'%dnode['uid']
             return wp
 
         elif len(dnodes) > 1:
-            wp = OokPage(dark=True, title="Ook API")
+            wp = base.OokPage(dark=True, title="Ook API")
             jp.Div(a=wp.content, text="Multiple matches to citekey")
         #     self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
             return wp
@@ -44,7 +44,7 @@ def api(request):
 
     data = {'cmd':cmd, 'citekey':citekey}
 
-    wp = OokPage(title="Ook API", session_id=request.session_id)
+    wp = base.OokPage(title="Ook API", session_id=request.session_id)
     wp.html = json.dumps(data)
     return wp
 

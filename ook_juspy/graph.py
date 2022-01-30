@@ -1,6 +1,5 @@
 import justpy as jp
 import json
-from .base import OokPage
 from . import base
 
 graph_stylesheet=[
@@ -138,7 +137,7 @@ async def graph(request):
     if not base.loggedin(request):
         return jp.redirect('/login')
 
-    wp = OokPage(title="Ook graph", session_id=request.session_id)
+    wp = base.OokPage(title="Ook graph", session_id=request.session_id)
 
     wp.on('page_ready', page_ready)
 

@@ -17,7 +17,7 @@ from ook_juspy.view import view, servepdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
 from ook_juspy.base import syncAnnotations
-from ook_juspy.user import login, logout
+from ook_juspy.user import login
 # logging.basicConfig(
 #     format='%(levelname)s:%(message)s',
 #     level=logging.INFO,
