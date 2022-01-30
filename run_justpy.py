@@ -16,6 +16,8 @@ from ook_juspy.search import search
 from ook_juspy.view import view, servepdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
+from ook_juspy.base import syncAnnotations
+from ook_juspy.user import login, logout
 # logging.basicConfig(
 #     format='%(levelname)s:%(message)s',
 #     level=logging.INFO,
@@ -25,8 +27,9 @@ jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 
 async def background_tasks():
     while True:
-        await asyncio.sleep(60)
+        await asyncio.sleep(20)
         logging.info("Bacground tasks running...")
+        syncAnnotations()
         #jp.run_task(wp.update())
 
 async def background_init():
@@ -48,6 +51,13 @@ if __name__ == "__main__":
     G = OokGraph((dbdirpath/"graph.db").as_posix())
     collectEeks(G.ookeekdir)
     jp.app.state.G = G
+
+    config = starlette.config.Config('justpy.env')
+    annotatebasepath = Path(config('ANNOTATEBASEPATH')).expanduser().resolve()
+    annotatepath = annotatebasepath/G.dbname
+    jp.app.state.annotatepath = annotatepath
+    if not annotatepath.exists():
+        annotatepath.mkdir(parents=True)
 
     jp.app.state.sessions = {}
 

@@ -3,10 +3,12 @@ import json, string, re, logging
 import asyncio
 from pydantic import ValidationError
 import starlette
-from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
+from .base import (OokPage, Link, ratingChange, GroupChip, PersonSpan,
+                   pullAnnotated,pushAnnotated)
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           stripNonAlnum, formatCrossrefRef, getAnnotatedMain,
-                          linkOrCreateGroups, delinkGroups)
+                          linkOrCreateGroups, delinkGroups
+                          )
 
 from ook_core import parsing
 
@@ -43,10 +45,23 @@ async def annotateSet(self, msg):
         logging.info(f'annotation unchnaged')
     elif annotate is not None and item_annotate is None:
         logging.info(f'new annotate to "{annotate}"')
+        item['annotate'] = annotate
+        item.save()
+        pushAnnotated(item)
     elif annotate is None and item_annotate is not None:
         logging.info(f'remove annotate from "{item_annotate}"')
+        del item['annotate']
+        item.save()
+        pullAnnotated(item)
     else:
         logging.info(f'annotate changed from "{item_annotate}" to "{annotate}"')
+        item['annotate'] = annotate
+        item.save()
+        pullAnnotated(item)
+        pushAnnotated(item)
+
+    await msg.page.reload()
+
 
 async def annotateFilter(self, msg, *args):
     print('filter ', msg)
@@ -346,11 +361,11 @@ async def servepdf(request):
         media_type='application/pdf'
     )
 
-async def copy_citekey(self, msg):
+async def copyCitekey(self, msg):
     await msg.page.run_javascript(f"navigator.clipboard.writeText('{msg.target.href}')")
 
 @jp.SetRoute('/view/{uid}')
-async def view(request):
+def view(request):
     G = jp.app.state.G
     uid = request.path_params.get('uid')
 
@@ -393,7 +408,7 @@ async def view(request):
             jp.QBtn(a=av,
                     icon="content_copy",
                     href=f"ook:{item['citekey']}",
-                    click=copy_citekey,
+                    click=copyCitekey,
                     flat=True,
                     dense=True)
             jp.Span(a=chip, text=item['citekey'])
@@ -587,7 +602,6 @@ async def view(request):
         lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
 
         for ref in refs:
-            print(ref)
             qi = jp.QItem(a=lst2)
             qis = jp.QItemSection(a=qi)
             ql = jp.QItemLabel(a=qis)
@@ -618,31 +632,6 @@ async def view(request):
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         docs = item.inN('e.kind = "Author"')
         row.add(createDocTable(docs))
-        # columns = [{'name':'year', 'field':'year', 'label':'Year', 'align':'left', 'sortable': True},
-        #            {'name':'title', 'field':'title', 'label':'Title', 'align':'left', 'sortable': True},
-        #            {'name':'rating', 'field':'rating', 'label':'Rating', 'align':'left', 'sortable': True},
-        #            #{'name':'citekey', 'field':'citekey', 'label':'Citekey', 'align':'left'}
-        #            ]
-
-        # data = [{
-        #     'uid':d['uid'],
-        #     'year':d.get('date',[0])[0],
-        #     'title':d.get('title','?'),
-        #     'rating':d.get('rating',''),
-        # } for d in docs]
-
-        # tab = jp.QTable(a=row,
-        #                 title='%d publications in DB:'%len(docs),
-        #                 row_key='uid',
-        #                 classes='col',
-        #                 columns=columns,
-        #                 wrap_cells=True,
-        #                 selection="single",
-        #                 dense=True,
-        #                 data=data)
-
-        # tab.on('update:selected', show)
-
 
 
 
@@ -892,6 +881,12 @@ async def view(request):
     #           click=show,
     #           additional_properties=['button', 'metaKey','shiftKey','ctrlKey','altKey'],
     #           color="primary")
+
+
+    # print(dir(jp.app))
+    # print(dir(jp))
+    # print(jp.app.state)
+    # print(jp.app.host)
 
 
     return wp

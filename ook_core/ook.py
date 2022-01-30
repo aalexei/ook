@@ -69,6 +69,9 @@ class OokGraph(graphydb.Graph):
     @property
     def filesdir(self):
         return self.dbdirpath/"Files"
+    @property
+    def dbname(self):
+        return self.dbdirpath.stem
 
 
 
@@ -325,6 +328,27 @@ def getAnnotatedMain(dnode):
     if Fs is not None:
         af = Fs.outN('e.kind = "Annotated"').one
     return af
+
+def getAnnotatedOrMain(dnode):
+    '''
+    get main File node for Document, return annotated file if it exists
+    '''
+    Fs = dnode.outN('n.kind = "File"', ORDER='e.data.order').one
+    if Fs is not None:
+        af = Fs.outN('e.kind = "Annotated"').one
+        if af is not None:
+            Fs = af
+    return Fs
+
+def getAnnotatedOrSelf(fnode):
+    '''
+    get node for annotated file if it exists otherwise return fnode
+    '''
+    anode = fnode.outN('e.kind = "Annotated"').one
+    if anode is not None:
+        return anode
+    else:
+        return fnode
 
 def matchSource(graph, source):
     '''
@@ -954,6 +978,7 @@ def updatePostEdit(node):
         node.updatefts(**ftsDocument(node))
 
     # TODO update edges
+
 
 # ===============================================================================
 if __name__ == "__main__":

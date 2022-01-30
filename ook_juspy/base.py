@@ -1,4 +1,31 @@
 import justpy as jp
+from pathlib import Path
+import shutil
+import logging
+from functools import wraps
+from ook_core.ook import (
+    hashFile, addFileStats, addFile,
+    getAnnotatedOrSelf, updatePostEdit
+)
+
+def goto(msg, url):
+    msg.page.redirect=url
+
+def logout(msg):
+    session = jp.app.state.sessions.get(msg.session_id,{})
+    session.pop('loggedin', None)
+    msg.page.redirect="/login"
+
+def loggedin(f):
+    @wraps(f)
+    async def wrapper(request):
+        session = jp.app.state.sessions.get(request.session_id, {})
+        if 'loggedin' in session:
+            return f(request)
+        else:
+            return jp.redirect('/login')
+    return wrapper
+
 
 class Link2(jp.Span):
     def __init__(self, **kwargs):
@@ -62,12 +89,15 @@ async def ratingChange(self, msg):
 class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
+        self.public = False
         super().__init__(**kwargs)
 
         self.data = {'drawer':False}
 
         session = jp.app.state.sessions.setdefault(self.session_id, {})
 
+        if not self.public and 'loggedin' not in session:
+            self.redirect = '/login'
 
         #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
         d = jp.Div(a=self)
@@ -94,11 +124,31 @@ class OokPage(jp.QuasarPage):
                 )
         self.page_title=jp.QToolbarTitle(a=tb, classes="text-subtitle1", text="Ook database")
         jp.QSpace(a=tb)
-        jp.QBtn(a=tb,
-                icon="account_circle",
-                flat=True,
-                round=True,
-                dense=True)
+        user=jp.QBtn(a=tb,
+                     icon="account_circle",
+                     flat=True,
+                     round=True,
+                     dense=True)
+        menu = jp.QMenu(a=user)
+        lis = jp.QList(a=menu)
+
+        if 'loggedin' in session:
+            jp.QItem(a=lis,
+                     clickable=False,
+                     text=f"Logged in as {session['loggedin']}",
+                     )
+        qi = jp.QItem(a=lis,
+                      clickable=True,
+                      v_close_popup=True,
+                      click=lambda s,m:goto(m, '/login'),
+                      )
+        jp.QItemSection(a=qi, text="Login")
+        qi = jp.QItem(a=lis, clickable=True,
+                      v_close_popup=True,
+                      click=lambda s,m:logout(m),
+                      )
+        jp.QItemSection(a=qi, text="Logout")
+
         jp.QBtn(a=tb,
                 flat=True,
                 round=True,
@@ -264,3 +314,136 @@ class PersonSpan(Link):
                     color="indigo-4",
                 )
         # self.default_slot = sp
+
+#
+# Annotation
+#
+
+def getAnnotationDir(dnode):
+    '''
+    Get (and possily create) the directory where the annotation file will go.
+    '''
+    if 'annotate' not in dnode:
+        raise Exception(f"Node {dnode['uid']} not marked for annotate")
+
+    # TODO should sanitise annotate more stripNonAlum? Need to do this in UI too
+    annotatedir = jp.app.state.annotatepath/dnode['annotate'].strip()
+
+    # ensure path exists before returning it
+    if not annotatedir.exists():
+        annotatedir.mkdir(parents=True)
+
+    return annotatedir
+
+def pushAnnotated(dnode):
+    '''
+    Push out document files for annotation
+    If already annotated push out annotated file
+    '''
+
+    G = jp.app.state.G
+    adir = getAnnotationDir(dnode)
+
+    title = dnode.get('title','Unknown Title').title()
+    title = ''.join([x for x in title if (x.isalnum() or x==' ')])
+    year = dnode.get('date', ["0000"])[0]
+
+    for fnode in dnode.outN('n.kind = "File"', ORDER='e.data.order'):
+        anode = fnode.outN('e.kind = "Annotated"').one
+        if anode is None:
+            # create a copy of the file to be annotated
+            # and set anode to that copy node
+            logging.debug("Creating a copy of the file to annonate")
+            fpath = G.filepath(fnode)
+            # copy filenode under new uid
+            out = addFile(G, fpath, allow_duplicates=True)
+            if out['status'] == 'error':
+                logging.warning("Unable to add annotation copy, error %s", out['error'])
+                continue
+
+            anode = out['node']
+            G.Edge(fnode,'Annotated',anode).save()
+            updatePostEdit(fnode)
+
+        name = "{} {} {}{}".format(year, title, anode['uid'], anode['ext'])
+        apath = G.filepath(anode)
+        shutil.copyfile(apath, adir/name)
+
+        logging.info("Exporting: %s/%s", adir,name)
+
+def pullAnnotated(dnode):
+    '''
+    Pull in any annotated versions and remove from annotation dir.
+    If there is no change in annotated version remove from DB
+    '''
+    # collect the annotated nodes in graph for this Document
+    annotatednodes = {}
+    for fnode in dnode.outN('n.kind = "File"'):
+        for anode in fnode.outN('e.kind = "Annotated"'):
+            annotatednodes[anode['uid']] = anode
+
+    G = jp.app.state.G
+    annotatepath = jp.app.state.annotatepath
+    for apath in annotatepath.glob('*/*.pdf'):
+        uid = apath.stem.split()[-1]
+        if uid in annotatednodes:
+            fpath = G.filepath(annotatednodes[uid])
+            fstat = fpath.stat()
+            astat = apath.stat()
+            if (hashFile(fpath) != hashFile(apath)) and (astat.st_mtime > fstat.st_mtime):
+                # The annotated file has more recent changes than the one in DB
+                logging.info("Importing: %s", apath.name)
+
+                shutil.copyfile(apath, fpath)
+                addFileStats(fnode, fpath)
+                fnode.save()
+            # remove annotated file
+            apath.unlink()
+
+            # try and remove directory, will only work if empty
+            try:
+                apath.parent.rmdir()
+            except:
+                pass
+    # If there is no change in annotation remove it
+    # TODO implement ... (or is it more efficient to do it periodically?)
+
+def syncAnnotations():
+    '''
+    Scan annotations dir and import or export changed files.
+    '''
+
+    G = jp.app.state.G
+    annotatepath = jp.app.state.annotatepath
+
+    # find all pdf files to depth 1
+    # filename must have the uid at the end (space separated)
+    annotfiles = {}
+    for apath in annotatepath.glob('*/*.pdf'):
+        uid = apath.stem.split()[-1]
+
+        # get grap node
+        fnode = G.getuid(uid)
+
+        if fnode is None:
+            logging.error(f"uid of annotated file {apath} not in DB! (skipping)")
+            continue
+
+        fpath = G.filepath(fnode)
+
+        if hashFile(fpath) != hashFile(apath):
+
+            fstat = fpath.stat()
+            astat = apath.stat()
+            if fstat.st_mtime > astat.st_mtime:
+                # copy from DB to annotate dir
+                logging.info("Exporting: %s", apath.name)
+                shutil.copyfile(fpath, apath)
+
+            else:
+                # copy from annotate dir to DB
+                logging.info("Importing: %s", apath.name)
+
+                shutil.copyfile(apath, fpath)
+                addFileStats(fnode, fpath)
+                fnode.save()

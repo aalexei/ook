@@ -1,5 +1,6 @@
 import justpy as jp
 from .base import OokPage, Link, ratingChange, GroupChip, PersonSpan
+from . import base
 from math import ceil
 
 from ook_core.ook import OokGraph, getAuthorList, formatReference
