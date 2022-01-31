@@ -126,7 +126,7 @@ async def groupDialogChange(self, msg):
         value = msg.value
 
         if value!='':
-            suggestions = set(g for g in suggestions if value in g)
+            suggestions = set(g for g in suggestions if re.search(value,g,re.I))
 
     elif etype == 'remove':
         # remove one of the groups
