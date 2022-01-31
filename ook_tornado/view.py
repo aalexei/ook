@@ -54,7 +54,7 @@ class CiteToJSONHandler(util.BaseHandler):
         g=self.settings['g']
         dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
 
-        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':''}
+        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
         if len(dnodes) == 1:
             dnode = dnodes.one
             data['title'] = dnode.get('title','')
@@ -73,6 +73,8 @@ class CiteToJSONHandler(util.BaseHandler):
                 names2.append(f"{given} {name.get('family','')}")
             data['names'] = ', '.join(names2)
 
+            if 'date' in dnode:
+                data['year'] = dnode['date'][0]
 
         self.write(json.dumps(data))
 

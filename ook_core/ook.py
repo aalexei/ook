@@ -363,9 +363,8 @@ def fetchMeta(dnode, save=True):
     else:
         copyExistingKeys(['doi','isbn'], dnode, iteminfo)
 
-    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
-    result = eek.runEeks('Meta Discovery', iteminfo)
-    # <><><><><><><><><><><> eeks <><><><><><><><><><><><><><><>
+    #result = eek.runEeks('Meta Discovery', iteminfo)
+    result = metaDiscovery(iteminfo)
 
     if result['status'] == 'error':
         logging.debug(result['error'])
