@@ -575,8 +575,8 @@ def view(request):
         #sel.on('filter', annotateFilter)
 
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
-        jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
+        jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
 
         # Groups
         jp.QBtn(a=row,
@@ -638,8 +638,8 @@ def view(request):
 
 
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
-        jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
+        jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
 
 
         # Abstract
