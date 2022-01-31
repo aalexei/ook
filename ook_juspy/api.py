@@ -2,6 +2,7 @@ import justpy as jp
 import json
 from . import base
 from ook_core import ook
+import starlette
 
 # cmd=view
 # citekey=xxx
@@ -66,10 +67,10 @@ def api(request):
                 names2.append(f"{given} {name.get('family','')}")
             data['names'] = ', '.join(names2)
 
+        return starlette.responses.JSONResponse(
+            data
+        )
 
-        wp = base.OokPage(title="Ook API", session_id=request.session_id)
-        wp.html=json.dumps(data)
-        return wp
 
     data = {'cmd':cmd, 'citekey':citekey}
 
