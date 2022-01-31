@@ -2,6 +2,7 @@ import justpy as jp
 from pathlib import Path
 import shutil
 import logging
+from urllib.parse import urlparse
 from functools import wraps
 from ook_core.ook import (
     hashFile, addFileStats, addFile,
@@ -28,7 +29,11 @@ def logout(msg):
 
 def loggedin(request):
     session = jp.app.state.sessions.get(request.session_id, {})
-    return 'loggedin' in session
+    u = urlparse(str(request.url))
+    if u.netloc.split(':')[0] == 'localhost':
+        return True
+    else:
+        return 'loggedin' in session
 
 class Link2(jp.Span):
     def __init__(self, **kwargs):
