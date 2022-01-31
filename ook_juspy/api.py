@@ -1,6 +1,7 @@
 import justpy as jp
 import json
 from . import base
+from ook_core import ook
 
 # cmd=view
 # citekey=xxx
@@ -27,7 +28,7 @@ def api(request):
             return wp
 
         elif len(dnodes) > 1:
-            wp = base.OokPage(dark=True, title="Ook API")
+            wp = base.OokPage(title="Ook API", session_id=request.session_id)
             jp.Div(a=wp.content, text="Multiple matches to citekey")
         #     self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
             return wp
@@ -41,6 +42,34 @@ def api(request):
                 return wp
             else:
                 raise Exception('citekey %s not found'%citekey)
+
+    elif cmd=='details':
+        dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':''}
+
+        if len(dnodes) == 1:
+            dnode = dnodes.one
+            data['title'] = dnode.get('title','')
+            ref = ook.formatReference(dnode)
+            data['ref']=ref.get('plain','')
+            if 'author' in dnode:
+                names = dnode['author']
+            elif 'editor' in dnode:
+                names = dnode['editor']
+            else:
+                names = []
+
+            names2 = []
+            for name in names:
+                given = ' '.join([f[0] for f in name.get('given',[])])
+                names2.append(f"{given} {name.get('family','')}")
+            data['names'] = ', '.join(names2)
+
+
+        wp = base.OokPage(title="Ook API", session_id=request.session_id)
+        wp.html=json.dumps(data)
+        return wp
 
     data = {'cmd':cmd, 'citekey':citekey}
 
