@@ -69,6 +69,9 @@ class OokGraph(graphydb.Graph):
     @property
     def filesdir(self):
         return self.dbdirpath/"Files"
+    @property
+    def dbname(self):
+        return self.dbdirpath.stem
 
 
 
@@ -187,6 +190,32 @@ def formatReference(doc):
     return ref
 
 
+def formatCrossrefRef(ref):
+    '''
+    format a reference returned by crossref reference list
+    '''
+    formats = {
+        'key':'[<var>{}</var>]',
+        'doi':' <a href="https://doi.org/{}">DOI</a>',
+        'author':', {}',
+        'article-title':', <i>{}</i>',
+        'journal-title':', {}',
+        'volume-title': ', {}',
+        'volume':' <b>{}</b>',
+        'first-page':', {}',
+        'year':' ({})',
+    }
+    out = ''
+    for k,f in formats.items():
+        if k in ref:
+            out += f.format(ref[k])
+    others = []
+    for k,v in ref.items():
+        if k not in formats and k[0]!= '_':
+            others.append( '{}:{}'.format(k,v) )
+    if len(others)>0:
+        out += ' <code>{{{}}}</code>'.format(', '.join(others))
+    return out
 
 def monthNumber(month):
     months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -259,7 +288,8 @@ def linkOrCreateSource(dnode):
 
 def linkOrCreateGroups(dnode, groups):
     '''
-    Either link or create Group nodes
+    Either link or create Group nodes.
+    groups = list of group names
     '''
     g = dnode.graph
 
@@ -275,7 +305,51 @@ def linkOrCreateGroups(dnode, groups):
             if ngroup['name'] not in existing_names:
                 g.Edge(dnode, 'In', ngroup).save()
                 logging.debug('Linked Group %s (%s)', ngroup['uid'], ngroup['name'])
-       
+
+def delinkGroups(dnode, groups):
+    '''
+    remove links to Group nodes
+    groups = list of group names
+    '''
+    g = dnode.graph
+
+    for e in dnode.outE('e.kind="In"'):
+        n=e.end
+        n_name = n.get('name',None)
+        if n_name is not None and n_name in groups:
+            e.delete()
+
+def getAnnotatedMain(dnode):
+    '''
+    get node for annotated file if it exists
+    '''
+    Fs = dnode.outN('n.kind = "File"', ORDER='e.data.order').one
+    af = None
+    if Fs is not None:
+        af = Fs.outN('e.kind = "Annotated"').one
+    return af
+
+def getAnnotatedOrMain(dnode):
+    '''
+    get main File node for Document, return annotated file if it exists
+    '''
+    Fs = dnode.outN('n.kind = "File"', ORDER='e.data.order').one
+    if Fs is not None:
+        af = Fs.outN('e.kind = "Annotated"').one
+        if af is not None:
+            Fs = af
+    return Fs
+
+def getAnnotatedOrSelf(fnode):
+    '''
+    get node for annotated file if it exists otherwise return fnode
+    '''
+    anode = fnode.outN('e.kind = "Annotated"').one
+    if anode is not None:
+        return anode
+    else:
+        return fnode
+
 def matchSource(graph, source):
     '''
     Find a matching Source node to a source dict {type:str, name:str}
@@ -904,6 +978,7 @@ def updatePostEdit(node):
         node.updatefts(**ftsDocument(node))
 
     # TODO update edges
+
 
 # ===============================================================================
 if __name__ == "__main__":

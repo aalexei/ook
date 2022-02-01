@@ -1,0 +1,517 @@
+import justpy as jp
+from pathlib import Path
+import shutil
+import logging
+from urllib.parse import urlparse
+from functools import wraps
+from ook_core.ook import (
+    hashFile, addFileStats, addFile,
+    getAnnotatedOrSelf, updatePostEdit
+)
+
+def goto(msg, url):
+    msg.page.redirect=url
+
+def logout(msg):
+    session = jp.app.state.sessions.get(msg.session_id,{})
+    session.pop('loggedin', None)
+    msg.page.redirect="/login"
+
+# def loggedin(f):
+#     @wraps(f)
+#     async def wrapper(request):
+#         session = jp.app.state.sessions.get(request.session_id, {})
+#         if 'loggedin' in session:
+#             return f(request)
+#         else:
+#             return jp.redirect('/login')
+#     return wrapper
+
+def loggedin(request):
+    session = jp.app.state.sessions.get(request.session_id, {})
+    u = urlparse(str(request.url))
+    if u.netloc.split(':')[0] == 'localhost':
+        return True
+    else:
+        return 'loggedin' in session
+
+def loginUser(self, msg):
+    session = jp.app.state.sessions.get(msg.session_id,{})
+    if msg.page.name.value == 'alexei' and \
+       msg.page.password.value == 'my refs':
+        session['loggedin'] = msg.page.name.value
+        msg.page.redirect='/'
+    else:
+        msg.page.password.value = ''
+
+
+def cancelLogin(self, msg):
+    msg.page.name.value = ''
+    msg.page.password.value = ''
+
+@jp.SetRoute('/login')
+async def login(request):
+    wp = OokPage(title="Login", session_id=request.session_id)
+    wp.info_btn.disable=True
+    wp.page_title.text="Login"
+
+    # row = jp.Div(a=wp.content, classes="row items-start justify-around")
+    # jp.Div(a=row, classes="text-h4 q-pa-sm", text="Login", dense=True)
+
+    row = jp.Div(a=wp.content, classes="row items-center justify-center")
+    ca = jp.QCard(a=row,
+                  classes="q-mt-lg",
+                  )
+    cas = jp.QCardSection(a=ca)
+    #form = jp.Div(a=row)
+    # form = jp.QForm(a=cas)
+    wp.name = jp.QInput(a=cas,
+                     label="Username",
+                     #hint="email address",
+                     filled=True,
+                     )
+    wp.password = jp.QInput(a=cas,
+                   label="Password",
+                   type="password",
+                   filled=True,
+                   classes="q-mt-sm",
+                   )
+    #act = jp.Div(a=form)
+    caa = jp.QCardActions(a=cas, align="right")
+
+    btn = jp.QBtn(a=caa,
+                  label='Login',
+                  color='primary',
+                  click=loginUser)
+    jp.QBtn(a=caa,
+            label='Cancel',
+            type="reset",
+            color='primary',
+            flat=True,
+            click=cancelLogin)
+
+
+    return wp
+
+
+
+class Link2(jp.Span):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.classes="q-pa-xs"
+        self.style="hover:bg-blue-700;"
+        self.ripple=True
+
+        def default_click(self, msg):
+            print('click on ', self.href)
+            return True
+
+        self.on('click', default_click)
+
+class Link(jp.QBtn):
+    def __init__(self, **kwargs):
+
+        super().__init__(**kwargs)
+        self.flat = True
+        self.dense = True
+        self.no_caps = True
+        self.align = 'left'
+        self.padding = "none"
+        #self.stretch = False
+        #self.classes = "text-left"
+        self.type = 'a'
+
+
+class Link3(jp.Link):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.style = 'text-decoration:none;'
+        #self.tex_color = 'text-black'
+
+async def dissmiss(self, msg):
+    msg.target.show=False
+
+async def menu_click(self, msg):
+    wp = msg.page
+    #wp.data['drawer'] = not wp.data['drawer']
+    await wp.drawer.run_method('toggle()', msg.websocket)
+
+async def dark_mode_toggle(self, msg):
+    wp = msg.page
+    msg.page.dark = wp.dark_mode_toggle.value
+    await msg.page.set_dark_mode(msg.page.dark)
+
+async def fullscreen_mode_toggle(self, msg):
+    await msg.page.toggle_full_screen()
+
+async def ratingChange(self, msg):
+    if msg.target.value == 0:
+        if 'rating' in  msg.target.item:
+            del msg.target.item['rating']
+    else:
+        msg.target.item['rating'] = msg.target.value
+
+    msg.target.item.save()
+    #print(msg.target.item, msg.target.value)
+
+class OokPage(jp.QuasarPage):
+
+    def __init__(self, **kwargs):
+        # self.public = False
+        super().__init__(**kwargs)
+
+        self.data = {'drawer':False}
+
+        session = jp.app.state.sessions.setdefault(self.session_id, {})
+
+        # if not self.public and 'loggedin' not in session:
+        #     self.redirect = '/login'
+
+        #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
+        d = jp.Div(a=self)
+        lay = jp.QLayout(a=d,
+                         view="hHh lpR fFf",
+                         container=False,
+                         #style="height: 100vh;",
+                         #classes="shadow-2 rounded-borders"
+                         )
+
+        #
+        # Header
+        #
+        h=jp.QHeader(a=lay, elevated=True)
+        tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
+        # jp.QToolbarTitle(a=tb, text="Ook")
+        jp.QBtn(a=tb,
+                type="a",
+                href="/",
+                text="Ook",
+                #flat=True,
+                #dense=True,
+                no_caps=True,
+                )
+        self.page_title=jp.QToolbarTitle(a=tb, classes="text-subtitle1", text="Ook database")
+        jp.QSpace(a=tb)
+        user=jp.QBtn(a=tb,
+                     icon="account_circle",
+                     flat=True,
+                     round=True,
+                     dense=True)
+        menu = jp.QMenu(a=user)
+        lis = jp.QList(a=menu)
+
+        if 'loggedin' in session:
+            jp.QItem(a=lis,
+                     clickable=False,
+                     text=f"Logged in as {session['loggedin']}",
+                     )
+        qi = jp.QItem(a=lis,
+                      clickable=True,
+                      v_close_popup=True,
+                      click=lambda s,m:goto(m, '/login'),
+                      )
+        jp.QItemSection(a=qi, text="Login")
+        qi = jp.QItem(a=lis, clickable=True,
+                      v_close_popup=True,
+                      click=lambda s,m:logout(m),
+                      )
+        jp.QItemSection(a=qi, text="Logout")
+
+        jp.QBtn(a=tb,
+                flat=True,
+                round=True,
+                dense=True,
+                icon='menu',
+                click=menu_click)
+
+
+        #
+        # Drawer
+        #
+        self.drawer=jp.QDrawer(a=lay,
+                               #v_model="drawer",
+                               model=[self, "drawer"],
+                               value=self.data['drawer'],
+                               side='right',
+                               elevated=True,
+                               #overlay=True,
+                               width=200,
+                               )
+        sa = jp.QScrollArea(a=self.drawer, classes="fit")
+        # self.drawer.run_method('hide()',None)
+
+
+        jp.QItemLabel(a=sa,
+                      text="Controls",
+                      header=True)
+
+        pre_list = jp.QList(a=sa)
+
+        self.search_btn = jp.QBtn(a=pre_list,
+                text='Search',
+                icon='search',
+                href='/',
+                type='a',
+                flat=True,
+                classes="full-width",
+                align="between")
+
+        self.info_btn = jp.QBtn(a=pre_list,
+                text='Info',
+                icon='info',
+                href='/info',
+                type='a',
+                flat=True,
+                classes="full-width",
+                align="between")
+
+        self.drawer_list = jp.QList(a=sa)
+
+        post_list = jp.QList(a=sa)
+
+        # Dark mode toggle
+        if 'darkmode' not in session:
+            session['darkmode'] = False
+        self.dark = session['darkmode']
+
+        jp.QBtn(a=post_list,
+                text='Dark/Light',
+                click=self.dark_mode_toggle,
+                icon='ion-contrast',
+                flat=True,
+                classes="full-width",
+                align="between")
+
+        # Full screen toggle
+        jp.QBtn(a=post_list,
+                text='Fullscreen',
+                v_model="fs_value",
+                value=False,
+                icon='ion-expand',
+                flat=True,
+                classes="full-width",
+                align="between",
+                click=self.fullscreen_mode_toggle)
+
+
+
+        #
+        # Page content
+        #
+        pc = jp.QPageContainer(a=lay)
+        self.banner = jp.QBanner(a=pc,
+                                 rounded=True,
+                                 classes="bg-orange",
+                                 text="",
+                                 click=dissmiss,
+                                 show=False,
+                                 )
+        self.banner.action_slot = jp.QBtn(label="Dissmiss")
+        self.content = jp.QPage(a=pc,
+                                #padding=False,
+                                #classes="full-width row q-gutter-sm q-py-sm justify-around"
+                                classes="q-px-sm",
+                                )
+
+        self.notification = jp.QNotify(a=self, position='top-right', closeBtn='Close')
+
+    def run(self, request):
+        return self
+
+    def afterNotify(self, msg):
+        self.notification.notify=False
+
+    async def dark_mode_toggle(self, msg):
+        wp = msg.page
+
+        session = jp.app.state.sessions.setdefault(msg.session_id, {})
+        if 'darkmode' not in session:
+            session['darkmode'] = False
+
+        session['darkmode'] = not session['darkmode']
+
+        msg.page.dark = session['darkmode']
+        await msg.page.set_dark_mode(msg.page.dark)
+
+        # msg.page.dark = wp.dark_mode_toggle.value
+        # await msg.page.set_dark_mode(msg.page.dark)
+
+    async def fullscreen_mode_toggle(self, msg):
+        await msg.page.toggle_full_screen()
+
+    # async def page_ready(self, msg):
+    #     pass
+
+
+class GroupChip(Link):
+    def __init__(self, **args):
+        super().__init__(**args)
+        g = self.node
+        bgcolor = g.get('bgcolor','#eeeeee')
+        fgcolor = g.get('fgcolor','#010101')
+        self.href = f"/view/{g['uid']}"
+        c=jp.QChip(a=self,
+                    square=True,
+                    dense=False,
+                    size="xs",
+                    #icon="bookmark",
+                    style=f"background-color: {bgcolor}; color: {fgcolor};",
+                    #text=g['name'],
+                    classes="text-caption col-min")
+        jp.QAvatar(a=c, text=g.get('var_doc_count',0), color="blue-grey-3")
+        jp.Span(a=c, text=g['name'])
+
+
+class PersonSpan(Link):
+
+    def __init__(self, **args):
+        super().__init__(**args)
+
+        self.href=f"/view/{self.node['uid']}"
+        sp=jp.Span(a=self, text=self.node['full'])
+
+        c=jp.QBadge(a=sp,
+                    align="top",
+                    #square=True,
+                    #dense=True,
+                    size="xs",
+                    classes="q-ml-xs",
+                    transparent=True,
+                    #outline=True,
+                    text=self.node['count'],
+                    color="indigo-4",
+                )
+        # self.default_slot = sp
+
+#
+# Annotation
+#
+
+def getAnnotationDir(dnode):
+    '''
+    Get (and possily create) the directory where the annotation file will go.
+    '''
+    if 'annotate' not in dnode:
+        raise Exception(f"Node {dnode['uid']} not marked for annotate")
+
+    # TODO should sanitise annotate more stripNonAlum? Need to do this in UI too
+    annotatedir = jp.app.state.annotatepath/dnode['annotate'].strip()
+
+    # ensure path exists before returning it
+    if not annotatedir.exists():
+        annotatedir.mkdir(parents=True)
+
+    return annotatedir
+
+def pushAnnotated(dnode):
+    '''
+    Push out document files for annotation
+    If already annotated push out annotated file
+    '''
+
+    G = jp.app.state.G
+    adir = getAnnotationDir(dnode)
+
+    title = dnode.get('title','Unknown Title').title()
+    title = ''.join([x for x in title if (x.isalnum() or x==' ')])
+    year = dnode.get('date', ["0000"])[0]
+
+    for fnode in dnode.outN('n.kind = "File"', ORDER='e.data.order'):
+        anode = fnode.outN('e.kind = "Annotated"').one
+        if anode is None:
+            # create a copy of the file to be annotated
+            # and set anode to that copy node
+            logging.debug("Creating a copy of the file to annonate")
+            fpath = G.filepath(fnode)
+            # copy filenode under new uid
+            out = addFile(G, fpath, allow_duplicates=True)
+            if out['status'] == 'error':
+                logging.warning("Unable to add annotation copy, error %s", out['error'])
+                continue
+
+            anode = out['node']
+            G.Edge(fnode,'Annotated',anode).save()
+            updatePostEdit(fnode)
+
+        name = "{} {} {}{}".format(year, title, anode['uid'], anode['ext'])
+        apath = G.filepath(anode)
+        shutil.copyfile(apath, adir/name)
+
+        logging.info("Exporting: %s/%s", adir,name)
+
+def pullAnnotated(dnode):
+    '''
+    Pull in any annotated versions and remove from annotation dir.
+    If there is no change in annotated version remove from DB
+    '''
+    # collect the annotated nodes in graph for this Document
+    annotatednodes = {}
+    for fnode in dnode.outN('n.kind = "File"'):
+        for anode in fnode.outN('e.kind = "Annotated"'):
+            annotatednodes[anode['uid']] = anode
+
+    G = jp.app.state.G
+    annotatepath = jp.app.state.annotatepath
+    for apath in annotatepath.glob('*/*.pdf'):
+        uid = apath.stem.split()[-1]
+        if uid in annotatednodes:
+            fpath = G.filepath(annotatednodes[uid])
+            fstat = fpath.stat()
+            astat = apath.stat()
+            if (hashFile(fpath) != hashFile(apath)) and (astat.st_mtime > fstat.st_mtime):
+                # The annotated file has more recent changes than the one in DB
+                logging.info("Importing: %s", apath.name)
+
+                shutil.copyfile(apath, fpath)
+                addFileStats(fnode, fpath)
+                fnode.save()
+            # remove annotated file
+            apath.unlink()
+
+            # try and remove directory, will only work if empty
+            try:
+                apath.parent.rmdir()
+            except:
+                pass
+    # If there is no change in annotation remove it
+    # TODO implement ... (or is it more efficient to do it periodically?)
+
+def syncAnnotations():
+    '''
+    Scan annotations dir and import or export changed files.
+    '''
+
+    G = jp.app.state.G
+    annotatepath = jp.app.state.annotatepath
+
+    # find all pdf files to depth 1
+    # filename must have the uid at the end (space separated)
+    annotfiles = {}
+    for apath in annotatepath.glob('*/*.pdf'):
+        uid = apath.stem.split()[-1]
+
+        # get grap node
+        fnode = G.getuid(uid)
+
+        if fnode is None:
+            logging.error(f"uid of annotated file {apath} not in DB! (skipping)")
+            continue
+
+        fpath = G.filepath(fnode)
+
+        if hashFile(fpath) != hashFile(apath):
+
+            fstat = fpath.stat()
+            astat = apath.stat()
+            if fstat.st_mtime > astat.st_mtime:
+                # copy from DB to annotate dir
+                logging.info("Exporting: %s", apath.name)
+                shutil.copyfile(fpath, apath)
+
+            else:
+                # copy from annotate dir to DB
+                logging.info("Importing: %s", apath.name)
+
+                shutil.copyfile(apath, fpath)
+                addFileStats(fnode, fpath)
+                fnode.save()

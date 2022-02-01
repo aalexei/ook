@@ -129,6 +129,7 @@ def attach(dbpath, itemid, filepath):
 def sync_annotate(path):
     '''
     Synchronise files for annotation
+    path points to the database
     '''
 
     gpath = path/"graph.db"
@@ -138,13 +139,18 @@ def sync_annotate(path):
 
     g = OokGraph(gpath.as_posix())
 
+    # make sure annotation dir for DB exists
     ANNOTATEPATH = ANNOTATEBASEPATH/path.stem
     if not ANNOTATEPATH.exists():
         ANNOTATEPATH.mkdir(parents=True)
 
+    # find all pdf files to depth 1
+    # filename must have the uid at the end (space separated)
     annotfiles = {}
     for af in ANNOTATEPATH.glob('*/*.pdf'):
         uid = af.stem.split()[-1]
+        if uid in annotfiles:
+            logging.error(f'UID {uid} appears multiple times in {ANNOTATEPATH}')
         annotfiles[uid] = {'annot-path': af}
 
     # grab list of nodes marked for annotation
@@ -195,7 +201,8 @@ def sync_annotate(path):
                     afnode.save()
                     logging.info("Importing: %s", annotpath.name )
                 else:
-                    logging.info("Unchanged: %s", annotpath.name)
+                    pass
+                    #logging.info("Unchanged: %s", annotpath.name)
 
                 # if subdir empty then remove it
             updatePostEdit(node)
