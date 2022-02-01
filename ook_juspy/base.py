@@ -35,6 +35,66 @@ def loggedin(request):
     else:
         return 'loggedin' in session
 
+def loginUser(self, msg):
+    session = jp.app.state.sessions.get(msg.session_id,{})
+    if msg.page.name.value == 'alexei' and \
+       msg.page.password.value == 'my refs':
+        session['loggedin'] = msg.page.name.value
+        msg.page.redirect='/'
+    else:
+        msg.page.password.value = ''
+
+
+def cancelLogin(self, msg):
+    msg.page.name.value = ''
+    msg.page.password.value = ''
+
+@jp.SetRoute('/login')
+async def login(request):
+    wp = OokPage(title="Login", session_id=request.session_id)
+    wp.info_btn.disable=True
+    wp.page_title.text="Login"
+
+    # row = jp.Div(a=wp.content, classes="row items-start justify-around")
+    # jp.Div(a=row, classes="text-h4 q-pa-sm", text="Login", dense=True)
+
+    row = jp.Div(a=wp.content, classes="row items-center justify-center")
+    ca = jp.QCard(a=row,
+                  classes="q-mt-lg",
+                  )
+    cas = jp.QCardSection(a=ca)
+    #form = jp.Div(a=row)
+    # form = jp.QForm(a=cas)
+    wp.name = jp.QInput(a=cas,
+                     label="Username",
+                     #hint="email address",
+                     filled=True,
+                     )
+    wp.password = jp.QInput(a=cas,
+                   label="Password",
+                   type="password",
+                   filled=True,
+                   classes="q-mt-sm",
+                   )
+    #act = jp.Div(a=form)
+    caa = jp.QCardActions(a=cas, align="right")
+
+    btn = jp.QBtn(a=caa,
+                  label='Login',
+                  color='primary',
+                  click=loginUser)
+    jp.QBtn(a=caa,
+            label='Cancel',
+            type="reset",
+            color='primary',
+            flat=True,
+            click=cancelLogin)
+
+
+    return wp
+
+
+
 class Link2(jp.Span):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

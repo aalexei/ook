@@ -10,14 +10,15 @@ import starlette
 from ook_core.ook import OokGraph
 from ook_core.eek import collectEeks
 
+# some of these imports are there to trigger the routes
 from ook_juspy.graph import graph_stylesheet
 from ook_juspy.info import info
 from ook_juspy.search import search
 from ook_juspy.view import view, servepdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
-from ook_juspy.base import syncAnnotations
-from ook_juspy.user import login
+from ook_juspy.base import syncAnnotations, login
+# from ook_juspy.user import login
 # logging.basicConfig(
 #     format='%(levelname)s:%(message)s',
 #     level=logging.INFO,
@@ -35,7 +36,6 @@ async def background_tasks():
 
 async def background_init():
     jp.run_task(background_tasks())
-# jp.Route('/', lambda request: SearchPage(dark=True).run(request))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Ook reference manager')
