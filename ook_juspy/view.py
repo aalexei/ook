@@ -616,12 +616,6 @@ def view(request):
         rat.on('input', base.ratingChange)
 
         # Annotation
-        # collect annotation folders currently in use
-        annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
-        folders = set()
-        for an in annots:
-            folders.add(an['annotate'])
-
         if 'annotate' in item:
             aname = item['annotate']
         else:
@@ -650,6 +644,12 @@ def view(request):
 
         wp.annotate_suggestions_div = jp.Div(a=sec)
 
+        # collect annotation folders currently in use
+        annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
+        folders = set()
+        for an in annots:
+            folders.add(an['annotate'])
+
         SuggestionsTable(a=wp.annotate_suggestions_div,
                          suggestions=list(folders),
                          callback=annotateDialogChange)
@@ -676,7 +676,6 @@ def view(request):
         #
         wp.group_dialog = jp.QDialog(a=wp,
                                      persistent=True,
-                                     #v_model="medium",
                                      )
 
         card = jp.QCard(a=wp.group_dialog)
@@ -689,28 +688,17 @@ def view(request):
         jp.QItemLabel(a=sec, overline=True, text="Groups")
         wp.groups_div = jp.Div(a=sec)
         GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
-        # for g in groups:
-        #     jp.QChip(a=wp.groups_div, label=g['name'], removable=True).on('remove', groupDialogChange)
 
         sec = jp.QCardSection(a=card)
         jp.QItemLabel(a=sec, overline=True, text="Add")
         wp.group_input = jp.QInput(a=sec, filled=True, value="")
-        # wp.group_input.on('input', groupDialogChange)
-        # wp.group_input.on('change', groupDialogChange)
         wp.group_input.on('keypress', groupDialogChange)
 
-
-        #sec = jp.QCardSection(a=card)
-        #jp.QItemLabel(a=sec, header=True, text="Suggestions")
         wp.group_suggestions_div = jp.Div(a=sec)
-        # columns = [{'name':'name', 'field':'name', 'align':'left'}]
-        # data = [{'name':n} for n in allgroupnames]
-        # wp.data['groupnames'] = data
         suggestions = wp.allgroupnames - wp.groupnames
         SuggestionsTable(a=wp.group_suggestions_div,
                          suggestions=suggestions,
                          callback=groupDialogChange)
-
 
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
