@@ -30,16 +30,103 @@ def formatError(error):
 
 
 async def openDialog(self, msg):
+    '''
+    Generic open dialog method. The dislog must be an attribute
+    '''
     self.dialog.value = True
 
+#
+# Annotation dialog controls
+#
+class SuggestionsTable(jp.QTable):
+    '''
+    Table to hold suggestions for annotation folders or groups
+    '''
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.columns = [{'name':'name', 'field':'name', 'align':'left'}]
+        self.data = [{'name':n} for n in self.suggestions]
+
+        self.row_key='name'
+        self.selection="single"
+        self.hide_header=True
+        self.dense=True
+        self.flat=True
+        self.virtual_scroll=True
+        self.pagination={'rowsPerPage':0}
+        self.hide_bottom=True
+        self.style="height:40vh;"
+        self.virtual_scroll=True
+
+        self.on('update:selected', self.callback)
 
 async def annotateClicked(self, msg):
+    '''
+    Open annotate dialog
+    '''
     wp = msg.page
-    wp.data['annotate']=wp.item.get('annotate',None)
+    G = jp.app.state.G
+
+    wp.annotate = wp.item.get('annotate', '')
+
+    annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+    folders = set()
+    for an in annots:
+        folders.add(an['annotate'])
+    wp.annotate_folders = folders
+
     wp.annotate_dialog.value = True
 
+async def annotateDialogChange(self, msg):
+    '''
+    Annotate dialog changed
+    '''
+    etype = msg.event_type
+    wp = msg.page
+    folders = wp.annotate_folders
+
+    if etype == 'keypress':
+        value = msg.value
+        if 'key_data' in msg and msg.key_data.key == 'Enter':
+            # set annotate
+            wp.annotate = value
+            # clear input
+            wp.annotate_input.value=''
+        else:
+            if value!='':
+                suggestions = set(f for f in folders if re.search(value,f,re.I))
+
+    # elif etype == 'remove':
+    #     # remove folder
+    #     value = msg.target.label
+
+    #     if value in wp.groupnames:
+    #         wp.groupnames.remove(value)
+    #         suggestions.add(value)
+
+    elif etype == 'update:selected':
+        # add folder from suggested
+        value = msg.value[0]['name']
+
+        wp.annotate = value
+
+    suggestions = wp.annotate_folders-set([wp.annotate])
+
+    wp.annotate_folder_div.text = wp.annotate
+
+    wp.annotate_suggestions_div.delete_components()
+    SuggestionsTable(a=wp.annotate_suggestions_div,
+                     suggestions=suggestions,
+                     callback=annotateDialogChange)
+
 async def annotateSet(self, msg):
-    annotate = msg.page.data['annotate']
+    '''
+    Set new annotate state
+    '''
+    annotate = msg.page.annotate
+    if annotate == '':
+        annotate = None
     item = msg.page.item
     item_annotate = item.get('annotate', None)
     if annotate == item_annotate:
@@ -64,13 +151,13 @@ async def annotateSet(self, msg):
     await msg.page.reload()
 
 
-async def annotateFilter(self, msg, *args):
-    print('filter ', msg)
-
-    return True
-
-
+#
+# Group dialog controls
+#
 class GroupDialogGroups(jp.Div):
+    '''
+    Represent the current groups as a list of chips
+    '''
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -80,53 +167,59 @@ class GroupDialogGroups(jp.Div):
                      removable=True
                      ).on('remove', groupDialogChange)
 
-class GroupDialogTable(jp.QTable):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self.columns = [{'name':'name', 'field':'name', 'align':'left'}]
-        self.data = [{'name':n} for n in self.suggestions]
-
-        self.row_key='name'
-        self.selection="single"
-        self.hide_header=True
-        self.dense=True
-        self.flat=True
-        self.pagination={'rowsPerPage':0}
-        self.hide_bottom=True
-        self.virtual_scroll=True
-
-        self.on('update:selected', groupDialogChange)
-
-async def groupsSet(self, msg):
+async def groupsClicked(self, msg):
+    '''
+    Open the group editing dialog
+    '''
     wp = msg.page
-    new_group_names = wp.groupnames
-    item = msg.page.item
-    current_groups = item.outN('n.kind = "Group"')
-    current_group_names = set([g['name'] for g in current_groups])
-    groups_to_add = new_group_names-current_group_names
-    groups_to_remove = current_group_names-new_group_names
+    G = jp.app.state.G
+    groups = wp.item.outN('n.kind = "Group"')
+    wp.groupnames=set(n['name'] for n in groups)
+    allgroups = G.fetch('(n:Group)')
+    wp.allgroupnames = set(n['name'] for n in allgroups)
 
-    linkOrCreateGroups(item, groups_to_add)
-    delinkGroups(item, groups_to_remove)
-    updatePostEdit(item)
+    # reset the group widgets
+    suggestions = wp.allgroupnames-wp.groupnames
+    wp.groups_div.delete_components()
+    GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
+    await wp.groups_div.update()
 
-    logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
-    await msg.page.reload()
-    #print(msg)
+    wp.group_suggestions_div.delete_components()
+    SuggestionsTable(a=wp.group_suggestions_div,
+                     suggestions=suggestions,
+                     callback=groupDialogChange)
+
+    wp.group_dialog.value = True
+
 
 async def groupDialogChange(self, msg):
+    '''
+    Changes in the group editing dialog
+    '''
     etype = msg.event_type
     wp=msg.page
 
     suggestions = wp.allgroupnames-wp.groupnames
 
-    if etype == 'input':
-        # filter out suggestions to match
-        value = msg.value
+    print(msg)
 
-        if value!='':
-            suggestions = set(g for g in suggestions if re.search(value,g,re.I))
+    #if etype == 'change':
+    if etype == 'keypress':
+        value = msg.value
+        if 'key_data' in msg and msg.key_data.key == 'Enter':
+            # Add a new group
+            if value not in wp.groupnames:
+                wp.groupnames.add(value)
+                if value in suggestions:
+                    suggestions.remove(value)
+            # clear input
+            wp.group_input.value=''
+            #await wp.group_input.update()
+            # TODO fix clearing the input
+        else:
+            if value!='':
+                # update the suggestions table
+                suggestions = set(g for g in suggestions if re.search(value,g,re.I))
 
     elif etype == 'remove':
         # remove one of the groups
@@ -145,47 +238,38 @@ async def groupDialogChange(self, msg):
             if value in suggestions:
                 suggestions.remove(value)
 
-    elif etype == 'change':
-        # Add a new group
-        value = msg.value
-        if value not in wp.groupnames:
-            wp.groupnames.add(value)
-            if value in suggestions:
-                suggestions.remove(value)
-        # clear input
-        wp.group_input.value=''
 
-    # print(etype, value, wp.groupnames, suggestions)
-
+    # update the UI elements
     wp.groups_div.delete_components()
     GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
     await wp.groups_div.update()
 
     wp.group_suggestions_div.delete_components()
-    GroupDialogTable(a=wp.group_suggestions_div, suggestions=suggestions)
+    SuggestionsTable(a=wp.group_suggestions_div,
+                     suggestions=suggestions,
+                     callback=groupDialogChange)
 
-
-# async def groupFilter(self, msg):
-#     #print(msg.page.groupselect.value, dir(msg.page.groupselect))
-#     print("groupFilter", self, '\n',msg)
-#     options = []
-#     txt = msg.value
-#     for name in msg.page.data['allgroupnames']:
-#         if txt in name:
-#             options.append(name)
-#     #msg.page.groupselect.options = json.dumps(options)
-#     msg.page.groupselect.options = options
-#     #msg.page.groupselect.run_method('update()', msg.websocket)
-#     return True
-
-async def groupsClicked(self, msg):
+async def groupsSet(self, msg):
+    '''
+    Set the new groups
+    '''
     wp = msg.page
-    G = jp.app.state.G
-    groups = wp.item.outN('n.kind = "Group"')
-    wp.groupnames=set(n['name'] for n in groups)
-    allgroups = G.fetch('(n:Group)')
-    wp.allgroupnames = set(n['name'] for n in allgroups)
-    wp.group_dialog.value = True
+    new_group_names = wp.groupnames
+    item = msg.page.item
+    current_groups = item.outN('n.kind = "Group"')
+    current_group_names = set([g['name'] for g in current_groups])
+    groups_to_add = new_group_names-current_group_names
+    groups_to_remove = current_group_names-new_group_names
+
+    linkOrCreateGroups(item, groups_to_add)
+    delinkGroups(item, groups_to_remove)
+    updatePostEdit(item)
+
+    logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
+    await msg.page.reload()
+
+
+
 
 async def docClicked(self, msg):
     wp = msg.page
@@ -550,33 +634,30 @@ def view(request):
                 color="indigo-4",
                 ).on('click', annotateClicked)
 
-        wp.data['annotate']=None
+        #
+        # Annotate dialog
+        #
         wp.annotate_dialog = jp.QDialog(a=wp, persistent=True)
         card = jp.QCard(a=wp.annotate_dialog)
         sec = jp.QCardSection(a=card)
 
-        sel=jp.QSelect(a=sec,
-                       use_input=True,
-                       #use_chips=True,
-                       multiple=False,
-                       clearable=True,
-                       input_debounce="0",
-                       behaviours="menu",
-                       filled=True,
-                       #hide_selected=True,
-                       #autocomplete='value',
-                       new_value_mode="add-unique",
-                       value=item.get('annotate', None),
-                       options=list(folders),
-                       options_dense=True,
-                       classes="col-12",
-                       model=[wp, 'annotate'],
-                       )
-        #sel.on('filter', annotateFilter)
+        div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
+        jp.Span(a=div, text="Folder: ")
+        wp.annotate_folder_div = jp.Span(a=div, text=item.get('annotate', ''))
+
+        wp.annotate_input = jp.QInput(a=sec, filled=True, value="")
+        wp.annotate_input.on('keypress', annotateDialogChange)
+
+        wp.annotate_suggestions_div = jp.Div(a=sec)
+
+        SuggestionsTable(a=wp.annotate_suggestions_div,
+                         suggestions=list(folders),
+                         callback=annotateDialogChange)
 
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
+
 
         # Groups
         jp.QBtn(a=row,
@@ -590,7 +671,14 @@ def view(request):
         for g in groups:
             base.GroupChip(a=row, node=g)
 
-        wp.group_dialog = jp.QDialog(a=wp, persistent=True)
+        #
+        # Groups dialog
+        #
+        wp.group_dialog = jp.QDialog(a=wp,
+                                     persistent=True,
+                                     #v_model="medium",
+                                     )
+
         card = jp.QCard(a=wp.group_dialog)
 
         wp.groupnames=set(g['name'] for g in groups)
@@ -606,9 +694,11 @@ def view(request):
 
         sec = jp.QCardSection(a=card)
         jp.QItemLabel(a=sec, overline=True, text="Add")
-        wp.group_input = jp.QInput(a=sec, filled=True)
-        wp.group_input.on('input', groupDialogChange)
-        wp.group_input.on('change', groupDialogChange)
+        wp.group_input = jp.QInput(a=sec, filled=True, value="")
+        # wp.group_input.on('input', groupDialogChange)
+        # wp.group_input.on('change', groupDialogChange)
+        wp.group_input.on('keypress', groupDialogChange)
+
 
         #sec = jp.QCardSection(a=card)
         #jp.QItemLabel(a=sec, header=True, text="Suggestions")
@@ -617,24 +707,9 @@ def view(request):
         # data = [{'name':n} for n in allgroupnames]
         # wp.data['groupnames'] = data
         suggestions = wp.allgroupnames - wp.groupnames
-        GroupDialogTable(a=wp.group_suggestions_div, suggestions=suggestions)
-        # wp.group_dialog_table = jp.QTable(a=wp.group_suggestions_div,
-        #                                   row_key='name',
-        #                                   #classes='col-10',
-        #                                   columns=columns,
-        #                                   selection="single",
-        #                                   hide_header=True,
-        #                                   #wrap_cells=True,
-        #                                   dense=True,
-        #                                   flat=True,
-        #                                   pagination={'rowsPerPage':0},
-        #                                   hide_bottom=True,
-        #                                   virtual_scroll=True,
-
-        #                                   #model = [wp, 'groupnames'],
-        #                                   data=data,
-        #                                   )
-        # wp.group_dialog_table.on('update:selected', groupDialogChange)
+        SuggestionsTable(a=wp.group_suggestions_div,
+                         suggestions=suggestions,
+                         callback=groupDialogChange)
 
 
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
