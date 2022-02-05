@@ -1,0 +1,34 @@
+#+TITLE: Usage
+
+* Search
+
+Ook uses SQLite's [[https://sqlite.org/fts5.html][FTS5]] for search.
+
+- Phrases
+  Use usual double quotes e.g. /"Mary has a lamb"/
+
+- Prefix
+  A '*' matches different endings e.g. /measure*/ matches /measurement/
+
+- Boolean
+
+/AND/, /OR/, and /NOT/. Parenthesis can be used to group expressions as usual e.g. /quantum AND (information OR science)/.
+
+- Near
+
+/NEAR(phrase1 phrase2 phrase3 ..., n)/ would match if there are less than /n/ tokens between the end of the first phrase and the beginning of the last phrase. /NEAR/ defaults to a range of 10 if not specified.
+
+- Fields
+
+Various fields are indexed and these can be individually targeted as part of a search. e.g. /title:quantum/ matches documents with quantum in the title.
+Multiple fields may also be matched by enclosing them in braces and separating by spaces: /{title abstract}:quantum/.
+
+The fields that are indexed are:
+|----------+-----------------|
+| Kind     | Fields indexed  |
+|----------+-----------------|
+| Document | title, abstract |
+| Person   | full name       |
+| Group    | name            |
+| Source   | title           |
+|----------+-----------------|

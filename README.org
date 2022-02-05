@@ -1,0 +1,38 @@
+#+TITLE: Ook Reference Manager
+#+AUTHOR: Alexei Gilchrist
+
+
+/Ook/ is a reference manager built on top of a graph database. It is written in /Python/ and designed to be scriptable and easily modifiable.
+
+* Why call it Ook?
+
+[[https://en.wikipedia.org/wiki/File:Librarian_(Discworld).jpg]]
+
+Seriously, what else would the [[https://en.wikipedia.org/wiki/Unseen_University#Librarian][Librarian]] call it? Incidentally the plugins are called Eeks and the code execution sequence is an incantation only the Librarian understands.
+
+* Motivation
+
+I got fed up after the fourth or fifth change of reference manager and decided to write my own. The research library that you build up over a career is a precious resource and it has a lifetime that is longer than the reference manager applications and sometimes even the companies that create them.
+
+So what I wanted was an entirely open-sourced reference manager that was well documented, easy to script, and where the user remains in control of the data.
+
+* Requirements
+
+/python3/ with the following packages
+
+1) [[https://github.com/rogerbinns/apsw][APSW]]
+2) /graphydb/
+3) /pydantic/
+4) /justpy/
+
+Default external programs:
+
+1) /pdftotext/
+2) /pdfinfo/
+3) /djvutxt/
+4) /djvused/
+5) /mudraw/
+
+* More documentation
+
+Detailed documentation is in [[docs/README.org]].

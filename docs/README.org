@@ -1,0 +1,10 @@
+#+TITLE: Ook Documentation
+
+In this directory you'll find all the documentation for /Ook/.
+
+/Ook/ is split up into various layers of code and data:
+
+1. Data layer. At the lowest layer is a graph database and filestore. See [[./Data_structure.org]] for a description of the structure of the database and the fields used. See [[./Scripting.org]] for how to write python scripts for manipulating the data at this level.
+2. CLI layer.
+3. Server/Web app layer. The main interface is a webserver that can run either remotely or locally. See [[./Usage.org]]
+4. Plugins layer. See [[./Plugins.org]] for how to write plugings to extend the sever/web interface
