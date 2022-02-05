@@ -1,0 +1,207 @@
+#+TITLE: Ook Data structure
+
+Detailed documentation of the graph data structures and file-store in /Ook/.
+
+* Overview
+The underlying database is /SQLite/ together with a filesystem filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. Any pair of nodes can have multiple edges connecting them (so technically it's a hyper-graph.
+
+Changes can be recorded so the database has a primitive undo mechanism.
+
+* Nodes
+
+Nodes all have the following reserved fields
+
+| Field | Value                                                      |
+|-------+------------------------------------------------------------|
+| uid   | A random number almost certainly unique                    |
+| kind  | One of: /Document/, /Person/, /Source/, /Group/, /File/, and /Missing/ |
+| ctime | time stamp of when the node was created                    |
+| mtime | Time stamp of when the node was last modified              |
+
+These fields should not be edited directly as it can easily break the graph structure.
+
+In addition, the node kinds have
+
+** Document
+
+See [[./bibliographic_fields.org]]
+
+In addition to the bibliographic fields, /Documents/ have the following fields.
+
+*** citekey
+The /citekey/ is a reasonably unique identifier for a document that can be /entirely determined/ from a printed reference. It is used in several places in /Ook/ such are resolving custom urls: ~ook:citekey~ and in linking to existing nodes with the /citations/ fields.
+
+Requirements:
+- Should give at least partial human relevant info.
+- Only made of letters and numbers.
+- Should be uniquely obtainable from the printed references in a paper.
+- It should have a reasonable chance at being unique.
+- Should be able to be machine generated in biblio software.
+
+Format: ~<year><name><unique>~
+
+- ~<year>~ full numeric year  e.g. 2020
+- ~<name>~ first author family name, all lowercase no non-letter characters
+- ~<unique>~ one of the following (whichever is most limiting):
+  + article number e.g. PRA article ids
+  + arxiv number (no dots/dashes but full number)
+  + page number
+  + The first letters of the title
+    - capitalised to distinguish visibly from name
+    - include all words even the/is/of/a/and etc.
+
+#+begin_example
+e.g. 2018pearlTBOW, 2019barrett190610726
+#+end_example
+
+
+*** citations
+     specially formatted field that automatically generates Cite links with context. Format is:
+
+     #+BEGIN_SRC
+     Some random text that references [localkey1] and also [localkey2, localkey3]
+     ---
+     Another reference to [localkey2]
+
+     ==citekey1[localkey1] reference for 1
+     ==citekey2 [localkey2] reference for 2
+     ==  citekey3  [localkey3] reference for 3
+     #+END_SRC
+
+    - citation chunks are separated by 2 or more -- on a line (white space striped)
+    - The inline citations have to be in square brackets and comma separated but can be any local system e.g. [2], [2,3,4], [Jones1999] etc
+    - at the end there should be a citekey-localkey-reference list. First == signifies start of this list.
+    - The citekey should match that used in the rest of the DB to automatically link articles
+
+
+*** OOKDEV times_read
+     int
+** Source
+
+The source for the Document
+
+*** type
+
+|-------------+---------------|
+| type        | for           |
+|-------------+---------------|
+| journal     | article       |
+| institution | thesis        |
+| publisher   | book inbook   |
+| conference  | inproceedings |
+| archive     | preprint      |
+|-------------+---------------|
+
+*** name
+    e.g. International Journal of Quantum Information
+*** abbreviation
+    e.g. IBM Journal of Research and Development
+    e.g. J. Phys. A
+*** publisher
+    Only valid for journal and then it should be a link and/or metadata field
+    e.g. Cornell University Library
+    e.g. Springer US
+*** summary
+    e.g. Open access to e-prints in Physics, Mathematics, Computer Science, Quantitative Biology, Quantitative Finance and Statistics
+*** url
+*** location
+    e.g. Chamonix, (France)
+    e.g. San Jose, California (USA)
+    e.g. Växjö (Sweden)
+
+*** citekey_base
+    e.g. CONFERENCEONL
+**** TODO Is this used anywhere?
+** Group
+
+    | Field   | Type   | e.g.          |
+    |---------+--------+---------------|
+    | name    | string | "QThermoLaws" |
+    | fgcolor | string | "black"       |
+    | bgcolor | string | "#aaaaaa"     |
+
+** Person
+
+    | Field       | Type            | e.g.                         |
+    |-------------+-----------------+------------------------------|
+    | given       | list of strings | ["John", "J", "Eugene"]      |
+    | family      | string          | "Smith"                      |
+    | orcid       | strings         | Because we're orcs deep down |
+    | affiliation | list of dicts   |                              |
+
+*** TODO look at affiliations, what is in it?
+
+** File
+
+The /File/ nodes contain some basic information about a binary file (e.g. pdf or
+djvu), and may contain some identifying information extracted from the text. Each
+/Document/ node  may attach multiple /File/ nodes with perhaps different DOI or
+versions that should be considered as part of the same document, such as
+supplementary material or different version on an archive.
+
+Common fields:
+
+| Field     | Value                                                             |
+|-----------+-------------------------------------------------------------------|
+| size      | (int) In bytes                                                    |
+| pages     | (int) Number of pages in document                                 |
+| blake2b   | string of blake2b hash (32-bit encoding so more compact than hex) |
+| mime_type | e.g. application/pdf                                              |
+| ext       | The file extension with leading '.'. e.g. '.pdf'                  |
+
+*** blake2b
+     string of blake2b hash (32-bit encoding so more compact than hex)
+     e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
+*** ext
+The file extension (with leading .)
+e.g. '.pdf'
+The file is assumed to be uid+ext
+*** If arXiv pdf
+
+| Field     | Value                                     |
+|-----------+-------------------------------------------|
+| class     | e.g. quant-ph                             |
+| archive   | arXiv                                     |
+| date      | Iso datestamp e.g. 2007-08-11             |
+| version   | Version of arxiv file                     |
+| eprint    | eprint number e.g. 1605.05039, or 9611028 |
+| arxivline | The extracted line with arxiv ID          |
+
+** Missing
+
+    | Field     | Type   | e.g. |
+    |-----------+--------+------|
+    | reference | string |      |
+    | citekey   | string |      |
+
+* Edges
+
+   Edges all have reserved fields /uid/, /startuid/, /enduid/, /mtime/, /ctime/, /kind/.
+
+** Editor [Document -> Person]
+*** order
+(0-based ordering)
+    e.g. 2
+
+** Author [Document -> Person]
+*** order
+(0-based ordering)
+    e.g. 2
+
+** From [Document -> Source]
+    no metadata
+
+** In [Document -> Group]
+    no metadata
+** Annotated [File -> File]
+An annotated version of the file
+(e.g. pdf annotations)
+** Cite [Document -> Document] or [Document -> Missing]
+*** context
+List of strings giving the context of the citation
+
+** Attached [Document -> File]
+*** order
+(0-based ordering)
+The 0th file is the main file, subsequent ones are supplemental material / data etc
+    e.g. 0
