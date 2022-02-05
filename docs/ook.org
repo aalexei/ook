@@ -14,8 +14,8 @@ Seriously, what else would the [[https://en.wikipedia.org/wiki/Unseen_University
 
 1) [[https://github.com/rogerbinns/apsw][APSW]]
 2) /graphydb/
-3) /cerberus/
-4) /dash/
+3) /pydantic/
+4) /justpy/
 
 Default external programs:
 
@@ -27,20 +27,20 @@ Default external programs:
 
 * Graph structure
   
-  The underlying database is /SQLite/ together with a filesystem filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module.
+  The underlying database is /SQLite/ together with a filesystem filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. Any pair of nodes can have multiple edges connecting them (so technically it's a hyper-graph.
 
 Changes can be recorded so the database has a primitive undo mechanism.
 
 ** Nodes
 
-   Nodes all have the reserved fields
+Nodes all have the following reserved fields
 
-| Field | Value                                                                 |
-|-------+-----------------------------------------------------------------------|
-| uid   | A random number almost certainly unique                               |
-| kind  | One of /Document/, /Person/, /Source/, /Group/, /File/, and /Missing/ |
-| ctime | time stamp of when the node was created                               |
-| mtime | Time stamp of when the node was last modified                         |
+| Field | Value                                                      |
+|-------+------------------------------------------------------------|
+| uid   | A random number almost certainly unique                    |
+| kind  | One of: /Document/, /Person/, /Source/, /Group/, /File/, and /Missing/ |
+| ctime | time stamp of when the node was created                    |
+| mtime | Time stamp of when the node was last modified              |
 
 These fields should not be edited directly as it can easily break the graph structure.
 
@@ -68,45 +68,12 @@ The following information is deprecated:
 
 
 
-**** type
-     string 
-    all: {'unpublished', 'thesis', 'preprint', 'article', 'book', 'inproceedings'}
-**** eprint
-     string
-     all appear to be valid arxiv numbers
-     e.g. 1609.05742v1
-     e.g. quant-ph/0603260v1
-**** notes
-     string
-     not very useful
-     e.g. 12 pages
-**** eprinttype
-     string
-     pointless
-    all: {'arxiv'}
-**** publisher
-     string
-     e.g. Birkhäuser-Verlag
-**** number
-     string
 **** OOKDEV times_read
      int
 **** citekey
      string
     e.g. ISI:000189441500019
     e.g. 00kwiat498
-**** OOKDEV papersuuid
-     string
-     e.g. C982DBB1-E12A-410B-A680-56101D67C632
-**** doi
-     string
-     e.g. 10.1103/PhysRevLett.88.097905
-**** issn
-     string
-     e.g. 978-3-642-18091-0
-**** urls
-     list of dictionaries with keys 'url' (required) and 'name' (optional)
-     e.g. [{'url':'http://arxiv.org/pdf/1507.08482v1'}]
 **** citations
      specially formatted field that automatically generates Cite links with context. Format is:
 

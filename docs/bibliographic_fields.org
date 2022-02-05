@@ -3,12 +3,11 @@
 
 These are fields in a /Document/ that allow the item to be found from the written reference. The set defined here are a basic minimum inspired from /BibTeX/ and /BibLaTeX/ but these can be easily extended as needed. The only limitation is you don't clash with existing fields. You should ensure formatting and export handle any new cases you add.
 
-The type of reference (e.g. a book or journal article) is held in the field /type/. Each type has additional expected fields and optional fields and there are some field that are native to the /Document/ node. Output formatting will depend on these fields and possibly other nodes like authors and journals.
+The type of reference (e.g. a book or journal article) is held in the field /type/. Each /type/ has additional expected fields and optional fields. Output formatting will depend on these fields and possibly other nodes like authors and journals.
 
 Related systems:
 - biblatex
 - crossref
-
 
 * Document node fields
 
@@ -82,7 +81,7 @@ A dictionary with the following fields:
 
 The following are the standard bibliographic types that are defined. Each type may imply other required or optional fields, these fields are used to format a reference. If a required field is missing it may result in an error when formatted.
 
-New custom types and fields can easily be defined but formatting templates will also need to be provided.
+New custom types and fields can easily be defined but formatting templates will also need to be customised.
 
 ** article
 An article from a journal or magazine. Formally published.
@@ -105,7 +104,6 @@ A part of a book. May be a chapter (or section, etc.) and/or a range of pages.
 - optional: [[chapter]] [[volume]] [[number]] [[series]] [[edition]] [[startpage]] [[endpage]] [[howpublished]]
 - source-type: publisher
 
-
 ** inproceedings
 An article in a conference proceedings.
 
@@ -114,7 +112,6 @@ An article in a conference proceedings.
 - source-type: publisher
 
 crossref: event, container-title
-
 
 ** thesis
 A PhD, Master's, Honours thesis or other. Written for an educational institution to satisfy the requirements for a degree.
@@ -130,7 +127,6 @@ See [[Note: preprints]]
 - required: [[author]] [[title]] [[date]] [[preprintid]] [[source]]
 - optional: [[preprintclass]] [[preprintversion]]
 - source-type: archive
-
 
 ** unpublished
 A document having an author and title, but not formally published.
@@ -173,6 +169,7 @@ author list. See [[Note: person list]].
 
 ** editor
 editor list.  See [[Note: person list]], and notes for [[author]].
+
 ** title
 The title of the work.
 

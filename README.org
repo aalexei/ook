@@ -1,0 +1,6 @@
+#+TITLE: OOk Reference manager
+#+AUTHOR: Alexei Gilchrist
+
+* Documentation
+
+Detailed documentation is in [[docs/README.org]].
