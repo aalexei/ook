@@ -3,9 +3,11 @@
 Detailed documentation of the graph data structures and file-store in /Ook/.
 
 * Overview
-The underlying database is /SQLite/ together with a filesystem filestore. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. Any pair of nodes can have multiple edges connecting them (so technically it's a hyper-graph.
+The underlying database is /SQLite/ together with a file-store. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. Any pair of nodes can have multiple edges connecting them (so technically it's a hyper-graph.
 
 Changes can be recorded so the database has a primitive undo mechanism.
+
+The Document nodes are taken as central so arrows from connected nodes got from Document out.
 
 * Nodes
 
@@ -18,13 +20,13 @@ Nodes all have the following reserved fields
 | ctime | time stamp of when the node was created                    |
 | mtime | Time stamp of when the node was last modified              |
 
-These fields should not be edited directly as it can easily break the graph structure.
+These fields /should not be edited directly/ as it can easily break the graph structure.
 
 In addition, the node kinds have
 
 ** Document
 
-See [[./bibliographic_fields.org]]
+See [[./Bibliographic_fields.org]]
 
 In addition to the bibliographic fields, /Documents/ have the following fields.
 
@@ -56,22 +58,22 @@ e.g. 2018pearlTBOW, 2019barrett190610726
 
 
 *** citations
-     specially formatted field that automatically generates Cite links with context. Format is:
+specially formatted field that automatically generates /Cite/ links with context. Format is:
 
-     #+BEGIN_SRC
-     Some random text that references [localkey1] and also [localkey2, localkey3]
-     ---
-     Another reference to [localkey2]
+#+BEGIN_SRC
+Some random text with references [n1,n2] and also [n3]
+---
+Another blurb with reference to [n2]
 
-     ==citekey1[localkey1] reference for 1
-     ==citekey2 [localkey2] reference for 2
-     ==  citekey3  [localkey3] reference for 3
-     #+END_SRC
+==citekey1 [n1] reference for 1
+==citekey2 [n2] reference for 2
+==citekey3 [n3] reference for 3
+#+END_SRC
 
-    - citation chunks are separated by 2 or more -- on a line (white space striped)
-    - The inline citations have to be in square brackets and comma separated but can be any local system e.g. [2], [2,3,4], [Jones1999] etc
-    - at the end there should be a citekey-localkey-reference list. First == signifies start of this list.
-    - The citekey should match that used in the rest of the DB to automatically link articles
+- citation chunks are separated by 2 or more -- on a line (white space striped)
+- The inline citations have to be in square brackets and comma separated but can be any local system e.g. [2], [2,3,4], [Jones1999] etc
+- at the end there should be a citekey-localkey-reference list. First == signifies start of this list.
+- The citekey should match that used in the rest of the DB to automatically link articles
 
 
 *** OOKDEV times_read
@@ -205,3 +207,4 @@ List of strings giving the context of the citation
 (0-based ordering)
 The 0th file is the main file, subsequent ones are supplemental material / data etc
     e.g. 0
+** Annotated [File -> File]
