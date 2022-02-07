@@ -564,7 +564,9 @@ def view(request):
 
     if kind=='Document':
 
-        # Title
+        #
+        # Titles
+        #
         title = item.get('title','?')
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         #av=jp.QAvatar(a=row, square=True, size="md")
@@ -573,12 +575,16 @@ def view(request):
         wp.page_title.text=title
         wp.title=cleanTitle(title)
 
+        #
         # Authors
+        #
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         for author in getAuthorList(item):
             base.PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
 
+        #
         # Citekey and ref
+        #
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         if 'citekey' in item:
             chip=jp.QChip(a=row,
@@ -599,14 +605,18 @@ def view(request):
         jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
 
+        #
         # Symbols
+        #
         row = jp.Div(a=wp.content, classes="row fit items-center text-body1 q-px-sm")
         if 'citations' in item:
             jp.QIcon(a=row, name="group_work", classes="q-px-md")
         if getAnnotatedMain(item) is not None:
             jp.QIcon(a=row, name="ion-create", classes="q-px-sm")
 
+        #
         # Rating
+        #
         rat = jp.QRating(a=row,
                          value=item.get('rating',0),
                          classes="q-mx-sm",
@@ -615,7 +625,9 @@ def view(request):
         rat.item = item
         rat.on('input', base.ratingChange)
 
+        #
         # Annotation
+        #
         if 'annotate' in item:
             aname = item['annotate']
         else:
@@ -659,7 +671,9 @@ def view(request):
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
 
 
+        #
         # Groups
+        #
         jp.QBtn(a=row,
                 icon="ion-pricetag",
                 padding="xs",
@@ -705,14 +719,18 @@ def view(request):
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
 
 
+        #
         # Abstract
+        #
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         jp.Div(a=row,
             classes="text-body1 q-pa-sm col-11 text-justify",
             text=item.get('abstract',''),
             )
 
+        #
         # Files
+        #
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         files = []
         for f in item.outN('n.kind=="File"', ORDER='e.data.order'):
@@ -751,11 +769,15 @@ def view(request):
                 jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
 
 
+        #
         # Other info
+        #
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         lst = jp.QList(a=row, bordered=True, classes="col")
 
+        #
         # Incomming citations
+        #
         incites = item.inE('e.kind = "Cite"')
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(incites)} Citations In")
         lst2 = jp.QList(a=ex, separator=True, classes="col")
@@ -773,7 +795,9 @@ def view(request):
                 qis = jp.QItemSection(a=qi)
                 jp.parse_html(context, a=qis)
 
+        #
         # Outgoing citations
+        #
         outcitations = set()
         for e in item.outE('e.kind = "Cite"'):
             if 'context' in e:
@@ -788,7 +812,9 @@ def view(request):
             qis = jp.QItemSection(a=qi)
             p=jp.parse_html(c, a=qis)
 
+        #
         # References
+        #
         refs  = item.get('references',[])
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(refs)} References")
         lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
@@ -807,6 +833,54 @@ def view(request):
             else:
                 jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
+
+        #
+        # Add to side-drawer
+        #
+
+        wp.actions_dialog = jp.QDialog(a=wp,
+                    # v_model="persistent",
+                    # persistent=True,
+                    transition_show="scale",
+                    transition_hide="scale",
+                    #full_width=True,
+                    #full_height=True,
+                    )
+
+        ca = jp.QCard(a=wp.actions_dialog)
+        cas = jp.QCardSection(a=ca)
+        jp.QOptionGroup(a=cas,
+                        type="toggle",
+                        options=[
+                            {'label':'Reextract text', 'value':'extract'},
+                            {'label':'Fetch meta', 'value':'fetch'},
+                            {'label':'Relink people', 'value':'people'},
+                            {'label':'Relink source', 'value':'source'},
+                            {'label':'Set citekey', 'value':'citekey'},
+                            ],
+                        classes="full-width",
+                        align="between")
+
+        caa = jp.QCardActions(a=ca, align="right")
+        jp.QBtn(a=caa,
+                flat=True,
+                label="Cancel",
+                v_close_popup=True,
+                color="primary")
+        btn = jp.QBtn(a=caa,
+                #flat=True,
+                label="Run",
+                color="primary")
+        #btn.on('click', bulkeditSave)
+        #btn.on('after', wp.afterNotify)
+
+        jp.QBtn(a=wp.drawer_list,
+                label='Actions',
+                icon='ion-play',
+                flat=True,
+                dialog=wp.actions_dialog,
+                classes="full-width",
+                align="between").on('click',openDialog)
 
 
     elif kind=='Person':
@@ -914,6 +988,9 @@ def view(request):
             wp.page_title.text=f"F:{cleanTitle(parent['title'])}"
             wp.title=f"F:{cleanTitle(parent['title'])}"
 
+            #
+            # Add to side-drawer
+            #
             jp.QBtn(a=wp.drawer_list,
                 text='Document',
                 icon='description',
@@ -953,8 +1030,6 @@ def view(request):
                 port = bits[1].strip()
             if host in keys:
                 key = keys[host]
-
-            print(host, port)
 
             wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
             <script type="text/javascript">
@@ -1075,17 +1150,25 @@ def view(request):
               )
     #jp.QSpace(a=ca)
     caa = jp.QCardActions(a=ca, align="right")
-    btn = jp.QBtn(a=caa,
-            flat=True,
-            label="Save",
-            color="primary")
-    btn.on('click', bulkeditSave)
-    btn.on('after', wp.afterNotify)
     jp.QBtn(a=caa,
             flat=True,
             label="Cancel",
             v_close_popup=True,
             color="primary")
+    btn = jp.QBtn(a=caa,
+            #flat=True,
+            label="Save",
+            color="primary")
+    btn.on('click', bulkeditSave)
+    btn.on('after', wp.afterNotify)
+
+
+    del_btn = jp.QBtn(a=wp.drawer_list,
+        label='Delete',
+        icon='ion-trash',
+        flat=True,
+        classes="full-width",
+        align="between")
 
     # TMP
     # b=jp.QBtn(a=row,

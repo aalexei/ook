@@ -1,13 +1,14 @@
 import justpy as jp
 from pathlib import Path
-import shutil
+import shutil, time
 import logging
 from urllib.parse import urlparse
 from functools import wraps
-from ook_core.ook import (
-    hashFile, addFileStats, addFile,
-    getAnnotatedOrSelf, updatePostEdit
-)
+# from ook_core.ook import (
+#     hashFile, addFileStats, addFile,
+#     getAnnotatedOrSelf, updatePostEdit
+# )
+from ook_core import ook, eek
 
 def goto(msg, url):
     msg.page.redirect=url
@@ -242,7 +243,8 @@ class OokPage(jp.QuasarPage):
 
 
         jp.QItemLabel(a=sa,
-                      text="Controls",
+                      text=jp.app.state.G.dbname,
+                      classes="full-width text-center",
                       header=True)
 
         pre_list = jp.QList(a=sa)
@@ -265,10 +267,20 @@ class OokPage(jp.QuasarPage):
                 classes="full-width",
                 align="between")
 
+        self.add_btn = jp.QBtn(a=pre_list,
+                label='Add Document',
+                icon='ion-add',
+                flat=True,
+                classes="full-width",
+                align="between")
+
+        jp.QSeparator(a=pre_list)
+
         self.drawer_list = jp.QList(a=sa)
 
         post_list = jp.QList(a=sa)
 
+        jp.QSeparator(a=post_list)
         # Dark mode toggle
         if 'darkmode' not in session:
             session['darkmode'] = False
@@ -424,14 +436,14 @@ def pushAnnotated(dnode):
             logging.debug("Creating a copy of the file to annonate")
             fpath = G.filepath(fnode)
             # copy filenode under new uid
-            out = addFile(G, fpath, allow_duplicates=True)
+            out = ook.addFile(G, fpath, allow_duplicates=True)
             if out['status'] == 'error':
                 logging.warning("Unable to add annotation copy, error %s", out['error'])
                 continue
 
             anode = out['node']
             G.Edge(fnode,'Annotated',anode).save()
-            updatePostEdit(fnode)
+            ook.updatePostEdit(fnode)
 
         name = "{} {} {}{}".format(year, title, anode['uid'], anode['ext'])
         apath = G.filepath(anode)
@@ -458,12 +470,12 @@ def pullAnnotated(dnode):
             fpath = G.filepath(annotatednodes[uid])
             fstat = fpath.stat()
             astat = apath.stat()
-            if (hashFile(fpath) != hashFile(apath)) and (astat.st_mtime > fstat.st_mtime):
+            if (ook.hashFile(fpath) != ook.hashFile(apath)) and (astat.st_mtime > fstat.st_mtime):
                 # The annotated file has more recent changes than the one in DB
                 logging.info("Importing: %s", apath.name)
 
                 shutil.copyfile(apath, fpath)
-                addFileStats(fnode, fpath)
+                ook.addFileStats(fnode, fpath)
                 fnode.save()
             # remove annotated file
             apath.unlink()
@@ -476,7 +488,7 @@ def pullAnnotated(dnode):
     # If there is no change in annotation remove it
     # TODO implement ... (or is it more efficient to do it periodically?)
 
-def syncAnnotations():
+async def syncAnnotations():
     '''
     Scan annotations dir and import or export changed files.
     '''
@@ -499,7 +511,7 @@ def syncAnnotations():
 
         fpath = G.filepath(fnode)
 
-        if hashFile(fpath) != hashFile(apath):
+        if ook.hashFile(fpath) != ook.hashFile(apath):
 
             fstat = fpath.stat()
             astat = apath.stat()
@@ -513,5 +525,55 @@ def syncAnnotations():
                 logging.info("Importing: %s", apath.name)
 
                 shutil.copyfile(apath, fpath)
-                addFileStats(fnode, fpath)
+                ook.addFileStats(fnode, fpath)
                 fnode.save()
+
+
+
+
+async def scanInbox():
+    '''
+    Scan INBOX for files and import if found, then move to Trash.
+    '''
+
+    G = jp.app.state.G
+    inboxpath = jp.app.state.inboxpath
+
+    for fpath in inboxpath.glob('*'):
+        if fpath.suffix.lower() in ['.pdf','.djvu','.djv']:
+            result = ook.addDocumentNodeFromFile(G, fpath)
+
+            if result['status'] != 'error':
+                dnode = result['document']
+            else:
+                logging.warning('Error occured, skipping %s (%s)',fpath, result['error'] )
+                continue
+                # print(dnode.data)
+
+            ook.linkOrCreatePeople(dnode)
+            ook.linkOrCreateSource(dnode)
+            # ook.linkOrCreateGroups(dnode, groups)
+            ook.updatePostEdit(dnode)
+
+            moveToTrash(fpath)
+            #send2trash.send2trash(fpath.as_posix())
+            #shutil.move(fpath.as_posix(), trashpath.as_posix())
+
+def moveToTrash(path):
+    '''
+    Move file to trash
+    '''
+
+    # TODO check other platforms
+
+    trashpath = jp.app.state.trashpath
+
+    for i in range(100):
+        name = f"{path.stem}_{time.time_ns()}{path.suffix}"
+        tpath = trashpath/name
+        if not tpath.exists():
+            break
+    else:
+        raise Exception(f'Unable to move {path} to trash!')
+
+    shutil.move(path.as_posix(), tpath.as_posix())

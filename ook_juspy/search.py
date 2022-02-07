@@ -281,10 +281,10 @@ async def search(request):
     if not base.loggedin(request):
         return jp.redirect('/login')
 
-    wp = base.OokPage(title="Ook Seach", session_id=request.session_id)
+    wp = base.OokPage(session_id=request.session_id)
+    wp.page_title = f"Search {jp.app.state.G.dbname}"
+    wp.title = f"Ook search {jp.app.state.G.dbname}"
     wp.search_btn.disable=True
-
-    #wp.G = jp.app.state.G
 
     search = NodeSearch(a=wp.content,
                         classes="full-width row q-gutter-sm q-py-sm justify-around")
