@@ -4,139 +4,26 @@ from math import ceil
 
 from ook_core.ook import OokGraph, getAuthorList, formatReference
 
-class NodeSearch(jp.QDiv):
-    '''
-    Widget for searching nodes and listing matches
-    '''
 
-    nodes_per_page = 20
-    sort_orders = {
-        "Document":{"Modified":'n.data.mtime DESC',
-                    "Created":'n.data.ctime DESC',
-                    "Title":'n.data.title COLLATE NOCASE ASC',
-                    "Rating":'n.data.rating DESC',
-                    "Year":'json_extract(n.data.date, "$[0]") DESC'},
-        "Person":{"Modified":'n.data.mtime DESC',
-                  "Created":'n.data.ctime DESC',
-                  "Family":'n.data.family ASC',
-                  "Publications":'n.data.var_doc_count DESC'},
-        "Group":{"Modified":'n.data.mtime DESC',
-                 "Created":'n.data.ctime DESC',
-                 "Name":'n.data.name COLLATE NOCASE ASC',
-                 "Items":'n.data.var_doc_count DESC'},
-        "Source":{"Modified":'n.data.mtime DESC',
-                  "Created":'n.data.ctime DESC',
-                  "Name":'n.data.name COLLATE NOCASE ASC',
-                  "Items":'n.data.var_doc_count DESC'},
-        "Missing":{"Modified":'n.data.mtime DESC',
-                   "Created":'n.data.ctime DESC',
-                   "Citekey":'n.data.citekey DESC',
-                   "Cites":'n.data.var_cite_count DESC'},
-    }
+class NodeList(jp.QList):
+    '''
+    Widget for displaying list of nodes
+    '''
 
     def __init__(self, **kwargs):
+
+        self.bordered = False
+        self.separator = True
+        self.classes = "col-12"
+
         super().__init__(**kwargs)
 
-        #self.set_classes("full-width row q-pa-sm justify-around")
+    def setNodes(self, nodes):
 
-        self.kind_select = jp.QSelect(a=self,
-                                      options=["Document","Person","Group","Source","Missing"],
-                                      value="Document",
-                                      input=self.kind_selection_change,
-                                      outlined=True,
-                                      classes="col",
-                                      label="Type",
-                                      dense=True)
-
-        self.node_filter = jp.QInputChange(a=self,
-                                           outlined=True,
-                                           label="Filter",
-                                           clearable=True,
-                                           classes="col-6",
-                                           dense=True)
-        self.node_filter.on('change', self.filter_change)
-
-        self.sort_order = jp.QSelect(a=self,
-                                      options=list(self.sort_orders["Document"].keys()),
-                                      value="Modified",
-                                      input=self.sort_order_change,
-                                      outlined=True,
-                                      classes="col",
-                                      label="Sort",
-                                      dense=True)
-
-        self.node_list = jp.QList(a=self,
-                                   bordered=False,
-                                   separator=True,
-                                   classes="col-12")
-
-
-        div = jp.Div(a=self, classes="flex flex-center")
-        self.pager = jp.QPagination(a=div,
-                                    max=20,
-                                    max_pages=6,
-                                    boundary_numbers=True)
-        self.pager.on('input', self.pager_change)
-
-        #await self.update_node_list()
-
-
-    async def filter_change(self, msg):
-        self.pager.value = 1
-        await self.update_node_list()
-
-    async def kind_selection_change(self, msg):
-        self.pager.value = 1
-        self.sort_order.options = list(self.sort_orders[self.kind_select.value].keys())
-        self.sort_order.value = "Modified"
-        self.node_filter.value = ''
-        # self.sort_reversed.value = False
-        await self.update_node_list()
-
-    async def sort_order_change(self, msg):
-        self.pager.value = 1
-        await self.update_node_list()
-
-    async def pager_change(self, msg):
-        #print('\n\nPAGER: ', msg.target.value, self.pager.value)
-        await self.update_node_list()
-
-    async def update_node_list(self):
-
-
-        G = jp.app.state.G
-
-        kind = self.kind_select.value
-
-        if kind not in ["Document","Person","Group","Source","Missing"]:
-            kind = "Document"
-
-        filt = self.node_filter.value
-
-        page = self.pager.value
-        offset = (page-1)*self.nodes_per_page
-
-        sortorder = self.sort_orders[kind][self.sort_order.value]
-
-        collectionchain = '(n:{})'.format(kind)
-
-        if len(filt)>0:
-            N = G.fetch(collectionchain, n_fts=filt, COUNT=True)
-            nodes = G.fetch(collectionchain, n_fts=filt, ORDER=sortorder,
-                            LIMIT=self.nodes_per_page, OFFSET=offset)
-        else:
-            N = G.fetch(collectionchain,
-                            LIMIT=self.nodes_per_page, COUNT=True)
-            nodes = G.fetch(collectionchain, ORDER=sortorder,
-                            LIMIT=self.nodes_per_page, OFFSET=offset)
-
-        self.pager.max = ceil(N/self.nodes_per_page)
-
-        nlist = self.node_list
-        nlist.delete_components()
+        self.delete_components()
 
         for n in nodes:
-            qi = jp.QItem(a=nlist, classes="text-body1")
+            qi = jp.QItem(a=self, classes="text-body1")
 
 
 
@@ -272,6 +159,139 @@ class NodeSearch(jp.QDiv):
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+
+
+
+class NodeSearch(jp.QDiv):
+    '''
+    Widget for searching nodes and listing matches
+    '''
+
+    nodes_per_page = 20
+    sort_orders = {
+        "Document":{"Modified":'n.data.mtime DESC',
+                    "Created":'n.data.ctime DESC',
+                    "Title":'n.data.title COLLATE NOCASE ASC',
+                    "Rating":'n.data.rating DESC',
+                    "Year":'json_extract(n.data.date, "$[0]") DESC'},
+        "Person":{"Modified":'n.data.mtime DESC',
+                  "Created":'n.data.ctime DESC',
+                  "Family":'n.data.family ASC',
+                  "Publications":'n.data.var_doc_count DESC'},
+        "Group":{"Modified":'n.data.mtime DESC',
+                 "Created":'n.data.ctime DESC',
+                 "Name":'n.data.name COLLATE NOCASE ASC',
+                 "Items":'n.data.var_doc_count DESC'},
+        "Source":{"Modified":'n.data.mtime DESC',
+                  "Created":'n.data.ctime DESC',
+                  "Name":'n.data.name COLLATE NOCASE ASC',
+                  "Items":'n.data.var_doc_count DESC'},
+        "Missing":{"Modified":'n.data.mtime DESC',
+                   "Created":'n.data.ctime DESC',
+                   "Citekey":'n.data.citekey DESC',
+                   "Cites":'n.data.var_cite_count DESC'},
+    }
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        #self.set_classes("full-width row q-pa-sm justify-around")
+
+        self.kind_select = jp.QSelect(a=self,
+                                      options=["Document","Person","Group","Source","Missing"],
+                                      value="Document",
+                                      input=self.kind_selection_change,
+                                      outlined=True,
+                                      classes="col",
+                                      label="Type",
+                                      dense=True)
+
+        self.node_filter = jp.QInputChange(a=self,
+                                           outlined=True,
+                                           label="Filter",
+                                           clearable=True,
+                                           classes="col-6",
+                                           dense=True)
+        self.node_filter.on('change', self.filter_change)
+
+        self.sort_order = jp.QSelect(a=self,
+                                      options=list(self.sort_orders["Document"].keys()),
+                                      value="Modified",
+                                      input=self.sort_order_change,
+                                      outlined=True,
+                                      classes="col",
+                                      label="Sort",
+                                      dense=True)
+
+        # self.node_list = jp.QList(a=self,
+        #                            bordered=False,
+        #                            separator=True,
+        #                            classes="col-12")
+        self.node_list = NodeList(a=self)
+
+        div = jp.Div(a=self, classes="flex flex-center")
+        self.pager = jp.QPagination(a=div,
+                                    max=20,
+                                    max_pages=6,
+                                    boundary_numbers=True)
+        self.pager.on('input', self.pager_change)
+
+        #await self.update_node_list()
+
+
+    async def filter_change(self, msg):
+        self.pager.value = 1
+        await self.update_node_list()
+
+    async def kind_selection_change(self, msg):
+        self.pager.value = 1
+        self.sort_order.options = list(self.sort_orders[self.kind_select.value].keys())
+        self.sort_order.value = "Modified"
+        self.node_filter.value = ''
+        # self.sort_reversed.value = False
+        await self.update_node_list()
+
+    async def sort_order_change(self, msg):
+        self.pager.value = 1
+        await self.update_node_list()
+
+    async def pager_change(self, msg):
+        #print('\n\nPAGER: ', msg.target.value, self.pager.value)
+        await self.update_node_list()
+
+    async def update_node_list(self):
+
+
+        G = jp.app.state.G
+
+        kind = self.kind_select.value
+
+        if kind not in ["Document","Person","Group","Source","Missing"]:
+            kind = "Document"
+
+        filt = self.node_filter.value
+
+        page = self.pager.value
+        offset = (page-1)*self.nodes_per_page
+
+        sortorder = self.sort_orders[kind][self.sort_order.value]
+
+        collectionchain = '(n:{})'.format(kind)
+
+        if len(filt)>0:
+            N = G.fetch(collectionchain, n_fts=filt, COUNT=True)
+            nodes = G.fetch(collectionchain, n_fts=filt, ORDER=sortorder,
+                            LIMIT=self.nodes_per_page, OFFSET=offset)
+        else:
+            N = G.fetch(collectionchain,
+                            LIMIT=self.nodes_per_page, COUNT=True)
+            nodes = G.fetch(collectionchain, ORDER=sortorder,
+                            LIMIT=self.nodes_per_page, OFFSET=offset)
+
+        self.pager.max = ceil(N/self.nodes_per_page)
+
+        self.node_list.setNodes(nodes)
 
 
 
