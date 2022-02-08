@@ -30,8 +30,19 @@ def api(request):
 
         elif len(dnodes) > 1:
             wp = base.OokPage(title="Ook API", session_id=request.session_id)
-            jp.Div(a=wp.content, text="Multiple matches to citekey")
-        #     self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
+            row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+
+            jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Multiple '{citekey}'", dense=True)
+            wp.page_title.text=f"Multiple '{citekey}' matches"
+            wp.title=f"{citekey} matches"
+
+            row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+            ql = jp.QList(a=row)
+            for dnode in dnodes:
+                qi=jp.QItem(a=ql)
+                qis=jp.QItemSection(a=qi)
+                jp.Link(a=qis, href=f"/view/{dnode['uid']}", text=dnode['uid'])
+
             return wp
 
         else:
@@ -47,7 +58,7 @@ def api(request):
     elif cmd=='details':
         dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
 
-        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':''}
+        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
 
         if len(dnodes) == 1:
             dnode = dnodes.one
@@ -66,6 +77,8 @@ def api(request):
                 given = ' '.join([f[0] for f in name.get('given',[])])
                 names2.append(f"{given} {name.get('family','')}")
             data['names'] = ', '.join(names2)
+
+            data['year'] = dnode.get('date',[0])[0]
 
         return starlette.responses.JSONResponse(
             data

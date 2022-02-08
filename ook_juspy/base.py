@@ -259,7 +259,7 @@ class OokPage(jp.QuasarPage):
                 align="between")
 
         self.info_btn = jp.QBtn(a=pre_list,
-                text='Info',
+                text='DB Info',
                 icon='info',
                 href='/info',
                 type='a',
