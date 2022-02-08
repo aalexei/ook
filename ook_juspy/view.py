@@ -590,7 +590,7 @@ def view(request):
             chip=jp.QChip(a=row,
                           color="gray",
                           square=True,
-                          classes="col-min text-body2"
+                          classes="col-min text-body2",
                           )
             av = jp.QAvatar(a=chip)
             jp.QBtn(a=av,
@@ -604,6 +604,15 @@ def view(request):
         ref = f"<i>{fref['name']}</i>, {fref['ref']}"
         jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
+        if 'doi' in item:
+            chip = jp.QChip(a=row, square=True)
+            jp.QAvatar(a=chip, text="doi", color="black", style="color:white;")
+            jp.Link(a=chip,
+                    href=f"https://doi.org/{item['doi']}",
+                    text=item['doi'],
+                    style="text-decoration:none;",
+                    classes="col-min text-body2",
+                    color="gray")
 
         #
         # Symbols
