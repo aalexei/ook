@@ -540,6 +540,7 @@ async def scanInbox():
     inboxpath = jp.app.state.inboxpath
 
     for fpath in inboxpath.glob('*'):
+        # for the moment only import specific file types
         if fpath.suffix.lower() in ['.pdf','.djvu','.djv']:
             result = ook.addDocumentNodeFromFile(G, fpath)
 
@@ -548,7 +549,6 @@ async def scanInbox():
             else:
                 logging.warning('Error occured, skipping %s (%s)',fpath, result['error'] )
                 continue
-                # print(dnode.data)
 
             ook.linkOrCreatePeople(dnode)
             ook.linkOrCreateSource(dnode)
@@ -556,8 +556,6 @@ async def scanInbox():
             ook.updatePostEdit(dnode)
 
             moveToTrash(fpath)
-            #send2trash.send2trash(fpath.as_posix())
-            #shutil.move(fpath.as_posix(), trashpath.as_posix())
 
 def moveToTrash(path):
     '''
