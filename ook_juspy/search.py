@@ -37,6 +37,8 @@ class NodeSearch(jp.QDiv):
                    "Created":'n.data.ctime DESC',
                    "Citekey":'n.data.citekey DESC',
                    "Cites":'n.data.var_cite_count DESC'},
+        "Any":{"Modified":'n.data.mtime DESC',
+                   "Created":'n.data.ctime DESC'},
     }
 
     def __init__(self, **kwargs):
@@ -45,7 +47,7 @@ class NodeSearch(jp.QDiv):
         #self.set_classes("full-width row q-pa-sm justify-around")
 
         self.kind_select = jp.QSelect(a=self,
-                                      options=["Document","Person","Group","Source","Missing"],
+                                      options=["Document","Person","Group","Source","Missing","Any"],
                                       value="Document",
                                       input=self.kind_selection_change,
                                       outlined=True,
@@ -70,10 +72,6 @@ class NodeSearch(jp.QDiv):
                                       label="Sort",
                                       dense=True)
 
-        # self.node_list = jp.QList(a=self,
-        #                            bordered=False,
-        #                            separator=True,
-        #                            classes="col-12")
         self.node_list = base.NodeList(a=self)
 
         div = jp.Div(a=self, classes="flex flex-center")
@@ -83,7 +81,6 @@ class NodeSearch(jp.QDiv):
                                     boundary_numbers=True)
         self.pager.on('input', self.pager_change)
 
-        #await self.update_node_list()
 
 
     async def filter_change(self, msg):
@@ -108,12 +105,11 @@ class NodeSearch(jp.QDiv):
 
     async def update_node_list(self):
 
-
         G = jp.app.state.G
 
         kind = self.kind_select.value
 
-        if kind not in ["Document","Person","Group","Source","Missing"]:
+        if kind not in ["Document","Person","Group","Source","Missing","Any"]:
             kind = "Document"
 
         filt = self.node_filter.value
@@ -123,7 +119,10 @@ class NodeSearch(jp.QDiv):
 
         sortorder = self.sort_orders[kind][self.sort_order.value]
 
-        collectionchain = '(n:{})'.format(kind)
+        if kind=="Any":
+            collectionchain = '(n)'
+        else:
+            collectionchain = '(n:{})'.format(kind)
 
         if len(filt)>0:
             N = G.fetch(collectionchain, n_fts=filt, COUNT=True)

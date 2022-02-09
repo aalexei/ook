@@ -1,13 +1,9 @@
 import justpy as jp
 from pathlib import Path
-import shutil, time
+import shutil, time, asyncio
 import logging
 from urllib.parse import urlparse
 from functools import wraps
-# from ook_core.ook import (
-#     hashFile, addFileStats, addFile,
-#     getAnnotatedOrSelf, updatePostEdit
-# )
 from ook_core import ook, eek
 
 def goto(msg, url):
@@ -18,31 +14,32 @@ def logout(msg):
     session.pop('loggedin', None)
     msg.page.redirect="/login"
 
-# def loggedin(f):
-#     @wraps(f)
-#     async def wrapper(request):
-#         session = jp.app.state.sessions.get(request.session_id, {})
-#         if 'loggedin' in session:
-#             return f(request)
-#         else:
-#             return jp.redirect('/login')
-#     return wrapper
 
 def loggedin(request):
     session = jp.app.state.sessions.get(request.session_id, {})
     u = urlparse(str(request.url))
-    if u.netloc.split(':')[0] == 'localhost':
+    if 'loggedin' in session:
+        # User is already logged in
+        return True
+    elif u.netloc.split(':')[0] == 'localhost':
+        # User on localhost, treat them as logged in
+        session['loggedin'] = 'localhost'
         return True
     else:
-        return 'loggedin' in session
+        # User not logged in
+        return False
 
-def loginUser(self, msg):
+async def loginUser(self, msg):
     session = jp.app.state.sessions.get(msg.session_id,{})
+
+    # Check credentials
     if msg.page.name.value == 'alexei' and \
        msg.page.password.value == 'my refs':
         session['loggedin'] = msg.page.name.value
         msg.page.redirect='/'
     else:
+        # Unathorised, slow down attempts
+        await asyncio.sleep(1)
         msg.page.password.value = ''
 
 
@@ -53,61 +50,56 @@ def cancelLogin(self, msg):
 @jp.SetRoute('/login')
 async def login(request):
     wp = OokPage(title="Login", session_id=request.session_id)
-    wp.info_btn.disable=True
+    #wp.info_btn.disable=True
     wp.page_title.text="Login"
-
-    # row = jp.Div(a=wp.content, classes="row items-start justify-around")
-    # jp.Div(a=row, classes="text-h4 q-pa-sm", text="Login", dense=True)
 
     row = jp.Div(a=wp.content, classes="row items-center justify-center")
     ca = jp.QCard(a=row,
                   classes="q-mt-lg",
                   )
     cas = jp.QCardSection(a=ca)
-    #form = jp.Div(a=row)
-    # form = jp.QForm(a=cas)
+
     wp.name = jp.QInput(a=cas,
                      label="Username",
                      #hint="email address",
                      filled=True,
                      )
     wp.password = jp.QInput(a=cas,
-                   label="Password",
-                   type="password",
-                   filled=True,
-                   classes="q-mt-sm",
+                            label="Password",
+                            type="password",
+                            filled=True,
+                            classes="q-mt-sm",
+                            oninput=loginUser,
                    )
-    #act = jp.Div(a=form)
+
     caa = jp.QCardActions(a=cas, align="right")
 
-    btn = jp.QBtn(a=caa,
-                  label='Login',
-                  color='primary',
-                  click=loginUser)
     jp.QBtn(a=caa,
             label='Cancel',
             type="reset",
             color='primary',
             flat=True,
             click=cancelLogin)
-
+    btn = jp.QBtn(a=caa,
+                  label='Login',
+                  color='primary',
+                  click=loginUser)
 
     return wp
 
 
+# class Link2(jp.Span):
+#     def __init__(self, **kwargs):
+#         super().__init__(**kwargs)
+#         self.classes="q-pa-xs"
+#         self.style="hover:bg-blue-700;"
+#         self.ripple=True
 
-class Link2(jp.Span):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.classes="q-pa-xs"
-        self.style="hover:bg-blue-700;"
-        self.ripple=True
+#         def default_click(self, msg):
+#             print('click on ', self.href)
+#             return True
 
-        def default_click(self, msg):
-            print('click on ', self.href)
-            return True
-
-        self.on('click', default_click)
+#         self.on('click', default_click)
 
 class Link(jp.QBtn):
     def __init__(self, **kwargs):
@@ -123,11 +115,11 @@ class Link(jp.QBtn):
         self.type = 'a'
 
 
-class Link3(jp.Link):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.style = 'text-decoration:none;'
-        #self.tex_color = 'text-black'
+# class Link3(jp.Link):
+#     def __init__(self, **kwargs):
+#         super().__init__(**kwargs)
+#         self.style = 'text-decoration:none;'
+#         #self.tex_color = 'text-black'
 
 async def dissmiss(self, msg):
     msg.target.show=False
@@ -241,70 +233,69 @@ class OokPage(jp.QuasarPage):
         sa = jp.QScrollArea(a=self.drawer, classes="fit")
         # self.drawer.run_method('hide()',None)
 
+        if 'loggedin' in session:
+            jp.QItemLabel(a=sa,
+                        text=jp.app.state.G.dbname,
+                        classes="full-width text-center",
+                        header=True)
 
-        jp.QItemLabel(a=sa,
-                      text=jp.app.state.G.dbname,
-                      classes="full-width text-center",
-                      header=True)
+            pre_list = jp.QList(a=sa)
 
-        pre_list = jp.QList(a=sa)
+            self.search_btn = jp.QBtn(a=pre_list,
+                    text='Search',
+                    icon='search',
+                    href='/',
+                    type='a',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
 
-        self.search_btn = jp.QBtn(a=pre_list,
-                text='Search',
-                icon='search',
-                href='/',
-                type='a',
-                flat=True,
-                classes="full-width",
-                align="between")
+            self.info_btn = jp.QBtn(a=pre_list,
+                    text='DB Info',
+                    icon='info',
+                    href='/info',
+                    type='a',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
 
-        self.info_btn = jp.QBtn(a=pre_list,
-                text='DB Info',
-                icon='info',
-                href='/info',
-                type='a',
-                flat=True,
-                classes="full-width",
-                align="between")
+            self.add_btn = jp.QBtn(a=pre_list,
+                    label='Add Document',
+                    icon='ion-add',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
 
-        self.add_btn = jp.QBtn(a=pre_list,
-                label='Add Document',
-                icon='ion-add',
-                flat=True,
-                classes="full-width",
-                align="between")
+            jp.QSeparator(a=pre_list)
 
-        jp.QSeparator(a=pre_list)
+            self.drawer_list = jp.QList(a=sa)
 
-        self.drawer_list = jp.QList(a=sa)
+            post_list = jp.QList(a=sa)
 
-        post_list = jp.QList(a=sa)
+            jp.QSeparator(a=post_list)
+            # Dark mode toggle
+            if 'darkmode' not in session:
+                session['darkmode'] = False
+            self.dark = session['darkmode']
 
-        jp.QSeparator(a=post_list)
-        # Dark mode toggle
-        if 'darkmode' not in session:
-            session['darkmode'] = False
-        self.dark = session['darkmode']
+            jp.QBtn(a=post_list,
+                    text='Dark/Light',
+                    click=self.dark_mode_toggle,
+                    icon='ion-contrast',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
 
-        jp.QBtn(a=post_list,
-                text='Dark/Light',
-                click=self.dark_mode_toggle,
-                icon='ion-contrast',
-                flat=True,
-                classes="full-width",
-                align="between")
-
-        # Full screen toggle
-        jp.QBtn(a=post_list,
-                text='Fullscreen',
-                v_model="fs_value",
-                value=False,
-                icon='ion-expand',
-                flat=True,
-                classes="full-width",
-                align="between",
-                click=self.fullscreen_mode_toggle)
-
+            # Full screen toggle
+            jp.QBtn(a=post_list,
+                    text='Fullscreen',
+                    v_model="fs_value",
+                    value=False,
+                    icon='ion-expand',
+                    flat=True,
+                    classes="full-width",
+                    align="between",
+                    click=self.fullscreen_mode_toggle)
 
 
         #

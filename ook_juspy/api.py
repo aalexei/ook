@@ -32,7 +32,7 @@ def api(request):
             wp = base.OokPage(title="Ook API", session_id=request.session_id)
             row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
 
-            jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Multiple '{citekey}'", dense=True)
+            jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Multiple '{citekey}' matches", dense=True)
             wp.page_title.text=f"Multiple '{citekey}' matches"
             wp.title=f"{citekey} matches"
 
