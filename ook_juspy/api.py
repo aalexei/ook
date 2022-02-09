@@ -37,11 +37,12 @@ def api(request):
             wp.title=f"{citekey} matches"
 
             row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
-            ql = jp.QList(a=row)
-            for dnode in dnodes:
-                qi=jp.QItem(a=ql)
-                qis=jp.QItemSection(a=qi)
-                jp.Link(a=qis, href=f"/view/{dnode['uid']}", text=dnode['uid'])
+            nl = base.NodeList(a=row, nodes=dnodes)
+            # ql = jp.QList(a=row)
+            # for dnode in dnodes:
+            #     qi=jp.QItem(a=ql)
+            #     qis=jp.QItemSection(a=qi)
+            #     jp.Link(a=qis, href=f"/view/{dnode['uid']}", text=dnode['uid'])
 
             return wp
 
