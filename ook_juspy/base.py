@@ -723,3 +723,37 @@ class NodeList(jp.QList):
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+class OokDialog(jp.QDialog):
+    '''
+    Base dialog to get consistent style
+    '''
+    def __init__(self, **kwargs):
+
+        keys = {
+            'transition_show':'scale',
+            'transition_hide':'scale',
+            'callback':None,
+            'button_label': 'OK',
+            'title':None,
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
+
+        self.card = jp.QCard(a=self)
+        if self.title is not None:
+            cas = jp.QCardSection(a=self.card)
+            jp.QDiv(a=cas, text=self.title, classes="text-h6")
+        self.content = jp.Div(a=self.card)
+
+        self.actions = jp.QCardActions(a=self.card, align="right")
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Cancel",
+                v_close_popup=True,
+                color="primary")
+        if self.callback is not None:
+            btn = jp.QBtn(a=self.actions,
+                    label=self.button_label,
+                    color="primary")
+            btn.on('click', self.callback)

@@ -277,7 +277,7 @@ async def docClicked(self, msg):
     uid = msg['value'][0]['uid']
     wp.redirect = f'/view/{uid}'
 
-async def bulkeditClicked(self, msg):
+async def bulkeditOpen(self, msg):
     wp = msg.page
     wp.bulkedit_input.value=parsing.unparse(wp.item)
     wp.bulkedit_dialog.value = True
@@ -847,17 +847,9 @@ def view(request):
         # Add to side-drawer
         #
 
-        wp.actions_dialog = jp.QDialog(a=wp,
-                    # v_model="persistent",
-                    # persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    #full_width=True,
-                    #full_height=True,
-                    )
-
-        ca = jp.QCard(a=wp.actions_dialog)
-        cas = jp.QCardSection(a=ca)
+        wp.actions_dialog = base.OokDialog(a=wp,
+                                           button_label='Run')
+        cas = jp.QCardSection(a=wp.actions_dialog.content)
         jp.QOptionGroup(a=cas,
                         type="toggle",
                         options=[
@@ -869,19 +861,6 @@ def view(request):
                             ],
                         classes="full-width",
                         align="between")
-
-        caa = jp.QCardActions(a=ca, align="right")
-        jp.QBtn(a=caa,
-                flat=True,
-                label="Cancel",
-                v_close_popup=True,
-                color="primary")
-        btn = jp.QBtn(a=caa,
-                #flat=True,
-                label="Run",
-                color="primary")
-        #btn.on('click', bulkeditSave)
-        #btn.on('after', wp.afterNotify)
 
         jp.QBtn(a=wp.drawer_list,
                 label='Actions',
@@ -1062,36 +1041,20 @@ def view(request):
         wp.page_title.text=''
 
     #
-    # Common
+    # View table of all item data
     #
-    wp.data_dialog = jp.QDialog(a=wp,
-                    # v_model="persistent",
-                    # persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    full_width=True,
-                    full_height=True,
-                    )
-    jp.QBtn(a=wp.drawer_list,
-            icon='ion-list',
-            dialog=wp.data_dialog,
-            flat=True,
-            classes="full-width",
-            label="Item data",
-            align="between").on('click',openDialog)
+    wp.data_dialog = base.OokDialog(a=wp,
+                                    full_width=True,
+                                    full_height=True,
+                                    )
+    cas = jp.QCardSection(a=wp.data_dialog.content)
 
-    ca = jp.QCard(a=wp.data_dialog)
-    cas = jp.QCardSection(a=ca)
-
-    #row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
-
     data = [{
         'key':k,
         'value':str(v),
     } for k,v in item.items()]
-
     jp.QTable(a=cas,
               title='Data for item:',
               row_key='key',
@@ -1102,76 +1065,56 @@ def view(request):
               pagination={'rowsPerPage':10},
               data=data)
 
-    caa = jp.QCardActions(a=ca, align="right")
-    jp.QBtn(a=caa,
-            flat=True,
-            label="Dismiss",
-            v_close_popup=True,
-            color="primary")
-
-    #row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
-
-    wp.bulkedit_dialog = jp.QDialog(a=wp,
-                    v_model="persistent",
-                    persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    full_width=True,
-                    full_height=True,
-                    )
-
+    # open data dialog
     jp.QBtn(a=wp.drawer_list,
-            icon='ion-create',
+            icon='ion-list',
+            dialog=wp.data_dialog,
             flat=True,
             classes="full-width",
-            label="Bulk Edit",
-            align="between").on('click',bulkeditClicked)
+            label="Item data",
+            align="between").on('click',openDialog)
 
+    #
+    # Bulk edit item data
+    #
+    wp.bulkedit_dialog = base.OokDialog(a=wp,
+                                        full_width=True,
+                                        full_height=True,
+                                        persistent=True,
+                                        callback=bulkeditSave,
+                                        button_label='Save',
+                                        )
 
-    # error dialog
-    wp.bulkedit_errordialog = jp.QDialog(a=wp.bulkedit_dialog,
-                    #v_model="persistent",
-                    #name="bulkedit_dialog",
-                    # persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    #full_width=True,
-                    #full_height=True,
-                    )
-    ca = jp.QCard(a=wp.bulkedit_errordialog)
-    cas = jp.QCardSection(a=ca)
-    jp.QDiv(a=cas, text="Error", classes="text-h6")
-
-    cas = jp.QCardSection(a=ca, classes="q-pt-none")
+    # error dialog for bulk edit
+    wp.bulkedit_errordialog = base.OokDialog(a=wp.bulkedit_dialog,
+                                             title="Error")
+    # cas = jp.QCardSection(a=wp.bulkedit_errordialog.content)
+    # jp.QDiv(a=cas, text="Error", classes="text-h6")
+    cas = jp.QCardSection(a=wp.bulkedit_errordialog.content,
+                          classes="q-pt-none")
     wp.bulkedit_errordialog.errorlist = jp.QList(a=cas)
-    #wp.bulkedit_errordialog.message = jp.QDiv(a=cas)
 
-    caa = jp.QCardActions(a=ca, align="right")
-    jp.QBtn(a=caa, v_close_popup=True, flat=True, color="primary", label="OK")
-
-    ca = jp.QCard(a=wp.bulkedit_dialog)
-    cas = jp.QCardSection(a=ca)
+    cas = jp.QCardSection(a=wp.bulkedit_dialog.content)
     wp.bulkedit_input = jp.QInput(a=cas,
               type="textarea",
               input_style="width:100%;height:85vh;resize: none;",
               input_class="items-stretch",
               outlined=True,
               )
-    #jp.QSpace(a=ca)
-    caa = jp.QCardActions(a=ca, align="right")
-    jp.QBtn(a=caa,
+    # btn.on('after', wp.afterNotify)
+    # TODO fix notify
+
+    # Open bulk edit dialog
+    jp.QBtn(a=wp.drawer_list,
+            icon='ion-create',
             flat=True,
-            label="Cancel",
-            v_close_popup=True,
-            color="primary")
-    btn = jp.QBtn(a=caa,
-            #flat=True,
-            label="Save",
-            color="primary")
-    btn.on('click', bulkeditSave)
-    btn.on('after', wp.afterNotify)
+            classes="full-width",
+            label="Bulk Edit",
+            align="between").on('click', bulkeditOpen)
 
-
+    #
+    # Delete
+    #
     del_btn = jp.QBtn(a=wp.drawer_list,
         label='Delete',
         icon='ion-trash',
