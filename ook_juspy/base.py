@@ -87,6 +87,12 @@ async def login(request):
 
     return wp
 
+async def openDialog(self, msg):
+    '''
+    Generic open dialog method. The dislog must be an attribute
+    '''
+    self.dialog.value = True
+
 
 # class Link2(jp.Span):
 #     def __init__(self, **kwargs):
@@ -259,12 +265,25 @@ class OokPage(jp.QuasarPage):
                     classes="full-width",
                     align="between")
 
+            self.add_dialog = OokDialog(a=self,
+                                        #callback=bulkeditSave,
+                                        button_label='Add',
+                                        title="Add Document",
+                                        )
+            jp.Div(a=self.add_dialog.content,
+                   text="Not implemented yet",
+                   classes="q-pa-sm")
+            # jp.QFile(a=self.add_dialog.content,
+            #          label="Choose files",
+            #          filled=True,
+            #          multiple=True)
             self.add_btn = jp.QBtn(a=pre_list,
-                    label='Add Document',
-                    icon='ion-add',
-                    flat=True,
-                    classes="full-width",
-                    align="between")
+                                   label='Add Document',
+                                   icon='ion-add',
+                                   flat=True,
+                                   classes="full-width",
+                                   dialog=self.add_dialog,
+                                   align="between").on('click', openDialog)
 
             jp.QSeparator(a=pre_list)
 

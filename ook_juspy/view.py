@@ -10,7 +10,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           linkOrCreateGroups, delinkGroups, updatePostEdit,
                           )
 
-from ook_core import parsing
+from ook_core import parsing, ook
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
@@ -28,12 +28,6 @@ def formatError(error):
     return(str(error.json()))
 
 
-
-async def openDialog(self, msg):
-    '''
-    Generic open dialog method. The dislog must be an attribute
-    '''
-    self.dialog.value = True
 
 #
 # Annotation dialog controls
@@ -269,7 +263,50 @@ async def groupsSet(self, msg):
     await msg.page.reload()
 
 
+async def doActions(self, msg):
+    '''
+    Perform a set of user triggered actions on item
+    '''
 
+    wp = msg.page
+    # actions: 'extract', 'fetch', 'people', 'source', 'citekey'
+    actions = wp.actions_group.value
+    logging.debug('Got actions "%s"',str(actions))
+    item = wp.item
+
+    if 'extract' in actions:
+        fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
+        if fnode is not None:
+            # reextract text
+            fpath = item.graph.filepath(fnode)
+            fdir = fpath.parent
+            logging.info("Extacting text for %s", fpath)
+            result = ook.extractText(fpath, fdir/"text.txt", replace=True)
+            if 'error' in result:
+                logging.error(result['error'])
+
+            result = ook.fileInspection(fnode)
+            if 'error' in result:
+                logging.error(result['error'])
+
+            ook.copyUserKeys(result['data'], fnode)
+            fnode.save()
+
+            ook.copyMetaKeys(fnode,item)
+            item.save()
+
+    if 'fetch' in actions:
+        status = ook.fetchMeta(item)
+    if 'people' in actions:
+        ook.linkOrCreatePeople(item)
+    if 'source' in actions:
+        ook.linkOrCreateSource(item)
+    if 'citekey' in actions:
+        item['citekey']=ook.makeCitekey(item)
+        item.save()
+
+    wp.actions_dialog.value = False
+    await msg.page.reload()
 
 async def docClicked(self, msg):
     wp = msg.page
@@ -363,6 +400,25 @@ async def bulkeditSave(self, msg):
 
 #     wp.notification.caption = feedback
 #     wp.notification.notify = True
+
+async def deleteOpen(self, msg):
+    '''
+    Open the group editing dialog
+    '''
+    wp = msg.page
+    G = jp.app.state.G
+
+    wp.delete_dialog.value = True
+
+
+async def addOpen(self, msg):
+    '''
+    Open the group editing dialog
+    '''
+    wp = msg.page
+    G = jp.app.state.G
+
+    wp.add_dialog.value = True
 
 
 class ItemView(jp.QDiv):
@@ -848,9 +904,10 @@ def view(request):
         #
 
         wp.actions_dialog = base.OokDialog(a=wp,
-                                           button_label='Run')
+                                           button_label='Run',
+                                           callback=doActions)
         cas = jp.QCardSection(a=wp.actions_dialog.content)
-        jp.QOptionGroup(a=cas,
+        wp.actions_group = jp.QOptionGroup(a=cas,
                         type="toggle",
                         options=[
                             {'label':'Reextract text', 'value':'extract'},
@@ -868,7 +925,7 @@ def view(request):
                 flat=True,
                 dialog=wp.actions_dialog,
                 classes="full-width",
-                align="between").on('click',openDialog)
+                align="between").on('click', base.openDialog)
 
 
     elif kind=='Person':
@@ -1072,7 +1129,7 @@ def view(request):
             flat=True,
             classes="full-width",
             label="Item data",
-            align="between").on('click',openDialog)
+            align="between").on('click', base.openDialog)
 
     #
     # Bulk edit item data
@@ -1083,13 +1140,12 @@ def view(request):
                                         persistent=True,
                                         callback=bulkeditSave,
                                         button_label='Save',
+                                        title="Bulk Edit",
                                         )
 
     # error dialog for bulk edit
     wp.bulkedit_errordialog = base.OokDialog(a=wp.bulkedit_dialog,
                                              title="Error")
-    # cas = jp.QCardSection(a=wp.bulkedit_errordialog.content)
-    # jp.QDiv(a=cas, text="Error", classes="text-h6")
     cas = jp.QCardSection(a=wp.bulkedit_errordialog.content,
                           classes="q-pt-none")
     wp.bulkedit_errordialog.errorlist = jp.QList(a=cas)
@@ -1097,7 +1153,7 @@ def view(request):
     cas = jp.QCardSection(a=wp.bulkedit_dialog.content)
     wp.bulkedit_input = jp.QInput(a=cas,
               type="textarea",
-              input_style="width:100%;height:85vh;resize: none;",
+              input_style="width:100%;height:80vh;resize: none;",
               input_class="items-stretch",
               outlined=True,
               )
@@ -1115,12 +1171,20 @@ def view(request):
     #
     # Delete
     #
+    wp.delete_dialog = base.OokDialog(a=wp,
+                                      callback=bulkeditSave,
+                                      button_label='Delete',
+                                      title="Comfirm Delete",
+                                      )
+
+
+    # Open delete dialog
     del_btn = jp.QBtn(a=wp.drawer_list,
         label='Delete',
         icon='ion-trash',
         flat=True,
         classes="full-width",
-        align="between")
+        align="between").on('click', deleteOpen)
 
     # TMP
     # b=jp.QBtn(a=row,
