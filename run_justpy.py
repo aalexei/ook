@@ -10,7 +10,7 @@ import starlette
 from ook_core.ook import OokGraph
 from ook_core.eek import collectEeks
 
-# some of these imports are there to trigger the routes
+# some of these imports are there to trigger the route registration
 from ook_juspy.graph import graph_stylesheet
 from ook_juspy.info import info
 from ook_juspy.search import search
@@ -29,15 +29,11 @@ from ook_juspy.base import syncAnnotations, login, scanInbox
 #jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 
 async def background_tasks():
-    # This seems to run in a separate thread?
-    # Need to vollect the Eeks here too or they are not registered.
-    collectEeks(G.ookeekdir)
     while True:
         await asyncio.sleep(20)
         logging.info("Background tasks running...")
         await syncAnnotations()
         await scanInbox()
-        #jp.run_task(wp.update())
 
 async def background_init():
     jp.run_task(background_tasks())
