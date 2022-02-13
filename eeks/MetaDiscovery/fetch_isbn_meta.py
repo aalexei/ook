@@ -70,8 +70,11 @@ def parseOpenlibrary(data):
 
 def fetchOpenlibrary(isbn):
 
-    with urllib.request.urlopen(f'http://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data') as response:
+    url = f'http://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data'
+    logging.info('Querying %s', url)
+    with urllib.request.urlopen(url) as response:
         raw = response.read()
+        logging.debug('Got response %s',raw)
         data = json.loads(raw)
 
     key = 'ISBN:'+isbn
