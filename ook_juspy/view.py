@@ -406,7 +406,41 @@ async def deleteOpen(self, msg):
     Open the group editing dialog
     '''
     wp = msg.page
+    item = wp.item
     G = jp.app.state.G
+    wp.delete_dialog.content.delete_components()
+
+    # TODO present local graph so user can adjust what gets deleted
+
+    actions = [{'action':'delete', 'node':item, 'desc':'Delete current item'}]
+
+    if item['kind']=='Document':
+        # Attached files should be deleted.
+        # Also any annotated files
+        # Should remove from annotation too
+
+        if 'annotate' in item:
+            actions.append({'action':'', 'node':item, 'desc':'Remove file from annotation dir'})
+
+        for fnode in item.outN('n.kind = "File"'):
+            actions.append({'action':'delete', 'node':fnode, 'desc':'Delete attached file'})
+
+            for anode in fnode.outN('e.kind = "Annotated"'):
+                actions.append({'action':'delete', 'node':anode, 'desc':'Delete annotated File'})
+
+        # Attached Missing (if to be orphaned)
+        for mnode in item.outN('n.kind = "Missing"'):
+            if mnode.bothE(COUNT=True)==1:
+                actions.append({'action':'delete', 'node':mnode, 'desc':'Delete orphaned "Missing" node '})
+
+    nedges = item.bothE(COUNT=True)
+
+    cas = jp.QCardSection(a=wp.delete_dialog.content)
+    jp.Div(a=cas, text="Actions to perform:", classes="q-mt-none q-pt-none text-body2")
+    ql = jp.QList(a=cas, dense=True)
+    jp.QItem(a=ql, text=f"Delete {nedges} Edges")
+    for d in actions:
+        jp.QItem(a=ql, text=f"{d['desc']}")
 
     wp.delete_dialog.value = True
 
@@ -1174,8 +1208,9 @@ def view(request):
     wp.delete_dialog = base.OokDialog(a=wp,
                                       callback=bulkeditSave,
                                       button_label='Delete',
-                                      title="Comfirm Delete",
+                                      title="Confirm Delete",
                                       )
+
 
 
     # Open delete dialog

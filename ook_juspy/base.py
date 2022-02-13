@@ -130,9 +130,13 @@ class Link(jp.QBtn):
 async def dissmiss(self, msg):
     msg.target.show=False
 
-async def menu_click(self, msg):
+async def drawer_toggle(self, msg):
     wp = msg.page
     #wp.data['drawer'] = not wp.data['drawer']
+    #print(wp.drawer.value)
+    #wp.drawer.value = not wp.drawer.value
+    #print(wp.drawer.value)
+    #await msg.page.reload()
     await wp.drawer.run_method('toggle()', msg.websocket)
 
 async def dark_mode_toggle(self, msg):
@@ -161,7 +165,10 @@ class OokPage(jp.QuasarPage):
 
         self.data = {'drawer':False}
 
+        # get session data, set empty default if start of session
         session = jp.app.state.sessions.setdefault(self.session_id, {})
+
+        loggedin = 'loggedin' in session
 
         # if not self.public and 'loggedin' not in session:
         #     self.redirect = '/login'
@@ -180,17 +187,18 @@ class OokPage(jp.QuasarPage):
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-        # jp.QToolbarTitle(a=tb, text="Ook")
         jp.QBtn(a=tb,
                 type="a",
                 href="/",
                 text="Ook",
-                #flat=True,
-                #dense=True,
                 no_caps=True,
                 )
         self.page_title=jp.QToolbarTitle(a=tb, classes="text-subtitle1", text="Ook database")
         jp.QSpace(a=tb)
+
+        #
+        # User Menu
+        #
         user=jp.QBtn(a=tb,
                      icon="account_circle",
                      flat=True,
@@ -202,31 +210,33 @@ class OokPage(jp.QuasarPage):
         if 'loggedin' in session:
             jp.QItem(a=lis,
                      clickable=False,
-                     text=f"Logged in as {session['loggedin']}",
+                     text=f"User: {session['loggedin']}",
                      )
         qi = jp.QItem(a=lis,
                       clickable=True,
                       v_close_popup=True,
+                      disable = loggedin,
                       click=lambda s,m:goto(m, '/login'),
                       )
         jp.QItemSection(a=qi, text="Login")
         qi = jp.QItem(a=lis, clickable=True,
                       v_close_popup=True,
                       click=lambda s,m:logout(m),
+                      disable= not loggedin,
                       )
         jp.QItemSection(a=qi, text="Logout")
-
-        jp.QBtn(a=tb,
-                flat=True,
-                round=True,
-                dense=True,
-                icon='menu',
-                click=menu_click)
 
 
         #
         # Drawer
         #
+        jp.QBtn(a=tb,
+                flat=True,
+                round=True,
+                dense=True,
+                icon='menu',
+                click=drawer_toggle)
+
         self.drawer=jp.QDrawer(a=lay,
                                #v_model="drawer",
                                model=[self, "drawer"],
@@ -239,82 +249,86 @@ class OokPage(jp.QuasarPage):
         sa = jp.QScrollArea(a=self.drawer, classes="fit")
         # self.drawer.run_method('hide()',None)
 
-        if 'loggedin' in session:
-            jp.QItemLabel(a=sa,
-                        text=jp.app.state.G.dbname,
-                        classes="full-width text-center",
-                        header=True)
+        jp.QItemLabel(a=sa,
+                    text=jp.app.state.G.dbname,
+                    classes="full-width text-center",
+                    header=True)
 
-            pre_list = jp.QList(a=sa)
+        pre_list = jp.QList(a=sa)
 
-            self.search_btn = jp.QBtn(a=pre_list,
-                    text='Search',
-                    icon='search',
-                    href='/',
-                    type='a',
-                    flat=True,
-                    classes="full-width",
-                    align="between")
+        self.search_btn = jp.QBtn(a=pre_list,
+                text='Search',
+                icon='search',
+                href='/',
+                type='a',
+                flat=True,
+                classes="full-width",
+                align="between")
 
-            self.info_btn = jp.QBtn(a=pre_list,
-                    text='DB Info',
-                    icon='info',
-                    href='/info',
-                    type='a',
-                    flat=True,
-                    classes="full-width",
-                    align="between")
+        self.info_btn = jp.QBtn(a=pre_list,
+                text='DB Info',
+                icon='info',
+                href='/info',
+                type='a',
+                flat=True,
+                classes="full-width",
+                align="between")
 
-            self.add_dialog = OokDialog(a=self,
-                                        #callback=bulkeditSave,
-                                        button_label='Add',
-                                        title="Add Document",
-                                        )
-            jp.Div(a=self.add_dialog.content,
-                   text="Not implemented yet",
-                   classes="q-pa-sm")
-            # jp.QFile(a=self.add_dialog.content,
-            #          label="Choose files",
-            #          filled=True,
-            #          multiple=True)
-            self.add_btn = jp.QBtn(a=pre_list,
-                                   label='Add Document',
-                                   icon='ion-add',
-                                   flat=True,
-                                   classes="full-width",
-                                   dialog=self.add_dialog,
-                                   align="between").on('click', openDialog)
+        jp.QSeparator(a=pre_list)
 
-            jp.QSeparator(a=pre_list)
+        self.add_dialog = OokDialog(a=self,
+                                    #callback=bulkeditSave,
+                                    button_label='Add',
+                                    title="Add Document",
+                                    )
+        jp.Div(a=self.add_dialog.content,
+                text="Not implemented yet",
+                classes="q-pa-sm")
 
-            self.drawer_list = jp.QList(a=sa)
+        # TODO QFile not implemented in Justpy
+        # jp.QFile(a=self.add_dialog.content,
+        #          label="Choose files",
+        #          filled=True,
+        #          multiple=True)
+        self.add_btn = jp.QBtn(a=pre_list,
+                                label='Add Document',
+                                icon='ion-add',
+                                flat=True,
+                                classes="full-width",
+                                dialog=self.add_dialog,
+                                align="between").on('click', openDialog)
 
-            post_list = jp.QList(a=sa)
 
-            jp.QSeparator(a=post_list)
-            # Dark mode toggle
-            if 'darkmode' not in session:
-                session['darkmode'] = False
-            self.dark = session['darkmode']
+        self.drawer_list = jp.QList(a=sa)
 
-            jp.QBtn(a=post_list,
-                    text='Dark/Light',
-                    click=self.dark_mode_toggle,
-                    icon='ion-contrast',
-                    flat=True,
-                    classes="full-width",
-                    align="between")
+        post_list = jp.QList(a=sa)
 
-            # Full screen toggle
-            jp.QBtn(a=post_list,
-                    text='Fullscreen',
-                    v_model="fs_value",
-                    value=False,
-                    icon='ion-expand',
-                    flat=True,
-                    classes="full-width",
-                    align="between",
-                    click=self.fullscreen_mode_toggle)
+
+
+        jp.QSeparator(a=post_list)
+        # Dark mode toggle
+        if 'darkmode' not in session:
+            session['darkmode'] = False
+        self.dark = session['darkmode']
+
+        jp.QBtn(a=post_list,
+                text='Dark/Light',
+                click=self.dark_mode_toggle,
+                icon='ion-contrast',
+                flat=True,
+                classes="full-width",
+                align="between")
+
+        # Full screen toggle
+        jp.QBtn(a=post_list,
+                text='Fullscreen',
+                v_model="fs_value",
+                value=False,
+                icon='ion-expand',
+                flat=True,
+                classes="full-width",
+                align="between",
+                click=self.fullscreen_mode_toggle)
 
 
         #

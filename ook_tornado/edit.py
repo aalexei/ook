@@ -18,13 +18,13 @@ class CommandHandler(util.BaseHandler):
         cmd = self.get_body_argument('cmd')
         g=self.settings['g']
 
-        if cmd == 'groups':
-            uids = self.get_body_argument('uids')
-            groupchanges = self.get_body_arguments('groupchanges')
-            nextpage = self.get_body_argument('next')
+        # if cmd == 'groups':
+        #     uids = self.get_body_argument('uids')
+        #     groupchanges = self.get_body_arguments('groupchanges')
+        #     nextpage = self.get_body_argument('next')
 
-            util.runcommands(g, uids.split(","), groupchanges)
-            self.redirect(nextpage)
+        #     util.runcommands(g, uids.split(","), groupchanges)
+        #     self.redirect(nextpage)
         elif cmd == 'attach':
             uid = self.get_body_argument('uid')
             nextpage = self.get_body_argument('next')
@@ -65,20 +65,20 @@ class CommandHandler(util.BaseHandler):
             # does not change var_ variables
             self.redirect(nextpage)
 
-        elif cmd == 'rate':
-            uid = self.get_body_argument('uid')
-            rating = int(self.get_body_argument('rating'))
-            nextpage = self.get_body_argument('next')
-            dnode = g.getuid(uid)
+        # elif cmd == 'rate':
+        #     uid = self.get_body_argument('uid')
+        #     rating = int(self.get_body_argument('rating'))
+        #     nextpage = self.get_body_argument('next')
+        #     dnode = g.getuid(uid)
 
-            if rating == 0 and 'rating' in dnode:
-                del dnode['rating']
-            else:
-                dnode['rating'] = rating
-            dnode.save()
+        #     if rating == 0 and 'rating' in dnode:
+        #         del dnode['rating']
+        #     else:
+        #         dnode['rating'] = rating
+        #     dnode.save()
 
-            # does not change var_ variables
-            self.redirect(nextpage)
+        #     # does not change var_ variables
+        #     self.redirect(nextpage)
 
 class Handler(util.BaseHandler):
     def get(self, uid):
@@ -220,48 +220,47 @@ class Handler(util.BaseHandler):
             feedback.append(str(msg))
             pass
 
-    def doActions(self,item, feedback):
-        try:
-            actions =[]
-            for name in ["keys","meta","people","source","citekey"]:
-                a = self.get_body_argument(name, default=None)
-                if a is not None:
-                    actions.append(name)
+    # def doActions(self,item, feedback):
+    #     try:
+    #         actions =[]
+    #         for name in ["keys","meta","people","source","citekey"]:
+    #             a = self.get_body_argument(name, default=None)
+    #             if a is not None:
+    #                 actions.append(name)
 
-            logging.debug('Got actions "%s"',str(actions))
-            if 'keys' in actions:
-                fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
-                if fnode is not None:
-                    # reextract text
-                    fpath = item.graph.filepath(fnode)
-                    fdir = fpath.parent
-                    logging.info("Extacting text for %s", fpath)
-                    result = ook.extractText(fpath, fdir/"text.txt", replace=True)
-                    if 'error' in result:
-                        logging.error(result['error'])
+    #         logging.debug('Got actions "%s"',str(actions))
+    #         if 'keys' in actions:
+    #             fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
+    #             if fnode is not None:
+    #                 # reextract text
+    #                 fpath = item.graph.filepath(fnode)
+    #                 fdir = fpath.parent
+    #                 logging.info("Extacting text for %s", fpath)
+    #                 result = ook.extractText(fpath, fdir/"text.txt", replace=True)
+    #                 if 'error' in result:
+    #                     logging.error(result['error'])
 
-                    result = ook.fileInspection(fnode)
-                    if 'error' in result:
-                        logging.error(result['error'])
+    #                 result = ook.fileInspection(fnode)
+    #                 if 'error' in result:
+    #                     logging.error(result['error'])
 
-                    ook.copyUserKeys(result['data'], fnode)
-                    fnode.save()
+    #                 ook.copyUserKeys(result['data'], fnode)
+    #                 fnode.save()
 
-                    ook.copyMetaKeys(fnode,item)
-                    item.save()
+    #                 ook.copyMetaKeys(fnode,item)
+    #                 item.save()
 
-            if 'meta' in actions:
-                status = ook.fetchMeta(item)
-            if 'people' in actions:
-                ook.linkOrCreatePeople(item)
-            if 'source' in actions:
-                ook.linkOrCreateSource(item)
-            if 'citekey' in actions:
-                item['citekey']=ook.makeCitekey(item)
-                item.save()
+    #         if 'meta' in actions:
+    #             status = ook.fetchMeta(item)
+    #         if 'people' in actions:
+    #             ook.linkOrCreatePeople(item)
+    #         if 'source' in actions:
+    #             ook.linkOrCreateSource(item)
+    #         if 'citekey' in actions:
+    #             item['citekey']=ook.makeCitekey(item)
+    #             item.save()
 
 
-        
-        except Exception as msg:
-            feedback.append(str(msg))
 
+    #     except Exception as msg:
+    #         feedback.append(str(msg))
