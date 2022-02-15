@@ -10,7 +10,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           linkOrCreateGroups, delinkGroups, updatePostEdit,
                           )
 
-from ook_core import parsing, ook
+from ook_core import parsing, ook, bibtex
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
@@ -28,6 +28,12 @@ def formatError(error):
     return(str(error.json()))
 
 
+
+async def attachFile(self, msg):
+    wp = msg.page
+    print('SHOW ', self, '\n', msg)
+    wp.attach_file_dialog.value = False
+    return True
 
 #
 # Annotation dialog controls
@@ -393,6 +399,7 @@ async def bulkeditSave(self, msg):
     #msg.page.banner.show = True
     return True
 
+
 # async def reloadnotify(wp, feedback):
 #     await wp.reload()
 #     wp.banner.text = feedback
@@ -444,6 +451,7 @@ async def deleteOpen(self, msg):
 
     wp.delete_dialog.value = True
 
+    # TODO PostEdit update
 
 async def addOpen(self, msg):
     '''
@@ -689,7 +697,7 @@ def view(request):
                     click=copyCitekey,
                     flat=True,
                     dense=True)
-            jp.Span(a=chip, text=item['citekey'])
+            jp.Span(a=chip, text=f"ook:{item['citekey']}")
         fref = formatReference(item)
         ref = f"<i>{fref['name']}</i>, {fref['ref']}"
         jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
@@ -934,9 +942,15 @@ def view(request):
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
         #
+        # Bibtext
+        #
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"Bibtex")
+        bib = bibtex.toBibEntry(item)
+        jp.Pre(a=ex, text=bib, classes="q-pa-sm")
+
+        #
         # Add to side-drawer
         #
-
         wp.actions_dialog = base.OokDialog(a=wp,
                                            button_label='Run',
                                            callback=doActions)
@@ -961,6 +975,30 @@ def view(request):
                 classes="full-width",
                 align="between").on('click', base.openDialog)
 
+
+        wp.attach_file_dialog = base.OokDialog(a=wp,
+                                               title="Attach files",
+                                               button_label='Attach',
+                                               callback=attachFile)
+
+        def file_input(self, msg):
+            self.file_div.delete_components()
+            print("-"*10, self, msg)
+            for f in msg.files:
+                print(f)
+                jp.Div(a=self.file_div, text=f'{f.name} | {f.size} | {f.type} | {f.lastModified}', classes='')
+
+        cas = jp.QCardSection(a=wp.attach_file_dialog.content)
+        inf = jp.Input(a=cas, type="file", multiple=True, change=file_input)
+        inf.file_div = jp.Div(a=cas)
+
+        jp.QBtn(a=wp.drawer_list,
+                label='Attach Files',
+                icon='ion-attach',
+                flat=True,
+                dialog=wp.attach_file_dialog,
+                classes="full-width",
+                align="between").on('click', base.openDialog)
 
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
