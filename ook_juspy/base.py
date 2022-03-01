@@ -600,6 +600,8 @@ def moveToTrash(path):
 
     shutil.move(path.as_posix(), tpath.as_posix())
 
+
+
 class NodeList(jp.QList):
     '''
     Widget for displaying list of nodes
@@ -621,38 +623,24 @@ class NodeList(jp.QList):
 
         for n in nodes:
             qi = jp.QItem(a=self, classes="text-body1")
-
+            icon = f"/static/img/{ook.getIcon(n)}"
 
 
             if n['kind'] == 'Document':
                 qis = jp.QItemSection(a=qi, thumbnail=True)
                 #av = jp.QAvatar(a=qis, size="xl")
-                lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}")
-                jp.Img(a=lnk, src=f"/static/img/{n['var_file']['icon']}")
-
+                try:
+                    lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}")
+                    jp.Img(a=lnk, src=icon)
+                except:
+                    pass
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
                 jp.Span(a=lnk, text=n.get('title',''), classes="text-left text-h6 text-weight-light")
 
-                # authors = ', '.join([a['full'] for a in getAuthorList(n)])
-                # lab = jp.QItemLabel(a=qis, text=authors, caption=True)
                 lab = jp.QItemLabel(a=qis)
                 for author in ook.getAuthorList(n):
                     PersonSpan(a=lab, node=author, classes="q-mr-sm text-weight-light")
-                    # lnk = Link(a=lab, href=f"/view/{author['uid']}", classes="text-subtitle1")
-                    # sp=jp.Span(a=lnk, text=author['full'])
-
-                    # c=jp.QBadge(a=sp,
-                    #             align="top",
-                    #             #square=True,
-                    #             #dense=True,
-                    #             size="xs",
-                    #             transparent=True,
-                    #             #outline=True,
-                    #             text=author['count'],
-                    #             color="indigo-4",
-                    #         )
-                    # TODO change full to var_fullname, or provide functions
 
                 lab = jp.QItemLabel(a=qis, caption=True)
                 fref = ook.formatReference(n)
@@ -664,27 +652,18 @@ class NodeList(jp.QList):
                 div = jp.Div(a=qis)
                 if 'citations' in n:
                     jp.QIcon(a=div, name="group_work")
-                if 'annotated' in n:
-                    jp.QIcon(a=div, name="create")
+                if ook.getAnnotatedMain(n) is not None:
+                    jp.QIcon(a=div, name="ion-create")
+                   # file has annotated version jp.QIcon(a=div, name="ion-create")
                 if 'annotate' in n:
-                    # XXX why annotate and annotated?
-                    jp.QIcon(a=div, name="create")
+                    # File is being annotated currently
+                    jp.QChip(a=div, square=True, color="indigo-1", dense=True, text=n['annotate'], icon="ion-create")
+
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
 
                     for g in groups:
                         GroupChip(a=div, node=g)
-                        # bgcolor = g.get('bgcolor','#eeeeee')
-                        # fgcolor = g.get('fgcolor','#010101')
-                        # lnk=Link(a=div, href=f"/view/{g['uid']}")
-                        # jp.QChip(a=lnk,
-                        #            square=True,
-                        #            dense=True,
-                        #            #size="xs",
-                        #            icon="bookmark",
-                        #            text=g['name'],
-                        #            style=f"background-color: {bgcolor}; color: {fgcolor};",
-                        #            classes="text-caption")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QCheckbox(a=qis,
@@ -705,21 +684,21 @@ class NodeList(jp.QList):
             elif n['kind'] == 'Person':
                 qis = jp.QItemSection(a=qi, avatar=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
-                jp.Img(a=av, src=f"/static/img/Person.svg")
+                jp.Img(a=av, src=icon)
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.QItemLabel(a=lnk, text=n['var_name'], classes="text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=lnk, text=n.get('var_name','?'), classes="text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+                jp.QItemLabel(a=qis, text=n.get('var_doc_count',0))
 
 
 
             elif n['kind'] == 'Group':
                 qis = jp.QItemSection(a=qi, avatar=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
-                jp.Img(a=av, src=f"/static/img/Group.svg")
+                jp.Img(a=av, src=icon)
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
@@ -733,7 +712,7 @@ class NodeList(jp.QList):
             elif n['kind'] == 'Missing':
                 qis = jp.QItemSection(a=qi, avatar=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
-                jp.Img(a=av, src=f"/static/img/Unknown.svg")
+                jp.Img(a=av, src=icon)
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
@@ -748,7 +727,7 @@ class NodeList(jp.QList):
             elif n['kind'] == 'Source':
                 qis = jp.QItemSection(a=qi, avatar=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
-                jp.Img(a=av, src=f"/static/img/Source.svg")
+                jp.Img(a=av, src=icon)
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
