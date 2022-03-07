@@ -107,7 +107,7 @@ async def openDialog(self, msg):
 
 #         self.on('click', default_click)
 
-class Link(jp.QBtn):
+class Link2(jp.QBtn):
     def __init__(self, **kwargs):
 
         super().__init__(**kwargs)
@@ -121,11 +121,39 @@ class Link(jp.QBtn):
         self.type = 'a'
 
 
-# class Link3(jp.Link):
-#     def __init__(self, **kwargs):
-#         super().__init__(**kwargs)
-#         self.style = 'text-decoration:none;'
-#         #self.tex_color = 'text-black'
+class Link(jp.Link):
+    def __init__(self, **kwargs):
+        keys = {
+            #'style':'text-decoration:none;color:gray;',
+            'color':'dark',
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
+        #self.tex_color = 'text-black'
+        # self.on('mouseenter', self.mouseenter)
+        # self.on('mouseleave', self.mouseleave)
+
+    def mouseenter(self, msg):
+        self.style = "text-decoration:none;color:black;background-color:lightsteelblue;"
+        #print('mouseenter')
+        pass
+    def mouseleave(self, msg):
+        self.style = "text-decoration:none;color:gray;"
+        #print('mouseleave')
+        pass
+
+class Link4(jp.QDiv):
+    def __init__(self, **kwargs):
+        keys = {
+            'style':'text-decoration:none;',
+            'color':'dark',
+            'clickable': True,
+            'ripple': True,
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
+
+
 
 async def dissmiss(self, msg):
     msg.target.show=False
@@ -161,7 +189,16 @@ class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
         # self.public = False
-        super().__init__(**kwargs)
+        keys = {
+            'css':'''
+            .body--light a:link, .body--light a:visited, .body--light a:active {color: black;text-decoration:none;}
+            .body--dark a:link, .body--dark a:visited, .body--dark a:active {color: white;text-decoration:none;}
+            .body--light a:hover {background-color: #e6e6fa;cursor: pointer;}
+            .body--dark a:hover {background-color: #50404d;cursor: pointer;}
+            ''',
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
 
         self.data = {'drawer':False}
 
@@ -388,7 +425,7 @@ class GroupChip(Link):
         self.href = f"/view/{g['uid']}"
         c=jp.QChip(a=self,
                     square=True,
-                    dense=False,
+                    dense=True,
                     size="xs",
                     #icon="bookmark",
                     style=f"background-color: {bgcolor}; color: {fgcolor};",
@@ -403,6 +440,7 @@ class PersonSpan(Link):
     def __init__(self, **args):
         super().__init__(**args)
 
+        self.classes="q-pa-xs"
         self.href=f"/view/{self.node['uid']}"
         sp=jp.Span(a=self, text=self.node['full'])
 
@@ -622,25 +660,31 @@ class NodeList(jp.QList):
         self.delete_components()
 
         for n in nodes:
-            qi = jp.QItem(a=self, classes="text-body1")
+            qi = jp.QItem(a=self, classes="text-body1", dense=False)
             icon = f"/static/img/{ook.getIcon(n)}"
 
 
             if n['kind'] == 'Document':
-                qis = jp.QItemSection(a=qi, thumbnail=True)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True, classes="q-mt-ms")
                 #av = jp.QAvatar(a=qis, size="xl")
                 try:
                     lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}")
-                    jp.Img(a=lnk, src=icon)
+                    av = jp.QAvatar(a=lnk, square=True, size='xl')
+                    jp.Img(a=av, src=icon)
                 except:
                     pass
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.Span(a=lnk, text=n.get('title',''), classes="text-left text-h6 text-weight-light")
+                jp.Span(a=lnk,
+                        text=n.get('title',''),
+                        classes="text-left text-weight-light",
+                        style="font-size:1.25rem;line-heigh:1rem;")
 
                 lab = jp.QItemLabel(a=qis)
                 for author in ook.getAuthorList(n):
-                    PersonSpan(a=lab, node=author, classes="q-mr-sm text-weight-light")
+                    PersonSpan(a=lab,
+                               node=author,
+                               classes="q-mr-sm text-weight-light")
 
                 lab = jp.QItemLabel(a=qis, caption=True)
                 fref = ook.formatReference(n)
@@ -653,15 +697,14 @@ class NodeList(jp.QList):
                 if 'citations' in n:
                     jp.QIcon(a=div, name="group_work")
                 if ook.getAnnotatedMain(n) is not None:
+                    # File has annotated version
                     jp.QIcon(a=div, name="ion-create")
-                   # file has annotated version jp.QIcon(a=div, name="ion-create")
                 if 'annotate' in n:
                     # File is being annotated currently
                     jp.QChip(a=div, square=True, color="indigo-1", dense=True, text=n['annotate'], icon="ion-create")
 
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
-
                     for g in groups:
                         GroupChip(a=div, node=g)
 
