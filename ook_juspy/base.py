@@ -69,7 +69,7 @@ async def login(request):
                             type="password",
                             filled=True,
                             classes="q-mt-sm",
-                            oninput=loginUser,
+                            #oninput=loginUser,
                    )
 
     caa = jp.QCardActions(a=cas, align="right")
@@ -158,23 +158,6 @@ class Link4(jp.QDiv):
 async def dissmiss(self, msg):
     msg.target.show=False
 
-async def drawer_toggle(self, msg):
-    wp = msg.page
-    #wp.data['drawer'] = not wp.data['drawer']
-    #print(wp.drawer.value)
-    #wp.drawer.value = not wp.drawer.value
-    #print(wp.drawer.value)
-    #await msg.page.reload()
-    await wp.drawer.run_method('toggle()', msg.websocket)
-
-async def dark_mode_toggle(self, msg):
-    wp = msg.page
-    msg.page.dark = wp.dark_mode_toggle.value
-    await msg.page.set_dark_mode(msg.page.dark)
-
-async def fullscreen_mode_toggle(self, msg):
-    await msg.page.toggle_full_screen()
-
 async def ratingChange(self, msg):
     if msg.target.value == 0:
         if 'rating' in  msg.target.item:
@@ -183,12 +166,14 @@ async def ratingChange(self, msg):
         msg.target.item['rating'] = msg.target.value
 
     msg.target.item.save()
-    #print(msg.target.item, msg.target.value)
 
 class OokPage(jp.QuasarPage):
+    '''
+    Base page to return
+    '''
 
     def __init__(self, **kwargs):
-        # self.public = False
+        self.public = False
         keys = {
             'css':'''
             .body--light a:link, .body--light a:visited, .body--light a:active {color: black;text-decoration:none;}
@@ -207,10 +192,6 @@ class OokPage(jp.QuasarPage):
 
         loggedin = 'loggedin' in session
 
-        # if not self.public and 'loggedin' not in session:
-        #     self.redirect = '/login'
-
-        #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
         d = jp.Div(a=self)
         lay = jp.QLayout(a=d,
                          view="hHh lpR fFf",
@@ -272,7 +253,7 @@ class OokPage(jp.QuasarPage):
                 round=True,
                 dense=True,
                 icon='menu',
-                click=drawer_toggle)
+                click=self.drawer_toggle)
 
         self.drawer=jp.QDrawer(a=lay,
                                #v_model="drawer",
@@ -284,7 +265,6 @@ class OokPage(jp.QuasarPage):
                                width=200,
                                )
         sa = jp.QScrollArea(a=self.drawer, classes="fit")
-        # self.drawer.run_method('hide()',None)
 
         jp.QItemLabel(a=sa,
                     text=jp.app.state.G.dbname,
@@ -328,12 +308,12 @@ class OokPage(jp.QuasarPage):
         #          filled=True,
         #          multiple=True)
         self.add_btn = jp.QBtn(a=pre_list,
-                                label='Add Document',
-                                icon='ion-add',
-                                flat=True,
-                                classes="full-width",
-                                dialog=self.add_dialog,
-                                align="between").on('click', openDialog)
+                               label='Add Document',
+                               icon='ion-add',
+                               flat=True,
+                               classes="full-width",
+                               dialog=self.add_dialog,
+                               align="between").on('click', openDialog)
 
 
         self.drawer_list = jp.QList(a=sa)
@@ -381,8 +361,6 @@ class OokPage(jp.QuasarPage):
                                  )
         self.banner.action_slot = jp.QBtn(label="Dissmiss")
         self.content = jp.QPage(a=pc,
-                                #padding=False,
-                                #classes="full-width row q-gutter-sm q-py-sm justify-around"
                                 classes="q-px-sm",
                                 )
 
@@ -412,11 +390,15 @@ class OokPage(jp.QuasarPage):
     async def fullscreen_mode_toggle(self, msg):
         await msg.page.toggle_full_screen()
 
-    # async def page_ready(self, msg):
-    #     pass
+    async def drawer_toggle(self, msg):
+        wp = msg.page
+        await wp.drawer.run_method('toggle()', msg.websocket)
 
 
 class GroupChip(Link):
+    '''
+    Element to show group name and number of nodes connected
+    '''
     def __init__(self, **args):
         super().__init__(**args)
         g = self.node
@@ -436,6 +418,9 @@ class GroupChip(Link):
 
 
 class PersonSpan(Link):
+    '''
+    Element to show author or editor name and number of publications
+    '''
 
     def __init__(self, **args):
         super().__init__(**args)
@@ -495,7 +480,7 @@ def pushAnnotated(dnode):
         if anode is None:
             # create a copy of the file to be annotated
             # and set anode to that copy node
-            logging.debug("Creating a copy of the file to annonate")
+            logging.debug("Creating a copy of the file to annotate")
             fpath = G.filepath(fnode)
             # copy filenode under new uid
             out = ook.addFile(G, fpath, allow_duplicates=True)
@@ -591,8 +576,6 @@ async def syncAnnotations():
                 fnode.save()
 
 
-
-
 async def scanInbox():
     '''
     Scan INBOX for files and import if found, then move to Trash.
@@ -647,16 +630,20 @@ class NodeList(jp.QList):
 
     def __init__(self, **kwargs):
 
-        super().__init__(**kwargs)
-        self.bordered = False
-        self.separator = True
-        self.classes = "col-12"
+        keys = {
+            "bordered":False,
+            "separator":True,
+            "classes":"col-12",
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
 
-        if 'nodes' in kwargs:
-            self.setNodes(kwargs['nodes'])
+        if 'nodes' in keys:
+            self.setNodes(keys['nodes'])
 
     def setNodes(self, nodes):
 
+        # clear current nodes
         self.delete_components()
 
         for n in nodes:

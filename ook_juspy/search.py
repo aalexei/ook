@@ -5,10 +5,6 @@ from math import ceil
 from ook_core.ook import OokGraph, getAuthorList, formatReference
 
 
-
-
-
-
 class NodeSearch(jp.QDiv):
     '''
     Widget for searching nodes and listing matches
@@ -38,7 +34,7 @@ class NodeSearch(jp.QDiv):
                    "Citekey":'n.data.citekey DESC',
                    "Cites":'n.data.var_cite_count DESC'},
         "Any":{"Modified":'n.data.mtime DESC',
-                   "Created":'n.data.ctime DESC'},
+               "Created":'n.data.ctime DESC'},
     }
 
     def __init__(self, **kwargs):
