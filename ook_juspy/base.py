@@ -663,7 +663,7 @@ class NodeList(jp.QList):
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
                 jp.Span(a=lnk,
-                        text=n.get('title',''),
+                        text=n.get('title','---'),
                         classes="text-left text-weight-light",
                         style="font-size:1.25rem;line-heigh:1rem;")
 

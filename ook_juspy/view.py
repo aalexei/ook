@@ -665,7 +665,7 @@ def view(request):
         #
         # Titles
         #
-        title = item.get('title','?')
+        title = item.get('title','---')
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         #av=jp.QAvatar(a=row, square=True, size="md")
         #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
@@ -1102,8 +1102,9 @@ def view(request):
             jp.Div(a=row, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
         else:
             full_path = G.filepath(item)
-            wp.page_title.text=f"F:{cleanTitle(parent['title'])}"
-            wp.title=f"F:{cleanTitle(parent['title'])}"
+            title = cleanTitle(parent.get('title','---'))
+            wp.page_title.text=f"F:{title}"
+            wp.title=f"F:{title}"
 
             #
             # Add to side-drawer

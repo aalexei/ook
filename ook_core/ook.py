@@ -163,13 +163,13 @@ def formatReference(doc):
         plain = formatted = '({})'.format(year)
 
     elif doc['type']=='unpublished':
-        plain = formatted = '({})'.format(year)
+        plain = formatted = 'unpublished ({})'.format(year)
 
     elif doc['type']=='thesis':
-        plain = formatted = '{} ({})'.format(doc.get('degree',''), year)
+        plain = formatted = 'thesis {} ({})'.format(doc.get('degree',''), year)
 
     else:
-        plain = formatted = "??? ({})".format(year)
+        plain = formatted = "unknown ({})".format(year)
 
 
     source = doc.outN('n.kind=="Source"').one
