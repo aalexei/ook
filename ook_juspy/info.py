@@ -24,7 +24,8 @@ async def info(request):
     finally:
         s.close()
 
-    iplocation = "http://{}:8000".format(IP)
+    # TODO read in port
+    iplocation = "http://{}:8888".format(IP)
 
     row = jp.Div(a=wp.content, classes="row items-start justify-around")
 

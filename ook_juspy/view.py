@@ -10,7 +10,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           linkOrCreateGroups, delinkGroups, updatePostEdit,
                           )
 
-from ook_core import parsing
+from ook_core import parsing, ook, bibtex
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
@@ -27,13 +27,70 @@ def formatError(error):
     #return ' '.join(out)
     return(str(error.json()))
 
+async def filePageReady(self, msg):
+    wp = msg.page
+    cmd = '''
+            //document.addEventListener('DOMContentLoaded', function () {
+            document.addEventListener("adobe_dc_view_sdk.ready", function () {
+                // Create embedded view
+                var adobeDCView = new AdobeDC.View({
+                    clientId: clientId,
+                    divId: "adobe-dc-view"
+                });
 
+                // Show the file
+                var previewFilePromise = adobeDCView.previewFile(
+                    {
+                        content: { promise: fetchPDF(urlToPDF) },
+                        metaData: { fileName: PDFfilename }
+                    },
+                    viewerOptions
+                );
 
-async def openDialog(self, msg):
-    '''
-    Generic open dialog method. The dislog must be an attribute
-    '''
-    self.dialog.value = True
+                adobeDCView.registerCallback(
+                    AdobeDC.View.Enum.CallbackType.SAVE_API,
+                    function (metaData, content, options) {
+                        var uint8Array = new Uint8Array(content);
+                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
+                        formData = new FormData();
+                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
+                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
+                        //formData.append('pdfFile', blob, pdfFilename);
+                        formData.append('pdfFile', blob, PDFfilename);
+
+                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
+
+                        fetch("/editedpdf", {
+                            method: 'POST',
+                            body: formData,
+                        }).then(
+                                function (response) {
+                                    if (response.status == 200) {
+
+                                    }});
+
+                        return new Promise((resolve, reject) => {
+                            resolve({
+                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
+                                data: {metaData: { fileName: PDFfilename }}
+                            });
+                        });
+                    },
+                    saveOptions
+                );
+
+            });
+            //});
+
+            '''
+
+    await wp.run_javascript(cmd)
+
+async def attachFile(self, msg):
+    wp = msg.page
+    print('SHOW ', self, '\n', msg)
+    wp.attach_file_dialog.value = False
+    return True
 
 #
 # Annotation dialog controls
@@ -269,7 +326,50 @@ async def groupsSet(self, msg):
     await msg.page.reload()
 
 
+async def doActions(self, msg):
+    '''
+    Perform a set of user triggered actions on item
+    '''
 
+    wp = msg.page
+    # actions: 'extract', 'fetch', 'people', 'source', 'citekey'
+    actions = wp.actions_group.value
+    logging.debug('Got actions "%s"',str(actions))
+    item = wp.item
+
+    if 'extract' in actions:
+        fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
+        if fnode is not None:
+            # reextract text
+            fpath = item.graph.filepath(fnode)
+            fdir = fpath.parent
+            logging.info("Extacting text for %s", fpath)
+            result = ook.extractText(fpath, fdir/"text.txt", replace=True)
+            if 'error' in result:
+                logging.error(result['error'])
+
+            result = ook.fileInspection(fnode)
+            if 'error' in result:
+                logging.error(result['error'])
+
+            ook.copyUserKeys(result['data'], fnode)
+            fnode.save()
+
+            ook.copyMetaKeys(fnode,item)
+            item.save()
+
+    if 'fetch' in actions:
+        status = ook.fetchMeta(item)
+    if 'people' in actions:
+        ook.linkOrCreatePeople(item)
+    if 'source' in actions:
+        ook.linkOrCreateSource(item)
+    if 'citekey' in actions:
+        item['citekey']=ook.makeCitekey(item)
+        item.save()
+
+    wp.actions_dialog.value = False
+    await msg.page.reload()
 
 async def docClicked(self, msg):
     wp = msg.page
@@ -277,7 +377,7 @@ async def docClicked(self, msg):
     uid = msg['value'][0]['uid']
     wp.redirect = f'/view/{uid}'
 
-async def bulkeditClicked(self, msg):
+async def bulkeditOpen(self, msg):
     wp = msg.page
     wp.bulkedit_input.value=parsing.unparse(wp.item)
     wp.bulkedit_dialog.value = True
@@ -356,6 +456,7 @@ async def bulkeditSave(self, msg):
     #msg.page.banner.show = True
     return True
 
+
 # async def reloadnotify(wp, feedback):
 #     await wp.reload()
 #     wp.banner.text = feedback
@@ -363,6 +464,60 @@ async def bulkeditSave(self, msg):
 
 #     wp.notification.caption = feedback
 #     wp.notification.notify = True
+
+async def deleteOpen(self, msg):
+    '''
+    Open the group editing dialog
+    '''
+    wp = msg.page
+    item = wp.item
+    G = jp.app.state.G
+    wp.delete_dialog.content.delete_components()
+
+    # TODO present local graph so user can adjust what gets deleted
+
+    actions = [{'action':'delete', 'node':item, 'desc':'Delete current item'}]
+
+    if item['kind']=='Document':
+        # Attached files should be deleted.
+        # Also any annotated files
+        # Should remove from annotation too
+
+        if 'annotate' in item:
+            actions.append({'action':'', 'node':item, 'desc':'Remove file from annotation dir'})
+
+        for fnode in item.outN('n.kind = "File"'):
+            actions.append({'action':'delete', 'node':fnode, 'desc':'Delete attached file'})
+
+            for anode in fnode.outN('e.kind = "Annotated"'):
+                actions.append({'action':'delete', 'node':anode, 'desc':'Delete annotated File'})
+
+        # Attached Missing (if to be orphaned)
+        for mnode in item.outN('n.kind = "Missing"'):
+            if mnode.bothE(COUNT=True)==1:
+                actions.append({'action':'delete', 'node':mnode, 'desc':'Delete orphaned "Missing" node '})
+
+    nedges = item.bothE(COUNT=True)
+
+    cas = jp.QCardSection(a=wp.delete_dialog.content)
+    jp.Div(a=cas, text="Actions to perform:", classes="q-mt-none q-pt-none text-body2")
+    ql = jp.QList(a=cas, dense=True)
+    jp.QItem(a=ql, text=f"Delete {nedges} Edges")
+    for d in actions:
+        jp.QItem(a=ql, text=f"{d['desc']}")
+
+    wp.delete_dialog.value = True
+
+    # TODO PostEdit update
+
+async def addOpen(self, msg):
+    '''
+    Open the group editing dialog
+    '''
+    wp = msg.page
+    G = jp.app.state.G
+
+    wp.add_dialog.value = True
 
 
 class ItemView(jp.QDiv):
@@ -483,42 +638,42 @@ def createDocTable(docs):
 
     return tab
 
-async def filePageReady(self, msg):
-    wp = msg.page
+# async def filePageReady(self, msg):
+#     wp = msg.page
 
-    # initialDoc: 'http://localhost:8000/file/%s',
-    # cmd = """
-    # WebViewer({
-    #     path: 'http://localhost:8000/static/lib',
-    #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
-    #     initialDoc: 'http://localhost:8000/file/%s',
-    # }, document.getElementById('viewer')).then(instance => {
-    #     const { documentViewer } = instance;
-    #     });
-    # """%wp.item['uid']
+#     # initialDoc: 'http://localhost:8000/file/%s',
+#     # cmd = """
+#     # WebViewer({
+#     #     path: 'http://localhost:8000/static/lib',
+#     #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
+#     #     initialDoc: 'http://localhost:8000/file/%s',
+#     # }, document.getElementById('viewer')).then(instance => {
+#     #     const { documentViewer } = instance;
+#     #     });
+#     # """%wp.item['uid']
+
+# #     cmd = """
+# #     pdfjsLib.GlobalWorkerOptions.workerSrc =
+# #   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
+# # pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
+# #   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
+# # });
+# #     """%wp.item['uid']
+
+#     # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
 
 #     cmd = """
-#     pdfjsLib.GlobalWorkerOptions.workerSrc =
-#   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
-# pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
-#   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
-# });
+#     document.addEventListener("adobe_dc_view_sdk.ready", function(){
+#         var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
+#         adobeDCView.previewFile({
+#             metaData:{fileName: "Paper.pdf"}
+#         }, {});
+#     });
 #     """%wp.item['uid']
 
-    # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
-
-    cmd = """
-    document.addEventListener("adobe_dc_view_sdk.ready", function(){
-        var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
-        adobeDCView.previewFile({
-            metaData:{fileName: "Paper.pdf"}
-        }, {});
-    });
-    """%wp.item['uid']
-
-    # "http://localhost:8000/file/%s"
-    #print(cmd)
-    await wp.run_javascript(cmd)
+#     # "http://localhost:8000/file/%s"
+#     #print(cmd)
+#     await wp.run_javascript(cmd)
 
 @jp.SetRoute('/file/{uid}')
 async def servepdf(request):
@@ -564,8 +719,10 @@ def view(request):
 
     if kind=='Document':
 
-        # Title
-        title = item.get('title','?')
+        #
+        # Titles
+        #
+        title = item.get('title','---')
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         #av=jp.QAvatar(a=row, square=True, size="md")
         #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
@@ -573,18 +730,22 @@ def view(request):
         wp.page_title.text=title
         wp.title=cleanTitle(title)
 
+        #
         # Authors
+        #
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         for author in getAuthorList(item):
             base.PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
 
+        #
         # Citekey and ref
+        #
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         if 'citekey' in item:
             chip=jp.QChip(a=row,
                           color="gray",
                           square=True,
-                          classes="col-min text-body2"
+                          classes="col-min text-body2",
                           )
             av = jp.QAvatar(a=chip)
             jp.QBtn(a=av,
@@ -593,20 +754,33 @@ def view(request):
                     click=copyCitekey,
                     flat=True,
                     dense=True)
-            jp.Span(a=chip, text=item['citekey'])
+            jp.Span(a=chip, text=f"ook:{item['citekey']}")
         fref = formatReference(item)
         ref = f"<i>{fref['name']}</i>, {fref['ref']}"
         jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
+        if 'doi' in item:
+            chip = jp.QChip(a=row, square=True)
+            jp.QAvatar(a=chip, text="doi", color="black", style="color:white;")
+            jp.Link(a=chip,
+                    href=f"https://doi.org/{item['doi']}",
+                    text=item['doi'],
+                    style="text-decoration:none;",
+                    classes="col-min text-body2",
+                    color="gray")
 
+        #
         # Symbols
+        #
         row = jp.Div(a=wp.content, classes="row fit items-center text-body1 q-px-sm")
         if 'citations' in item:
             jp.QIcon(a=row, name="group_work", classes="q-px-md")
         if getAnnotatedMain(item) is not None:
             jp.QIcon(a=row, name="ion-create", classes="q-px-sm")
 
+        #
         # Rating
+        #
         rat = jp.QRating(a=row,
                          value=item.get('rating',0),
                          classes="q-mx-sm",
@@ -615,7 +789,9 @@ def view(request):
         rat.item = item
         rat.on('input', base.ratingChange)
 
+        #
         # Annotation
+        #
         if 'annotate' in item:
             aname = item['annotate']
         else:
@@ -659,7 +835,9 @@ def view(request):
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
 
 
+        #
         # Groups
+        #
         jp.QBtn(a=row,
                 icon="ion-pricetag",
                 padding="xs",
@@ -705,14 +883,18 @@ def view(request):
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
 
 
+        #
         # Abstract
+        #
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         jp.Div(a=row,
             classes="text-body1 q-pa-sm col-11 text-justify",
             text=item.get('abstract',''),
             )
 
+        #
         # Files
+        #
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         files = []
         for f in item.outN('n.kind=="File"', ORDER='e.data.order'):
@@ -751,11 +933,15 @@ def view(request):
                 jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
 
 
+        #
         # Other info
+        #
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         lst = jp.QList(a=row, bordered=True, classes="col")
 
+        #
         # Incomming citations
+        #
         incites = item.inE('e.kind = "Cite"')
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(incites)} Citations In")
         lst2 = jp.QList(a=ex, separator=True, classes="col")
@@ -773,7 +959,9 @@ def view(request):
                 qis = jp.QItemSection(a=qi)
                 jp.parse_html(context, a=qis)
 
+        #
         # Outgoing citations
+        #
         outcitations = set()
         for e in item.outE('e.kind = "Cite"'):
             if 'context' in e:
@@ -788,7 +976,9 @@ def view(request):
             qis = jp.QItemSection(a=qi)
             p=jp.parse_html(c, a=qis)
 
+        #
         # References
+        #
         refs  = item.get('references',[])
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(refs)} References")
         lst2 = jp.QList(a=ex, separator=True, classes="col", dense=True)
@@ -808,6 +998,64 @@ def view(request):
                 jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
+        #
+        # Bibtext
+        #
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"Bibtex")
+        bib = bibtex.toBibEntry(item)
+        jp.Pre(a=ex, text=bib, classes="q-pa-sm")
+
+        #
+        # Add to side-drawer
+        #
+        wp.actions_dialog = base.OokDialog(a=wp,
+                                           button_label='Run',
+                                           callback=doActions)
+        cas = jp.QCardSection(a=wp.actions_dialog.content)
+        wp.actions_group = jp.QOptionGroup(a=cas,
+                        type="toggle",
+                        options=[
+                            {'label':'Reextract text', 'value':'extract'},
+                            {'label':'Fetch meta', 'value':'fetch'},
+                            {'label':'Relink people', 'value':'people'},
+                            {'label':'Relink source', 'value':'source'},
+                            {'label':'Set citekey', 'value':'citekey'},
+                            ],
+                        classes="full-width",
+                        align="between")
+
+        jp.QBtn(a=wp.drawer_list,
+                label='Actions',
+                icon='ion-play',
+                flat=True,
+                dialog=wp.actions_dialog,
+                classes="full-width",
+                align="between").on('click', base.openDialog)
+
+
+        wp.attach_file_dialog = base.OokDialog(a=wp,
+                                               title="Attach files",
+                                               button_label='Attach',
+                                               callback=attachFile)
+
+        def file_input(self, msg):
+            self.file_div.delete_components()
+            print("-"*10, self, msg)
+            for f in msg.files:
+                print(f)
+                jp.Div(a=self.file_div, text=f'{f.name} | {f.size} | {f.type} | {f.lastModified}', classes='')
+
+        cas = jp.QCardSection(a=wp.attach_file_dialog.content)
+        inf = jp.Input(a=cas, type="file", multiple=True, change=file_input)
+        inf.file_div = jp.Div(a=cas)
+
+        jp.QBtn(a=wp.drawer_list,
+                label='Attach Files',
+                icon='ion-attach',
+                flat=True,
+                dialog=wp.attach_file_dialog,
+                classes="full-width",
+                align="between").on('click', base.openDialog)
 
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
@@ -911,9 +1159,13 @@ def view(request):
             jp.Div(a=row, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
         else:
             full_path = G.filepath(item)
-            wp.page_title.text=f"F:{cleanTitle(parent['title'])}"
-            wp.title=f"F:{cleanTitle(parent['title'])}"
+            title = cleanTitle(parent.get('title','---'))
+            wp.page_title.text=f"F:{title}"
+            wp.title=f"F:{title}"
 
+            #
+            # Add to side-drawer
+            #
             jp.QBtn(a=wp.drawer_list,
                 text='Document',
                 icon='description',
@@ -954,21 +1206,120 @@ def view(request):
             if host in keys:
                 key = keys[host]
 
-            print(host, port)
+            # wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            # <script type="text/javascript">
+            #     document.addEventListener("adobe_dc_view_sdk.ready", function(){
+            # var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
+            # adobeDCView.previewFile({
+            #     content:{location: {url:  "/file/%s"}},
+            #     metaData:{fileName: "%s.pdf"}
+            # }, {dockPageControls: true});
+            # });
+            # </script>
+            # '''%(key,item['uid'],cleanTitle(parent['title']))
 
             wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
             <script type="text/javascript">
-                document.addEventListener("adobe_dc_view_sdk.ready", function(){
-            var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
-            adobeDCView.previewFile({
-                content:{location: {url:  "/file/%s"}},
-                metaData:{fileName: "%s.pdf"}
-            }, {dockPageControls: true});
-            });
-            </script>
-            '''%(key,item['uid'],cleanTitle(parent['title']))
+            const clientId = "%s";
+            const urlToPDF = "/file/%s";
+            const PDFfilename = "%s.pdf";
 
-            # wp.on('page_ready', filePageReady)
+            const viewerOptions = {
+                // embedMode: "FULL_WINDOW",
+                defaultViewMode: "FIT_WIDTH",
+                showDownloadPDF: false,
+                showPrintPDF: false,
+                showLeftHandPanel: true,
+                showAnnotationTools: true
+            };
+
+            const saveOptions = {
+                autoSaveFrequency: 0,
+                enableFocusPolling: false,
+                showSaveButton: true
+            };
+
+            function fetchPDF(urlToPDF) {
+                return new Promise((resolve) => {
+                    fetch(urlToPDF)
+                        .then((resolve) => resolve.blob())
+                        .then((blob) => {
+                            resolve(blob.arrayBuffer());
+                        })
+                })
+            };
+
+            //document.addEventListener("adobe_dc_view_sdk.ready", function () {
+            document.addEventListener("DOMContentLoaded", function () {
+                // Create embedded view
+                var adobeDCView = new AdobeDC.View({
+                    clientId: clientId,
+                    divId: "adobe-dc-view"
+                });
+
+                // Show the file
+                var previewFilePromise = adobeDCView.previewFile(
+                    {
+                        content: { promise: fetchPDF(urlToPDF) },
+                        metaData: { fileName: PDFfilename }
+                    },
+                    viewerOptions
+                );
+
+                adobeDCView.registerCallback(
+                    AdobeDC.View.Enum.CallbackType.SAVE_API,
+
+                    function (metaData, content, options) {
+                        var uint8Array = new Uint8Array(content);
+                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
+                        formData = new FormData();
+                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
+                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
+                        //formData.append('pdfFile', blob, pdfFilename);
+                        formData.append('pdfFile', blob, PDFfilename);
+
+                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
+
+                        fetch("http://localhost:8888/editedpdf", {
+                            method: 'POST',
+                            body: formData,
+                        })
+                        /* .then(
+                           function (response) {
+                               if (response.status == 200) {
+                                   console.log("Status 200")
+                               }});*/
+
+                        /* Save callback success case */
+                        /*return new Promise((resolve, reject) => {
+                            resolve({
+                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
+                                data: {metaData: { fileName: PDFfilename }}
+                            });
+                        });*/
+
+                        /* Save callback failure case */
+                        return new Promise((resolve, reject) => {
+                            reject({
+                                code: AdobeDC.View.Enum.ApiResponseCode.FAIL,
+                                data: {}
+                            });
+                        });
+
+                    },
+
+                    saveOptions
+                );
+
+            });
+            //};
+            //});
+            </script>
+            '''%(key,item['uid'],cleanTitle(parent.get('title','---')))
+
+
+
+            #wp.on('page_ready', filePageReady)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
@@ -978,36 +1329,20 @@ def view(request):
         wp.page_title.text=''
 
     #
-    # Common
+    # View table of all item data
     #
-    wp.data_dialog = jp.QDialog(a=wp,
-                    # v_model="persistent",
-                    # persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    full_width=True,
-                    full_height=True,
-                    )
-    jp.QBtn(a=wp.drawer_list,
-            icon='ion-list',
-            dialog=wp.data_dialog,
-            flat=True,
-            classes="full-width",
-            label="Item data",
-            align="between").on('click',openDialog)
+    wp.data_dialog = base.OokDialog(a=wp,
+                                    full_width=True,
+                                    full_height=True,
+                                    )
+    cas = jp.QCardSection(a=wp.data_dialog.content)
 
-    ca = jp.QCard(a=wp.data_dialog)
-    cas = jp.QCardSection(a=ca)
-
-    #row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
     columns = [{'name':'key', 'field':'key', 'label':'Key', 'align':'left'},
                {'name':'value', 'field':'value', 'label':'Value', 'align':'left'}]
-
     data = [{
         'key':k,
         'value':str(v),
     } for k,v in item.items()]
-
     jp.QTable(a=cas,
               title='Data for item:',
               row_key='key',
@@ -1018,74 +1353,70 @@ def view(request):
               pagination={'rowsPerPage':10},
               data=data)
 
-    caa = jp.QCardActions(a=ca, align="right")
-    jp.QBtn(a=caa,
+    # open data dialog
+    jp.QBtn(a=wp.drawer_list,
+            icon='ion-list',
+            dialog=wp.data_dialog,
             flat=True,
-            label="Dismiss",
-            v_close_popup=True,
-            color="primary")
+            classes="full-width",
+            label="Item data",
+            align="between").on('click', base.openDialog)
 
-    #row = jp.Div(a=wp.content, classes="row fit  justify-center q-pa-sm")
+    #
+    # Bulk edit item data
+    #
+    wp.bulkedit_dialog = base.OokDialog(a=wp,
+                                        full_width=True,
+                                        full_height=True,
+                                        persistent=True,
+                                        callback=bulkeditSave,
+                                        button_label='Save',
+                                        title="Bulk Edit",
+                                        )
 
-    wp.bulkedit_dialog = jp.QDialog(a=wp,
-                    v_model="persistent",
-                    persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    full_width=True,
-                    full_height=True,
-                    )
+    # error dialog for bulk edit
+    wp.bulkedit_errordialog = base.OokDialog(a=wp.bulkedit_dialog,
+                                             title="Error")
+    cas = jp.QCardSection(a=wp.bulkedit_errordialog.content,
+                          classes="q-pt-none")
+    wp.bulkedit_errordialog.errorlist = jp.QList(a=cas)
 
+    cas = jp.QCardSection(a=wp.bulkedit_dialog.content)
+    wp.bulkedit_input = jp.QInput(a=cas,
+              type="textarea",
+              input_style="width:100%;height:80vh;resize: none;",
+              input_class="items-stretch",
+              outlined=True,
+              )
+    # btn.on('after', wp.afterNotify)
+    # TODO fix notify
+
+    # Open bulk edit dialog
     jp.QBtn(a=wp.drawer_list,
             icon='ion-create',
             flat=True,
             classes="full-width",
             label="Bulk Edit",
-            align="between").on('click',bulkeditClicked)
+            align="between").on('click', bulkeditOpen)
+
+    #
+    # Delete
+    #
+    wp.delete_dialog = base.OokDialog(a=wp,
+                                      callback=bulkeditSave,
+                                      button_label='Delete',
+                                      title="Confirm Delete",
+                                      )
 
 
-    # error dialog
-    wp.bulkedit_errordialog = jp.QDialog(a=wp.bulkedit_dialog,
-                    #v_model="persistent",
-                    #name="bulkedit_dialog",
-                    # persistent=True,
-                    transition_show="scale",
-                    transition_hide="scale",
-                    #full_width=True,
-                    #full_height=True,
-                    )
-    ca = jp.QCard(a=wp.bulkedit_errordialog)
-    cas = jp.QCardSection(a=ca)
-    jp.QDiv(a=cas, text="Error", classes="text-h6")
 
-    cas = jp.QCardSection(a=ca, classes="q-pt-none")
-    wp.bulkedit_errordialog.errorlist = jp.QList(a=cas)
-    #wp.bulkedit_errordialog.message = jp.QDiv(a=cas)
-
-    caa = jp.QCardActions(a=ca, align="right")
-    jp.QBtn(a=caa, v_close_popup=True, flat=True, color="primary", label="OK")
-
-    ca = jp.QCard(a=wp.bulkedit_dialog)
-    cas = jp.QCardSection(a=ca)
-    wp.bulkedit_input = jp.QInput(a=cas,
-              type="textarea",
-              input_style="width:100%;height:85vh;resize: none;",
-              input_class="items-stretch",
-              outlined=True,
-              )
-    #jp.QSpace(a=ca)
-    caa = jp.QCardActions(a=ca, align="right")
-    btn = jp.QBtn(a=caa,
-            flat=True,
-            label="Save",
-            color="primary")
-    btn.on('click', bulkeditSave)
-    btn.on('after', wp.afterNotify)
-    jp.QBtn(a=caa,
-            flat=True,
-            label="Cancel",
-            v_close_popup=True,
-            color="primary")
+    # Open delete dialog
+    del_btn = jp.QBtn(a=wp.drawer_list,
+        label='Delete',
+        icon='ion-trash',
+        flat=True,
+        classes="full-width",
+        align="between").on('click', deleteOpen)
 
     # TMP
     # b=jp.QBtn(a=row,
@@ -1101,5 +1432,35 @@ def view(request):
     # print(jp.app.state)
     # print(jp.app.host)
 
+
+    return wp
+
+#@jp.SetRoute('/editedpdf', methods=['POST'])
+async def editedpdf(request):
+    print('in editedpdf 1')
+    if not base.loggedin(request):
+        return jp.redirect('/login')
+
+    print('in editedpdf 2')
+    #form = await request.form()
+
+    print('in editedpdf 3')
+    # G = jp.app.state.G
+    #print(request, form)
+
+    return starlette.responses.Response(
+        #content='',
+        status_code = 200,
+        #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
+        #media_type='application/pdf'
+    )
+
+@jp.SetRoute('/testpdf')
+async def testdpdf(request):
+
+    wp = base.OokPage(title="Ook Item", data={}, session_id=request.session_id)
+
+    form = jp.Form(a=wp.content, action="/editedpdf", method="POST")
+    submit_button = jp.Input( a=form, value='Submit Form', type='submit')
 
     return wp

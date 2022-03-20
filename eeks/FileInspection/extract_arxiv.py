@@ -47,8 +47,8 @@ class identifyARXIVEek(Eek):
     
     def run(self, sourcepath, textpath):
 
+        data = {}
         if textpath.exists():
-
             # read only the beginning of the file
             with textpath.open(errors='ignore') as fp:
                 fulltext = fp.read(8000)
@@ -56,11 +56,9 @@ class identifyARXIVEek(Eek):
             soarxiv = re.search(r'^\s*(?P<line>arXiv:.*)\s*$', fulltext, re.MULTILINE)
             if soarxiv:
                 line = soarxiv.group('line')
-
                 data = extractArxivInfo(line)
-                return data
-        else:
-            return {}
+
+        return data
 
 # ===============================================================================
 if __name__ == "__main__":

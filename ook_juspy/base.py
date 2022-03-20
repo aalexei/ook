@@ -1,13 +1,10 @@
 import justpy as jp
 from pathlib import Path
-import shutil
+import shutil, time, asyncio
 import logging
 from urllib.parse import urlparse
 from functools import wraps
-from ook_core.ook import (
-    hashFile, addFileStats, addFile,
-    getAnnotatedOrSelf, updatePostEdit
-)
+from ook_core import ook, eek
 
 def goto(msg, url):
     msg.page.redirect=url
@@ -17,31 +14,32 @@ def logout(msg):
     session.pop('loggedin', None)
     msg.page.redirect="/login"
 
-# def loggedin(f):
-#     @wraps(f)
-#     async def wrapper(request):
-#         session = jp.app.state.sessions.get(request.session_id, {})
-#         if 'loggedin' in session:
-#             return f(request)
-#         else:
-#             return jp.redirect('/login')
-#     return wrapper
 
 def loggedin(request):
     session = jp.app.state.sessions.get(request.session_id, {})
     u = urlparse(str(request.url))
-    if u.netloc.split(':')[0] == 'localhost':
+    if 'loggedin' in session:
+        # User is already logged in
+        return True
+    elif u.netloc.split(':')[0] == 'localhost':
+        # User on localhost, treat them as logged in
+        session['loggedin'] = 'localhost'
         return True
     else:
-        return 'loggedin' in session
+        # User not logged in
+        return False
 
-def loginUser(self, msg):
+async def loginUser(self, msg):
     session = jp.app.state.sessions.get(msg.session_id,{})
+
+    # Check credentials
     if msg.page.name.value == 'alexei' and \
        msg.page.password.value == 'my refs':
         session['loggedin'] = msg.page.name.value
         msg.page.redirect='/'
     else:
+        # Unathorised, slow down attempts
+        await asyncio.sleep(1)
         msg.page.password.value = ''
 
 
@@ -52,63 +50,64 @@ def cancelLogin(self, msg):
 @jp.SetRoute('/login')
 async def login(request):
     wp = OokPage(title="Login", session_id=request.session_id)
-    wp.info_btn.disable=True
+    #wp.info_btn.disable=True
     wp.page_title.text="Login"
-
-    # row = jp.Div(a=wp.content, classes="row items-start justify-around")
-    # jp.Div(a=row, classes="text-h4 q-pa-sm", text="Login", dense=True)
 
     row = jp.Div(a=wp.content, classes="row items-center justify-center")
     ca = jp.QCard(a=row,
                   classes="q-mt-lg",
                   )
     cas = jp.QCardSection(a=ca)
-    #form = jp.Div(a=row)
-    # form = jp.QForm(a=cas)
+
     wp.name = jp.QInput(a=cas,
                      label="Username",
                      #hint="email address",
                      filled=True,
                      )
     wp.password = jp.QInput(a=cas,
-                   label="Password",
-                   type="password",
-                   filled=True,
-                   classes="q-mt-sm",
+                            label="Password",
+                            type="password",
+                            filled=True,
+                            classes="q-mt-sm",
+                            #oninput=loginUser,
                    )
-    #act = jp.Div(a=form)
+
     caa = jp.QCardActions(a=cas, align="right")
 
-    btn = jp.QBtn(a=caa,
-                  label='Login',
-                  color='primary',
-                  click=loginUser)
     jp.QBtn(a=caa,
             label='Cancel',
             type="reset",
             color='primary',
             flat=True,
             click=cancelLogin)
-
+    btn = jp.QBtn(a=caa,
+                  label='Login',
+                  color='primary',
+                  click=loginUser)
 
     return wp
 
+async def openDialog(self, msg):
+    '''
+    Generic open dialog method. The dislog must be an attribute
+    '''
+    self.dialog.value = True
 
 
-class Link2(jp.Span):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.classes="q-pa-xs"
-        self.style="hover:bg-blue-700;"
-        self.ripple=True
+# class Link2(jp.Span):
+#     def __init__(self, **kwargs):
+#         super().__init__(**kwargs)
+#         self.classes="q-pa-xs"
+#         self.style="hover:bg-blue-700;"
+#         self.ripple=True
 
-        def default_click(self, msg):
-            print('click on ', self.href)
-            return True
+#         def default_click(self, msg):
+#             print('click on ', self.href)
+#             return True
 
-        self.on('click', default_click)
+#         self.on('click', default_click)
 
-class Link(jp.QBtn):
+class Link2(jp.QBtn):
     def __init__(self, **kwargs):
 
         super().__init__(**kwargs)
@@ -122,27 +121,42 @@ class Link(jp.QBtn):
         self.type = 'a'
 
 
-class Link3(jp.Link):
+class Link(jp.Link):
     def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.style = 'text-decoration:none;'
+        keys = {
+            #'style':'text-decoration:none;color:gray;',
+            'color':'dark',
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
         #self.tex_color = 'text-black'
+        # self.on('mouseenter', self.mouseenter)
+        # self.on('mouseleave', self.mouseleave)
+
+    def mouseenter(self, msg):
+        self.style = "text-decoration:none;color:black;background-color:lightsteelblue;"
+        #print('mouseenter')
+        pass
+    def mouseleave(self, msg):
+        self.style = "text-decoration:none;color:gray;"
+        #print('mouseleave')
+        pass
+
+class Link4(jp.QDiv):
+    def __init__(self, **kwargs):
+        keys = {
+            'style':'text-decoration:none;',
+            'color':'dark',
+            'clickable': True,
+            'ripple': True,
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
+
+
 
 async def dissmiss(self, msg):
     msg.target.show=False
-
-async def menu_click(self, msg):
-    wp = msg.page
-    #wp.data['drawer'] = not wp.data['drawer']
-    await wp.drawer.run_method('toggle()', msg.websocket)
-
-async def dark_mode_toggle(self, msg):
-    wp = msg.page
-    msg.page.dark = wp.dark_mode_toggle.value
-    await msg.page.set_dark_mode(msg.page.dark)
-
-async def fullscreen_mode_toggle(self, msg):
-    await msg.page.toggle_full_screen()
 
 async def ratingChange(self, msg):
     if msg.target.value == 0:
@@ -152,22 +166,32 @@ async def ratingChange(self, msg):
         msg.target.item['rating'] = msg.target.value
 
     msg.target.item.save()
-    #print(msg.target.item, msg.target.value)
 
 class OokPage(jp.QuasarPage):
+    '''
+    Base page to return
+    '''
 
     def __init__(self, **kwargs):
-        # self.public = False
-        super().__init__(**kwargs)
+        self.public = False
+        keys = {
+            'css':'''
+            .body--light a:link, .body--light a:visited, .body--light a:active {color: black;text-decoration:none;}
+            .body--dark a:link, .body--dark a:visited, .body--dark a:active {color: white;text-decoration:none;}
+            .body--light a:hover {background-color: #e6e6fa;cursor: pointer;}
+            .body--dark a:hover {background-color: #50404d;cursor: pointer;}
+            ''',
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
 
         self.data = {'drawer':False}
 
+        # get session data, set empty default if start of session
         session = jp.app.state.sessions.setdefault(self.session_id, {})
 
-        # if not self.public and 'loggedin' not in session:
-        #     self.redirect = '/login'
+        loggedin = 'loggedin' in session
 
-        #d = jp.Div(a=self, classes='q-pa-sm q-gutter-sm')
         d = jp.Div(a=self)
         lay = jp.QLayout(a=d,
                          view="hHh lpR fFf",
@@ -181,17 +205,18 @@ class OokPage(jp.QuasarPage):
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
-        # jp.QToolbarTitle(a=tb, text="Ook")
         jp.QBtn(a=tb,
                 type="a",
                 href="/",
                 text="Ook",
-                #flat=True,
-                #dense=True,
                 no_caps=True,
                 )
         self.page_title=jp.QToolbarTitle(a=tb, classes="text-subtitle1", text="Ook database")
         jp.QSpace(a=tb)
+
+        #
+        # User Menu
+        #
         user=jp.QBtn(a=tb,
                      icon="account_circle",
                      flat=True,
@@ -203,31 +228,33 @@ class OokPage(jp.QuasarPage):
         if 'loggedin' in session:
             jp.QItem(a=lis,
                      clickable=False,
-                     text=f"Logged in as {session['loggedin']}",
+                     text=f"User: {session['loggedin']}",
                      )
         qi = jp.QItem(a=lis,
                       clickable=True,
                       v_close_popup=True,
+                      disable = loggedin,
                       click=lambda s,m:goto(m, '/login'),
                       )
         jp.QItemSection(a=qi, text="Login")
         qi = jp.QItem(a=lis, clickable=True,
                       v_close_popup=True,
                       click=lambda s,m:logout(m),
+                      disable= not loggedin,
                       )
         jp.QItemSection(a=qi, text="Logout")
-
-        jp.QBtn(a=tb,
-                flat=True,
-                round=True,
-                dense=True,
-                icon='menu',
-                click=menu_click)
 
 
         #
         # Drawer
         #
+        jp.QBtn(a=tb,
+                flat=True,
+                round=True,
+                dense=True,
+                icon='menu',
+                click=self.drawer_toggle)
+
         self.drawer=jp.QDrawer(a=lay,
                                #v_model="drawer",
                                model=[self, "drawer"],
@@ -238,12 +265,11 @@ class OokPage(jp.QuasarPage):
                                width=200,
                                )
         sa = jp.QScrollArea(a=self.drawer, classes="fit")
-        # self.drawer.run_method('hide()',None)
-
 
         jp.QItemLabel(a=sa,
-                      text="Controls",
-                      header=True)
+                    text=jp.app.state.G.dbname,
+                    classes="full-width text-center",
+                    header=True)
 
         pre_list = jp.QList(a=sa)
 
@@ -257,7 +283,7 @@ class OokPage(jp.QuasarPage):
                 align="between")
 
         self.info_btn = jp.QBtn(a=pre_list,
-                text='Info',
+                text='DB Info',
                 icon='info',
                 href='/info',
                 type='a',
@@ -265,10 +291,38 @@ class OokPage(jp.QuasarPage):
                 classes="full-width",
                 align="between")
 
+        jp.QSeparator(a=pre_list)
+
+        self.add_dialog = OokDialog(a=self,
+                                    #callback=bulkeditSave,
+                                    button_label='Add',
+                                    title="Add Document",
+                                    )
+        jp.Div(a=self.add_dialog.content,
+                text="Not implemented yet",
+                classes="q-pa-sm")
+
+        # TODO QFile not implemented in Justpy
+        # jp.QFile(a=self.add_dialog.content,
+        #          label="Choose files",
+        #          filled=True,
+        #          multiple=True)
+        self.add_btn = jp.QBtn(a=pre_list,
+                               label='Add Document',
+                               icon='ion-add',
+                               flat=True,
+                               classes="full-width",
+                               dialog=self.add_dialog,
+                               align="between").on('click', openDialog)
+
+
         self.drawer_list = jp.QList(a=sa)
 
         post_list = jp.QList(a=sa)
 
+
+
+        jp.QSeparator(a=post_list)
         # Dark mode toggle
         if 'darkmode' not in session:
             session['darkmode'] = False
@@ -294,7 +348,6 @@ class OokPage(jp.QuasarPage):
                 click=self.fullscreen_mode_toggle)
 
 
-
         #
         # Page content
         #
@@ -308,8 +361,6 @@ class OokPage(jp.QuasarPage):
                                  )
         self.banner.action_slot = jp.QBtn(label="Dissmiss")
         self.content = jp.QPage(a=pc,
-                                #padding=False,
-                                #classes="full-width row q-gutter-sm q-py-sm justify-around"
                                 classes="q-px-sm",
                                 )
 
@@ -339,11 +390,15 @@ class OokPage(jp.QuasarPage):
     async def fullscreen_mode_toggle(self, msg):
         await msg.page.toggle_full_screen()
 
-    # async def page_ready(self, msg):
-    #     pass
+    async def drawer_toggle(self, msg):
+        wp = msg.page
+        await wp.drawer.run_method('toggle()', msg.websocket)
 
 
 class GroupChip(Link):
+    '''
+    Element to show group name and number of nodes connected
+    '''
     def __init__(self, **args):
         super().__init__(**args)
         g = self.node
@@ -352,7 +407,7 @@ class GroupChip(Link):
         self.href = f"/view/{g['uid']}"
         c=jp.QChip(a=self,
                     square=True,
-                    dense=False,
+                    dense=True,
                     size="xs",
                     #icon="bookmark",
                     style=f"background-color: {bgcolor}; color: {fgcolor};",
@@ -363,10 +418,14 @@ class GroupChip(Link):
 
 
 class PersonSpan(Link):
+    '''
+    Element to show author or editor name and number of publications
+    '''
 
     def __init__(self, **args):
         super().__init__(**args)
 
+        self.classes="q-pa-xs"
         self.href=f"/view/{self.node['uid']}"
         sp=jp.Span(a=self, text=self.node['full'])
 
@@ -421,17 +480,17 @@ def pushAnnotated(dnode):
         if anode is None:
             # create a copy of the file to be annotated
             # and set anode to that copy node
-            logging.debug("Creating a copy of the file to annonate")
+            logging.debug("Creating a copy of the file to annotate")
             fpath = G.filepath(fnode)
             # copy filenode under new uid
-            out = addFile(G, fpath, allow_duplicates=True)
+            out = ook.addFile(G, fpath, allow_duplicates=True)
             if out['status'] == 'error':
                 logging.warning("Unable to add annotation copy, error %s", out['error'])
                 continue
 
             anode = out['node']
             G.Edge(fnode,'Annotated',anode).save()
-            updatePostEdit(fnode)
+            ook.updatePostEdit(fnode)
 
         name = "{} {} {}{}".format(year, title, anode['uid'], anode['ext'])
         apath = G.filepath(anode)
@@ -458,12 +517,12 @@ def pullAnnotated(dnode):
             fpath = G.filepath(annotatednodes[uid])
             fstat = fpath.stat()
             astat = apath.stat()
-            if (hashFile(fpath) != hashFile(apath)) and (astat.st_mtime > fstat.st_mtime):
+            if (ook.hashFile(fpath) != ook.hashFile(apath)) and (astat.st_mtime > fstat.st_mtime):
                 # The annotated file has more recent changes than the one in DB
                 logging.info("Importing: %s", apath.name)
 
                 shutil.copyfile(apath, fpath)
-                addFileStats(fnode, fpath)
+                ook.addFileStats(fnode, fpath)
                 fnode.save()
             # remove annotated file
             apath.unlink()
@@ -476,7 +535,7 @@ def pullAnnotated(dnode):
     # If there is no change in annotation remove it
     # TODO implement ... (or is it more efficient to do it periodically?)
 
-def syncAnnotations():
+async def syncAnnotations():
     '''
     Scan annotations dir and import or export changed files.
     '''
@@ -499,7 +558,7 @@ def syncAnnotations():
 
         fpath = G.filepath(fnode)
 
-        if hashFile(fpath) != hashFile(apath):
+        if ook.hashFile(fpath) != ook.hashFile(apath):
 
             fstat = fpath.stat()
             astat = apath.stat()
@@ -513,5 +572,230 @@ def syncAnnotations():
                 logging.info("Importing: %s", apath.name)
 
                 shutil.copyfile(apath, fpath)
-                addFileStats(fnode, fpath)
+                ook.addFileStats(fnode, fpath)
                 fnode.save()
+
+
+async def scanInbox():
+    '''
+    Scan INBOX for files and import if found, then move to Trash.
+    '''
+
+    G = jp.app.state.G
+    inboxpath = jp.app.state.inboxpath
+
+    for fpath in inboxpath.glob('*'):
+        # for the moment only import specific file types
+        if fpath.suffix.lower() in ['.pdf','.djvu','.djv']:
+            result = ook.addDocumentNodeFromFile(G, fpath)
+
+            if result['status'] != 'error':
+                dnode = result['document']
+            else:
+                logging.warning('Error occured, skipping %s (%s)',fpath, result['error'] )
+                continue
+
+            ook.linkOrCreatePeople(dnode)
+            ook.linkOrCreateSource(dnode)
+            # ook.linkOrCreateGroups(dnode, groups)
+            ook.updatePostEdit(dnode)
+
+            moveToTrash(fpath)
+
+def moveToTrash(path):
+    '''
+    Move file to trash
+    '''
+
+    # TODO check other platforms
+
+    trashpath = jp.app.state.trashpath
+
+    for i in range(100):
+        name = f"{path.stem}_{time.time_ns()}{path.suffix}"
+        tpath = trashpath/name
+        if not tpath.exists():
+            break
+    else:
+        raise Exception(f'Unable to move {path} to trash!')
+
+    shutil.move(path.as_posix(), tpath.as_posix())
+
+
+
+class NodeList(jp.QList):
+    '''
+    Widget for displaying list of nodes
+    '''
+
+    def __init__(self, **kwargs):
+
+        keys = {
+            "bordered":False,
+            "separator":True,
+            "classes":"col-12",
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
+
+        if 'nodes' in keys:
+            self.setNodes(keys['nodes'])
+
+    def setNodes(self, nodes):
+
+        # clear current nodes
+        self.delete_components()
+
+        for n in nodes:
+            qi = jp.QItem(a=self, classes="text-body1", dense=False)
+            icon = f"/static/img/{ook.getIcon(n)}"
+
+
+            if n['kind'] == 'Document':
+                qis = jp.QItemSection(a=qi, avatar=True, top=True, classes="q-mt-ms")
+                #av = jp.QAvatar(a=qis, size="xl")
+                try:
+                    lnk=Link(a=qis, href=f"/view/{n['var_file']['uid']}")
+                    av = jp.QAvatar(a=lnk, square=True, size='xl')
+                    jp.Img(a=av, src=icon)
+                except:
+                    pass
+                qis = jp.QItemSection(a=qi)
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.Span(a=lnk,
+                        text=n.get('title','---'),
+                        classes="text-left text-weight-light",
+                        style="font-size:1.25rem;line-heigh:1rem;")
+
+                lab = jp.QItemLabel(a=qis)
+                for author in ook.getAuthorList(n):
+                    PersonSpan(a=lab,
+                               node=author,
+                               classes="q-mr-sm text-weight-light")
+
+                lab = jp.QItemLabel(a=qis, caption=True)
+                fref = ook.formatReference(n)
+                lnk = Link(a=lab, href=f"/view/{fref['uid']}")
+                jp.I(a=lnk, text=fref['name'])
+                jp.Span(a=lab, inner_html=f" {fref['ref']}")
+
+
+                div = jp.Div(a=qis)
+                if 'citations' in n:
+                    jp.QIcon(a=div, name="group_work")
+                if ook.getAnnotatedMain(n) is not None:
+                    # File has annotated version
+                    jp.QIcon(a=div, name="ion-create")
+                if 'annotate' in n:
+                    # File is being annotated currently
+                    jp.QChip(a=div, square=True, color="indigo-1", dense=True, text=n['annotate'], icon="ion-create")
+
+                groups = n.outN('n.kind = "Group"')
+                if len(groups)>0:
+                    for g in groups:
+                        GroupChip(a=div, node=g)
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QCheckbox(a=qis,
+                             v_model="toggle_value",
+                             dense=True,
+                             size="xs",
+                             keep_color=True)
+                rat = jp.QRating(a=qis,
+                           size="1em",
+                           value=n.get('rating',0),
+                           color="indigo-4",
+                           classes="q-py-sm")
+
+                rat.item = n
+                rat.on('input', ratingChange)
+
+
+            elif n['kind'] == 'Person':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=icon)
+
+                qis = jp.QItemSection(a=qi)
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n.get('var_name','?'), classes="text-left text-h6 text-weight-light")
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n.get('var_doc_count',0))
+
+
+
+            elif n['kind'] == 'Group':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=icon)
+
+                qis = jp.QItemSection(a=qi)
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+
+
+            elif n['kind'] == 'Missing':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=icon)
+
+                qis = jp.QItemSection(a=qi)
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['citekey'], classes="text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=qis, text=n['reference'], caption=True)
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_cite_count'])
+
+
+
+            elif n['kind'] == 'Source':
+                qis = jp.QItemSection(a=qi, avatar=True)
+                av = jp.QAvatar(a=qis, size="xl", square=True)
+                jp.Img(a=av, src=icon)
+
+                qis = jp.QItemSection(a=qi)
+                lnk=Link(a=qis, href=f"/view/{n['uid']}")
+                jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
+
+                qis = jp.QItemSection(a=qi, side=True, top=True)
+                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+
+class OokDialog(jp.QDialog):
+    '''
+    Base dialog to get consistent style
+    '''
+    def __init__(self, **kwargs):
+
+        keys = {
+            'transition_show':'scale',
+            'transition_hide':'scale',
+            'callback':None,
+            'button_label': 'OK',
+            'title':None,
+        }
+        keys.update(kwargs)
+        super().__init__(**keys)
+
+        self.card = jp.QCard(a=self)
+        if self.title is not None:
+            cas = jp.QCardSection(a=self.card)
+            jp.QDiv(a=cas, text=self.title, classes="text-h6")
+        self.content = jp.Div(a=self.card)
+
+        self.actions = jp.QCardActions(a=self.card, align="right")
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Cancel",
+                v_close_popup=True,
+                color="primary")
+        if self.callback is not None:
+            btn = jp.QBtn(a=self.actions,
+                    label=self.button_label,
+                    color="primary")
+            btn.on('click', self.callback)

@@ -10,14 +10,14 @@ import starlette
 from ook_core.ook import OokGraph
 from ook_core.eek import collectEeks
 
-# some of these imports are there to trigger the routes
+# some of these imports are there to trigger the route registration
 from ook_juspy.graph import graph_stylesheet
 from ook_juspy.info import info
 from ook_juspy.search import search
-from ook_juspy.view import view, servepdf
+from ook_juspy.view import view, servepdf, editedpdf, testdpdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
-from ook_juspy.base import syncAnnotations, login
+from ook_juspy.base import syncAnnotations, login, scanInbox
 # from ook_juspy.user import login
 # logging.basicConfig(
 #     format='%(levelname)s:%(message)s',
@@ -25,14 +25,17 @@ from ook_juspy.base import syncAnnotations, login
 #     )
 
 
+#@jp.SetRoute('/editedpdf', methods=['POST'])
+jp.Route('/editedpdf', editedpdf, methods=['POST'])
+
 #jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 
 async def background_tasks():
     while True:
         await asyncio.sleep(20)
-        logging.info("Bacground tasks running...")
-        syncAnnotations()
-        #jp.run_task(wp.update())
+        logging.info("Background tasks running...")
+        await syncAnnotations()
+        await scanInbox()
 
 async def background_init():
     jp.run_task(background_tasks())
@@ -53,12 +56,33 @@ if __name__ == "__main__":
     collectEeks(G.ookeekdir)
     jp.app.state.G = G
 
-    config = starlette.config.Config('justpy.env')
-    annotatebasepath = Path(config('ANNOTATEBASEPATH')).expanduser().resolve()
+    #config = starlette.config.Config('justpy.env')
+    #
+    # Where to store files for annotaion (usually a shared drive)
+    #
+    annotatebasepath = Path(jp.config('ANNOTATEBASEPATH')).expanduser().resolve()
     annotatepath = annotatebasepath/G.dbname
     jp.app.state.annotatepath = annotatepath
     if not annotatepath.exists():
         annotatepath.mkdir(parents=True)
+
+    #
+    # Which folder to scan for incomming files
+    #
+    inboxpath = Path(jp.config('INBOXPATH')).expanduser().resolve()
+    inboxpath = inboxpath/G.dbname
+    jp.app.state.inboxpath = inboxpath
+    if not inboxpath.exists():
+        inboxpath.mkdir(parents=True)
+
+    #
+    # Path of Trash (where to put files after importing)
+    #
+    trashpath = Path("~/.Trash").expanduser().resolve()
+    # trashpath = trashpath/G.dbname
+    jp.app.state.trashpath = trashpath
+    if not trashpath.exists():
+        trashpath.mkdir(parents=True)
 
     jp.app.state.sessions = {}
 

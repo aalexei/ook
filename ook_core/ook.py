@@ -163,13 +163,13 @@ def formatReference(doc):
         plain = formatted = '({})'.format(year)
 
     elif doc['type']=='unpublished':
-        plain = formatted = '({})'.format(year)
+        plain = formatted = 'unpublished ({})'.format(year)
 
     elif doc['type']=='thesis':
-        plain = formatted = '{} ({})'.format(doc.get('degree',''), year)
+        plain = formatted = 'thesis {} ({})'.format(doc.get('degree',''), year)
 
     else:
-        plain = formatted = "??? ({})".format(year)
+        plain = formatted = "unknown ({})".format(year)
 
 
     source = doc.outN('n.kind=="Source"').one
@@ -867,7 +867,7 @@ def updateVarDocument(n):
     # Base icons etc on first file
     # default icon
     fdata = {}
-    fdata['icon']='Unknown.svg'
+    # fdata['icon']='Unknown.svg'
     f = n.outN('n.kind=="File"', ORDER='e.data.order').one
 
     # TODO first update file node
@@ -883,28 +883,30 @@ def updateVarDocument(n):
 
         pages = f.get('pages',0)
         fdata['pages'] = pages
-        if n['type']=='preprint':
-            if pages <=5:
-                fdata['icon']='Preprint1.svg'
-            elif pages <=10:
-                fdata['icon']='Preprint2.svg'
-            elif pages <=15:
-                fdata['icon']='Preprint3.svg'
-            else:
-                fdata['icon']='Preprint4.svg'
-        elif n['type']=='article':
-            if pages <=5:
-                fdata['icon']='Paper1.svg'
-            elif pages <=10:
-                fdata['icon']='Paper2.svg'
-            elif pages <=15:
-                fdata['icon']='Paper3.svg'
-            else:
-                fdata['icon']='Paper4.svg'
-        elif n['type']in ['book','thesis']:
-            fdata['icon']='Book.svg'
-    else:
-        fdata['icon']='None.svg'
+        # TODO is 'pages' still used? flatten var_file
+
+        # if n['type']=='preprint':
+        #     if pages <=5:
+        #         fdata['icon']='Preprint1.svg'
+        #     elif pages <=10:
+        #         fdata['icon']='Preprint2.svg'
+        #     elif pages <=15:
+        #         fdata['icon']='Preprint3.svg'
+        #     else:
+        #         fdata['icon']='Preprint4.svg'
+        # elif n['type']=='article':
+        #     if pages <=5:
+        #         fdata['icon']='Paper1.svg'
+        #     elif pages <=10:
+        #         fdata['icon']='Paper2.svg'
+        #     elif pages <=15:
+        #         fdata['icon']='Paper3.svg'
+        #     else:
+        #         fdata['icon']='Paper4.svg'
+        # elif n['type']in ['book','thesis']:
+        #     fdata['icon']='Book.svg'
+    # else:
+    #     fdata['icon']='None.svg'
 
     n['var_file'] = fdata
     # TODO search should add the list of files (separate to be clean?)
@@ -979,6 +981,48 @@ def updatePostEdit(node):
 
     # TODO update edges
 
+def getIcon(n):
+
+    if 'kind' not in n:
+        icon="None.svg"
+    elif n['kind'] == 'Person':
+        icon = "Person.svg"
+    elif n['kind'] == 'Group':
+        icon = "Group.svg"
+    elif n['kind'] == 'Missing':
+        icon = "Unknown.svg"
+    elif n['kind'] == 'Source':
+        icon = "Source.svg"
+    if n['kind'] == 'Document':
+
+        # default icon if unknown
+        icon = "Unknown.svg"
+        f = n.outN('n.kind=="File"', ORDER='e.data.order').one
+
+        if f is not None and 'type' in n:
+            pages = f.get('pages',0)
+            if n['type']=='preprint':
+                if pages <=5:
+                    icon='Preprint1.svg'
+                elif pages <=10:
+                    icon='Preprint2.svg'
+                elif pages <=15:
+                    icon='Preprint3.svg'
+                else:
+                    icon='Preprint4.svg'
+            elif n['type']=='article':
+                if pages <=5:
+                    icon='Paper1.svg'
+                elif pages <=10:
+                    icon='Paper2.svg'
+                elif pages <=15:
+                    icon='Paper3.svg'
+                else:
+                    icon='Paper4.svg'
+            elif n['type']in ['book','thesis']:
+                icon='Book.svg'
+
+    return icon
 
 # ===============================================================================
 if __name__ == "__main__":
