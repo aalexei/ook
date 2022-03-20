@@ -14,7 +14,7 @@ from ook_core.eek import collectEeks
 from ook_juspy.graph import graph_stylesheet
 from ook_juspy.info import info
 from ook_juspy.search import search
-from ook_juspy.view import view, servepdf
+from ook_juspy.view import view, servepdf, editedpdf, testdpdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
 from ook_juspy.base import syncAnnotations, login, scanInbox
@@ -25,6 +25,8 @@ from ook_juspy.base import syncAnnotations, login, scanInbox
 #     )
 
 
+#@jp.SetRoute('/editedpdf', methods=['POST'])
+jp.Route('/editedpdf', editedpdf, methods=['POST'])
 
 #jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', servepdf))
 

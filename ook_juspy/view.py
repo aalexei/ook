@@ -27,7 +27,64 @@ def formatError(error):
     #return ' '.join(out)
     return(str(error.json()))
 
+async def filePageReady(self, msg):
+    wp = msg.page
+    cmd = '''
+            //document.addEventListener('DOMContentLoaded', function () {
+            document.addEventListener("adobe_dc_view_sdk.ready", function () {
+                // Create embedded view
+                var adobeDCView = new AdobeDC.View({
+                    clientId: clientId,
+                    divId: "adobe-dc-view"
+                });
 
+                // Show the file
+                var previewFilePromise = adobeDCView.previewFile(
+                    {
+                        content: { promise: fetchPDF(urlToPDF) },
+                        metaData: { fileName: PDFfilename }
+                    },
+                    viewerOptions
+                );
+
+                adobeDCView.registerCallback(
+                    AdobeDC.View.Enum.CallbackType.SAVE_API,
+                    function (metaData, content, options) {
+                        var uint8Array = new Uint8Array(content);
+                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
+                        formData = new FormData();
+                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
+                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
+                        //formData.append('pdfFile', blob, pdfFilename);
+                        formData.append('pdfFile', blob, PDFfilename);
+
+                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
+
+                        fetch("/editedpdf", {
+                            method: 'POST',
+                            body: formData,
+                        }).then(
+                                function (response) {
+                                    if (response.status == 200) {
+
+                                    }});
+
+                        return new Promise((resolve, reject) => {
+                            resolve({
+                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
+                                data: {metaData: { fileName: PDFfilename }}
+                            });
+                        });
+                    },
+                    saveOptions
+                );
+
+            });
+            //});
+
+            '''
+
+    await wp.run_javascript(cmd)
 
 async def attachFile(self, msg):
     wp = msg.page
@@ -581,42 +638,42 @@ def createDocTable(docs):
 
     return tab
 
-async def filePageReady(self, msg):
-    wp = msg.page
+# async def filePageReady(self, msg):
+#     wp = msg.page
 
-    # initialDoc: 'http://localhost:8000/file/%s',
-    # cmd = """
-    # WebViewer({
-    #     path: 'http://localhost:8000/static/lib',
-    #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
-    #     initialDoc: 'http://localhost:8000/file/%s',
-    # }, document.getElementById('viewer')).then(instance => {
-    #     const { documentViewer } = instance;
-    #     });
-    # """%wp.item['uid']
+#     # initialDoc: 'http://localhost:8000/file/%s',
+#     # cmd = """
+#     # WebViewer({
+#     #     path: 'http://localhost:8000/static/lib',
+#     #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
+#     #     initialDoc: 'http://localhost:8000/file/%s',
+#     # }, document.getElementById('viewer')).then(instance => {
+#     #     const { documentViewer } = instance;
+#     #     });
+#     # """%wp.item['uid']
+
+# #     cmd = """
+# #     pdfjsLib.GlobalWorkerOptions.workerSrc =
+# #   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
+# # pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
+# #   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
+# # });
+# #     """%wp.item['uid']
+
+#     # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
 
 #     cmd = """
-#     pdfjsLib.GlobalWorkerOptions.workerSrc =
-#   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
-# pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
-#   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
-# });
+#     document.addEventListener("adobe_dc_view_sdk.ready", function(){
+#         var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
+#         adobeDCView.previewFile({
+#             metaData:{fileName: "Paper.pdf"}
+#         }, {});
+#     });
 #     """%wp.item['uid']
 
-    # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
-
-    cmd = """
-    document.addEventListener("adobe_dc_view_sdk.ready", function(){
-        var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
-        adobeDCView.previewFile({
-            metaData:{fileName: "Paper.pdf"}
-        }, {});
-    });
-    """%wp.item['uid']
-
-    # "http://localhost:8000/file/%s"
-    #print(cmd)
-    await wp.run_javascript(cmd)
+#     # "http://localhost:8000/file/%s"
+#     #print(cmd)
+#     await wp.run_javascript(cmd)
 
 @jp.SetRoute('/file/{uid}')
 async def servepdf(request):
@@ -1149,19 +1206,120 @@ def view(request):
             if host in keys:
                 key = keys[host]
 
+            # wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            # <script type="text/javascript">
+            #     document.addEventListener("adobe_dc_view_sdk.ready", function(){
+            # var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
+            # adobeDCView.previewFile({
+            #     content:{location: {url:  "/file/%s"}},
+            #     metaData:{fileName: "%s.pdf"}
+            # }, {dockPageControls: true});
+            # });
+            # </script>
+            # '''%(key,item['uid'],cleanTitle(parent['title']))
+
             wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
             <script type="text/javascript">
-                document.addEventListener("adobe_dc_view_sdk.ready", function(){
-            var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
-            adobeDCView.previewFile({
-                content:{location: {url:  "/file/%s"}},
-                metaData:{fileName: "%s.pdf"}
-            }, {dockPageControls: true});
-            });
-            </script>
-            '''%(key,item['uid'],cleanTitle(parent['title']))
+            const clientId = "%s";
+            const urlToPDF = "/file/%s";
+            const PDFfilename = "%s.pdf";
 
-            # wp.on('page_ready', filePageReady)
+            const viewerOptions = {
+                // embedMode: "FULL_WINDOW",
+                defaultViewMode: "FIT_WIDTH",
+                showDownloadPDF: false,
+                showPrintPDF: false,
+                showLeftHandPanel: true,
+                showAnnotationTools: true
+            };
+
+            const saveOptions = {
+                autoSaveFrequency: 0,
+                enableFocusPolling: false,
+                showSaveButton: true
+            };
+
+            function fetchPDF(urlToPDF) {
+                return new Promise((resolve) => {
+                    fetch(urlToPDF)
+                        .then((resolve) => resolve.blob())
+                        .then((blob) => {
+                            resolve(blob.arrayBuffer());
+                        })
+                })
+            };
+
+            //document.addEventListener("adobe_dc_view_sdk.ready", function () {
+            document.addEventListener("DOMContentLoaded", function () {
+                // Create embedded view
+                var adobeDCView = new AdobeDC.View({
+                    clientId: clientId,
+                    divId: "adobe-dc-view"
+                });
+
+                // Show the file
+                var previewFilePromise = adobeDCView.previewFile(
+                    {
+                        content: { promise: fetchPDF(urlToPDF) },
+                        metaData: { fileName: PDFfilename }
+                    },
+                    viewerOptions
+                );
+
+                adobeDCView.registerCallback(
+                    AdobeDC.View.Enum.CallbackType.SAVE_API,
+
+                    function (metaData, content, options) {
+                        var uint8Array = new Uint8Array(content);
+                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
+                        formData = new FormData();
+                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
+                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
+                        //formData.append('pdfFile', blob, pdfFilename);
+                        formData.append('pdfFile', blob, PDFfilename);
+
+                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
+
+                        fetch("http://localhost:8888/editedpdf", {
+                            method: 'POST',
+                            body: formData,
+                        })
+                        /* .then(
+                           function (response) {
+                               if (response.status == 200) {
+                                   console.log("Status 200")
+                               }});*/
+
+                        /* Save callback success case */
+                        /*return new Promise((resolve, reject) => {
+                            resolve({
+                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
+                                data: {metaData: { fileName: PDFfilename }}
+                            });
+                        });*/
+
+                        /* Save callback failure case */
+                        return new Promise((resolve, reject) => {
+                            reject({
+                                code: AdobeDC.View.Enum.ApiResponseCode.FAIL,
+                                data: {}
+                            });
+                        });
+
+                    },
+
+                    saveOptions
+                );
+
+            });
+            //};
+            //});
+            </script>
+            '''%(key,item['uid'],cleanTitle(parent.get('title','---')))
+
+
+
+            #wp.on('page_ready', filePageReady)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
@@ -1274,5 +1432,35 @@ def view(request):
     # print(jp.app.state)
     # print(jp.app.host)
 
+
+    return wp
+
+#@jp.SetRoute('/editedpdf', methods=['POST'])
+async def editedpdf(request):
+    print('in editedpdf 1')
+    if not base.loggedin(request):
+        return jp.redirect('/login')
+
+    print('in editedpdf 2')
+    #form = await request.form()
+
+    print('in editedpdf 3')
+    # G = jp.app.state.G
+    #print(request, form)
+
+    return starlette.responses.Response(
+        #content='',
+        status_code = 200,
+        #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
+        #media_type='application/pdf'
+    )
+
+@jp.SetRoute('/testpdf')
+async def testdpdf(request):
+
+    wp = base.OokPage(title="Ook Item", data={}, session_id=request.session_id)
+
+    form = jp.Form(a=wp.content, action="/editedpdf", method="POST")
+    submit_button = jp.Input( a=form, value='Submit Form', type='submit')
 
     return wp
