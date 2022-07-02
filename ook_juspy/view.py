@@ -11,6 +11,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           )
 
 from ook_core import parsing, ook, bibtex
+from .jppdfembed import Pdfembed
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
@@ -27,64 +28,64 @@ def formatError(error):
     #return ' '.join(out)
     return(str(error.json()))
 
-async def filePageReady(self, msg):
-    wp = msg.page
-    cmd = '''
-            //document.addEventListener('DOMContentLoaded', function () {
-            document.addEventListener("adobe_dc_view_sdk.ready", function () {
-                // Create embedded view
-                var adobeDCView = new AdobeDC.View({
-                    clientId: clientId,
-                    divId: "adobe-dc-view"
-                });
+# async def filePageReady(self, msg):
+#     wp = msg.page
+#     cmd = '''
+#             //document.addEventListener('DOMContentLoaded', function () {
+#             document.addEventListener("adobe_dc_view_sdk.ready", function () {
+#                 // Create embedded view
+#                 var adobeDCView = new AdobeDC.View({
+#                     clientId: clientId,
+#                     divId: "adobe-dc-view"
+#                 });
 
-                // Show the file
-                var previewFilePromise = adobeDCView.previewFile(
-                    {
-                        content: { promise: fetchPDF(urlToPDF) },
-                        metaData: { fileName: PDFfilename }
-                    },
-                    viewerOptions
-                );
+#                 // Show the file
+#                 var previewFilePromise = adobeDCView.previewFile(
+#                     {
+#                         content: { promise: fetchPDF(urlToPDF) },
+#                         metaData: { fileName: PDFfilename }
+#                     },
+#                     viewerOptions
+#                 );
 
-                adobeDCView.registerCallback(
-                    AdobeDC.View.Enum.CallbackType.SAVE_API,
-                    function (metaData, content, options) {
-                        var uint8Array = new Uint8Array(content);
-                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
-                        formData = new FormData();
-                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
-                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
-                        //formData.append('pdfFile', blob, pdfFilename);
-                        formData.append('pdfFile', blob, PDFfilename);
+#                 adobeDCView.registerCallback(
+#                     AdobeDC.View.Enum.CallbackType.SAVE_API,
+#                     function (metaData, content, options) {
+#                         var uint8Array = new Uint8Array(content);
+#                         var blob = new Blob([uint8Array], { type: 'application/pdf' });
+#                         formData = new FormData();
+#                         //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
+#                         //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
+#                         //formData.append('pdfFile', blob, pdfFilename);
+#                         formData.append('pdfFile', blob, PDFfilename);
 
-                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
+#                         //var zipFileName = pdfFilename.replace(".pdf", ".zip");
 
-                        fetch("/editedpdf", {
-                            method: 'POST',
-                            body: formData,
-                        }).then(
-                                function (response) {
-                                    if (response.status == 200) {
+#                         fetch("/editedpdf", {
+#                             method: 'POST',
+#                             body: formData,
+#                         }).then(
+#                                 function (response) {
+#                                     if (response.status == 200) {
 
-                                    }});
+#                                     }});
 
-                        return new Promise((resolve, reject) => {
-                            resolve({
-                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
-                                data: {metaData: { fileName: PDFfilename }}
-                            });
-                        });
-                    },
-                    saveOptions
-                );
+#                         return new Promise((resolve, reject) => {
+#                             resolve({
+#                                 code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
+#                                 data: {metaData: { fileName: PDFfilename }}
+#                             });
+#                         });
+#                     },
+#                     saveOptions
+#                 );
 
-            });
-            //});
+#             });
+#             //});
 
-            '''
+#             '''
 
-    await wp.run_javascript(cmd)
+#     await wp.run_javascript(cmd)
 
 async def attachFile(self, msg):
     wp = msg.page
@@ -638,9 +639,13 @@ def createDocTable(docs):
 
     return tab
 
-# async def filePageReady(self, msg):
-#     wp = msg.page
+async def filePageReady(self, msg):
+    pdfview = msg.page.pdfview
+    await pdfview.run_method(f'''
+    renderPdf("{pdfview.pdf_url}", "{pdfview.pdf_name}");
+    ''', msg.websocket)
 
+            # PDFfilename =
 #     # initialDoc: 'http://localhost:8000/file/%s',
 #     # cmd = """
 #     # WebViewer({
@@ -1184,7 +1189,7 @@ def view(request):
             # jp.Div(a=row, id="viewer", classes="col", style="height: 100vh;")
             # wp.item = item
 
-            jp.Div(a=row, id="adobe-dc-view", classes="col", style="height: 95vh;")
+            # jp.Div(a=row, id="adobe-dc-view", classes="col", style="height: 95vh;")
 
             #jp.Div(a=row, classes="col", style="height: 100vh;", inner_html='<canvas id="the-canvas"></canvas>')
 
@@ -1206,19 +1211,10 @@ def view(request):
             if host in keys:
                 key = keys[host]
 
-            # wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
-            # <script type="text/javascript">
-            #     document.addEventListener("adobe_dc_view_sdk.ready", function(){
-            # var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
-            # adobeDCView.previewFile({
-            #     content:{location: {url:  "/file/%s"}},
-            #     metaData:{fileName: "%s.pdf"}
-            # }, {dockPageControls: true});
-            # });
-            # </script>
-            # '''%(key,item['uid'],cleanTitle(parent['title']))
-
-            wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            wp.head_html = '''
+            <script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            '''
+            '''
             <script type="text/javascript">
             const clientId = "%s";
             const urlToPDF = "/file/%s";
@@ -1249,8 +1245,8 @@ def view(request):
                 })
             };
 
-            //document.addEventListener("adobe_dc_view_sdk.ready", function () {
-            document.addEventListener("DOMContentLoaded", function () {
+            document.addEventListener("adobe_dc_view_sdk.ready", function () {
+            //document.addEventListener("DOMContentLoaded", function () {
                 // Create embedded view
                 var adobeDCView = new AdobeDC.View({
                     clientId: clientId,
@@ -1317,9 +1313,20 @@ def view(request):
             </script>
             '''%(key,item['uid'],cleanTitle(parent.get('title','---')))
 
+            wp.pdfview = Pdfembed(a=wp.content,
+                                  style='height: 95vh; width: 100%;',
+                                  classes='m-2 col',
+                                  showDownloadPDF=False,
+                                  showPrintPDF=False,
+                                  showLeftHandPanel=True,
+                                  showAnnotationTools=True,
+                                  client_id=key,
+                                  defaultViewMode = 'IN_LINE', #"FIT_WIDTH"
+                                  pdf_url = f"http://localhost:9999/file/{item['uid']}",
+                                  pdf_name = cleanTitle(parent.get('title','---')),
+                                  )
 
-
-            #wp.on('page_ready', filePageReady)
+            wp.on('page_ready', filePageReady)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
