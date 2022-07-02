@@ -3,27 +3,26 @@ import json
 from . import base
 from ook_core import ook
 import starlette
+import logging
 
 # cmd=view
-# citekey=xxx
-# cmd=json
-# citekey=xxx
+# citekey=xxx/uid=xxx
+# cmd=details
+# citekey=xxx/uid=xxx
 
 
 @jp.SetRoute('/api')
 def api(request):
 
     cmd = request.query_params.get('cmd','none')
-    citekey = request.query_params.get('citekey','')
-
     G = jp.app.state.G
 
     if cmd=='view':
+        citekey = request.query_params.get('citekey','')
         dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
 
         if len(dnodes) == 1:
             dnode = dnodes.one
-            #wp = jp.WebPage()
             wp = base.OokPage(session_id=request.session_id)
             wp.redirect = '/view/%s'%dnode['uid']
             return wp
@@ -38,11 +37,6 @@ def api(request):
 
             row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
             nl = base.NodeList(a=row, nodes=dnodes)
-            # ql = jp.QList(a=row)
-            # for dnode in dnodes:
-            #     qi=jp.QItem(a=ql)
-            #     qis=jp.QItemSection(a=qi)
-            #     jp.Link(a=qis, href=f"/view/{dnode['uid']}", text=dnode['uid'])
 
             return wp
 
@@ -57,12 +51,15 @@ def api(request):
                 raise Exception('citekey %s not found'%citekey)
 
     elif cmd=='details':
-        dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+        citekey = request.query_params.get('citekey',None)
+        uid = request.query_params.get('uid',None)
+        dnode = getDocumentFromCitekey(citekey)
+        if dnode is None:
+            dnode = getDocumentFromFileUID(uid)
 
         data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
 
-        if len(dnodes) == 1:
-            dnode = dnodes.one
+        if dnode is not None:
             data['title'] = dnode.get('title','')
             ref = ook.formatReference(dnode)
             data['ref']=ref.get('plain','')
@@ -80,65 +77,62 @@ def api(request):
             data['names'] = ', '.join(names2)
 
             data['year'] = dnode.get('date',[0])[0]
+            data['citekey'] = dnode.get('citekey','???')
 
-        return starlette.responses.JSONResponse(
-            data
-        )
+        return starlette.responses.JSONResponse(data)
 
-
-    data = {'cmd':cmd, 'citekey':citekey}
+    data = {'cmd':cmd, 'error':'Unknown command'}
 
     wp = base.OokPage(title="Ook API", session_id=request.session_id)
     wp.html = json.dumps(data)
     return wp
 
-# class CiteToJSONHandler(util.BaseHandler):
-#     def set_default_headers(self):
-#         self.set_header("Content-Type", 'application/json')
 
-#     def get(self, citekey):
+def getDocumentFromCitekey(citekey):
+    '''
+    Return document node from a citekey or None
+    '''
+    G = jp.app.state.G
+    if citekey is None:
+        return None
 
-#         g=self.settings['g']
-#         dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
-
-#         data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':''}
-#         if len(dnodes) == 1:
-#             dnode = dnodes.one
-#             data['title'] = dnode.get('title','')
-#             ref = formatReference(dnode)
-#             data['ref']=ref.get('plain','')
-#             if 'author' in dnode:
-#                 names = dnode['author']
-#             elif 'editor' in dnode:
-#                 names = dnode['editor']
-#             else:
-#                 names = []
-
-#             names2 = []
-#             for name in names:
-#                 given = ' '.join([f[0] for f in name.get('given',[])])
-#                 names2.append(f"{given} {name.get('family','')}")
-#             data['names'] = ', '.join(names2)
+    dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+    if len(dnodes)==0:
+        logging.error(f'Citekey "{citekey}" failed to match any documents.')
+        return None
+    elif len(dnodes)>1:
+        logging.error(f'Multiple documents matched citekey "{citekey}". Returning details for first match.')
+        return dnodes.one
+    else:
+        return dnodes.one
 
 
-#         self.write(json.dumps(data))
+def getDocumentFromFileUID(uid):
+    '''
+    Return Document node from Document/File/Annotated File uid or None
+    '''
 
-# class CiteHandler(util.BaseHandler):
-#     def get(self, citekey):
+    G = jp.app.state.G
+    node = G.getuid(uid)
 
-#         g=self.settings['g']
-#         dnodes = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+    if node is None:
+        return None
 
-#         if len(dnodes) == 1:
-#             dnode = dnodes.one
-#             self.redirect('/view/%s'%dnode['uid'])
-#         elif len(dnodes) > 1:
-#             self.render("view_citekeys.html", citekey=citekey, nodes=dnodes)
+    if node['kind']=='Document':
+        # already a Document, just return it
+        return node
 
-#         else:
-#             # TODO search for Missing with citekey
-#             mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
-#             if mnode is not None:
-#                 self.redirect('/view/%s'%mnode['uid'])
-#             else:
-#                 raise tornado.web.HTTPError(status_code=404, log_message="citekey %s not found"%citekey)
+    if node['kind']!='File':
+        return None
+
+    # first check to see if it's an annotated file
+    parent=node.inN('e.kind="Annotated"').one
+    if parent is not None and parent['kind']=='File':
+        # step up one link in the chain
+        node=parent
+
+    parent=node.inN('e.kind="Attached"').one
+    if parent is not None and parent['kind']=='Document':
+        return parent
+
+    return None
