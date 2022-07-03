@@ -81,6 +81,10 @@ class NodeSearch(jp.QDiv):
 
     async def filter_change(self, msg):
         self.pager.value = 1
+        page = msg.page
+        filter = self.node_filter.value
+        if len(filter)>0:
+            page.display_url = "?filter=%s"%filter
         await self.update_node_list()
 
     async def kind_selection_change(self, msg):

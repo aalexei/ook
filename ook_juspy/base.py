@@ -407,7 +407,7 @@ class GroupChip(Link):
         self.href = f"/view/{g['uid']}"
         c=jp.QChip(a=self,
                     square=True,
-                    dense=True,
+                    dense=False,
                     size="xs",
                     #icon="bookmark",
                     style=f"background-color: {bgcolor}; color: {fgcolor};",

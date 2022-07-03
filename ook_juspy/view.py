@@ -1,6 +1,7 @@
 import justpy as jp
 import json, string, re, logging
 import asyncio
+import base64
 from pydantic import ValidationError
 from urllib.parse import urlsplit, urlparse
 import starlette
@@ -11,6 +12,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           )
 
 from ook_core import parsing, ook, bibtex
+from .jppdfembed import Pdfembed
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
@@ -26,65 +28,6 @@ def formatError(error):
 
     #return ' '.join(out)
     return(str(error.json()))
-
-async def filePageReady(self, msg):
-    wp = msg.page
-    cmd = '''
-            //document.addEventListener('DOMContentLoaded', function () {
-            document.addEventListener("adobe_dc_view_sdk.ready", function () {
-                // Create embedded view
-                var adobeDCView = new AdobeDC.View({
-                    clientId: clientId,
-                    divId: "adobe-dc-view"
-                });
-
-                // Show the file
-                var previewFilePromise = adobeDCView.previewFile(
-                    {
-                        content: { promise: fetchPDF(urlToPDF) },
-                        metaData: { fileName: PDFfilename }
-                    },
-                    viewerOptions
-                );
-
-                adobeDCView.registerCallback(
-                    AdobeDC.View.Enum.CallbackType.SAVE_API,
-                    function (metaData, content, options) {
-                        var uint8Array = new Uint8Array(content);
-                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
-                        formData = new FormData();
-                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
-                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
-                        //formData.append('pdfFile', blob, pdfFilename);
-                        formData.append('pdfFile', blob, PDFfilename);
-
-                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
-
-                        fetch("/editedpdf", {
-                            method: 'POST',
-                            body: formData,
-                        }).then(
-                                function (response) {
-                                    if (response.status == 200) {
-
-                                    }});
-
-                        return new Promise((resolve, reject) => {
-                            resolve({
-                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
-                                data: {metaData: { fileName: PDFfilename }}
-                            });
-                        });
-                    },
-                    saveOptions
-                );
-
-            });
-            //});
-
-            '''
-
-    await wp.run_javascript(cmd)
 
 async def attachFile(self, msg):
     wp = msg.page
@@ -638,42 +581,95 @@ def createDocTable(docs):
 
     return tab
 
-# async def filePageReady(self, msg):
-#     wp = msg.page
+#
+# File Handling
+#
 
-#     # initialDoc: 'http://localhost:8000/file/%s',
-#     # cmd = """
-#     # WebViewer({
-#     #     path: 'http://localhost:8000/static/lib',
-#     #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
-#     #     initialDoc: 'http://localhost:8000/file/%s',
-#     # }, document.getElementById('viewer')).then(instance => {
-#     #     const { documentViewer } = instance;
-#     #     });
-#     # """%wp.item['uid']
+async def filePageReady(self, msg):
+    pdfview = msg.page.pdfview
+    await pdfview.run_method(f'''
+    renderPdf("{pdfview.pdf_url}", "{pdfview.pdf_name}");
+    ''', msg.websocket)
 
-# #     cmd = """
-# #     pdfjsLib.GlobalWorkerOptions.workerSrc =
-# #   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
-# # pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
-# #   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
-# # });
-# #     """%wp.item['uid']
+async def file_save(self, msg):
+    logging.info("Saving annotations to file '%s'", msg.file_name)
+    uid = msg.page.pdfview.pdf_uid
 
-#     # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
+    G = jp.app.state.G
+    fnode = G.getuid(uid)
 
-#     cmd = """
-#     document.addEventListener("adobe_dc_view_sdk.ready", function(){
-#         var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
-#         adobeDCView.previewFile({
-#             metaData:{fileName: "Paper.pdf"}
-#         }, {});
+    # If the node doesn't exist in the DB, give error but continue
+    if fnode is None:
+        logging.error(f"UID of annotated file {fnode} not in DB!")
+        return
+
+    if fnode['kind'] != 'File':
+        logging.error(f"annotated uid {fnode} is not of kind 'File'.")
+        return
+
+    # Check node is an annotated file
+    ine = fnode.inE('e.kind = "Annotated"')
+    if len(ine)==0:
+        # this is not an annotated file
+        outN = fnode.outN('e.kind = "Annotated"').one
+        if outN is not None:
+            # go to annotated file
+            logging.debug("Adjusting to child annotated file")
+            fnode = outN
+        else:
+            # create new annotated file
+            logging.info("Creating new child annotated file")
+
+            fpath = G.filepath(fnode)
+            # first copy filenode under new uid
+            out = ook.addFile(G, fpath, allow_duplicates=True)
+            if out['status'] == 'error':
+                logging.warning("Unable to add annotation copy, error %s", out['error'])
+                return
+
+            anode = out['node']
+            G.Edge(fnode,'Annotated',anode).save()
+
+            # now treat new file as the target
+            fnode = anode
+
+    else:
+        logging.info(f'Saving annotations into node {fnode}')
+
+    fpath = G.filepath(fnode)
+
+    # fp = open(f'/tmp/{msg.page.pdfview.pdf_uid}.pdf','wb')
+    fp = fpath.open('wb')
+    content = base64.b64decode(msg.file_content)
+    fp.write(content)
+    fp.close()
+    # print(f'Wrote: /tmp/m_{msg.page.pdfview.pdf_uid}')
+
+    ook.addFileStats(fnode, fpath)
+    fnode.save()
+    ook.updatePostEdit(fnode)
+    # logging.info("Importing: %s", apath.name)
+
+
+# PDFJS:
+# PDFfilename =
+# initialDoc: 'http://localhost:8000/file/%s',
+# cmd = """
+# WebViewer({
+#     path: 'http://localhost:8000/static/lib',
+#     licenseKey: 'dcDVG45jqfuisi3N2mHF',
+#     initialDoc: 'http://localhost:8000/file/%s',
+# }, document.getElementById('viewer')).then(instance => {
+#     const { documentViewer } = instance;
 #     });
+# """%wp.item['uid']
+#     cmd = """
+#     pdfjsLib.GlobalWorkerOptions.workerSrc =
+#   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
+# pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
+#   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
+# });
 #     """%wp.item['uid']
-
-#     # "http://localhost:8000/file/%s"
-#     #print(cmd)
-#     await wp.run_javascript(cmd)
 
 @jp.SetRoute('/file/{uid}')
 async def servepdf(request):
@@ -689,6 +685,7 @@ async def servepdf(request):
     with full_path.open('rb') as fp:
         data = fp.read()
 
+    # TODO allow for serving non-pdf files
     return starlette.responses.Response(
         content=data,
         #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
@@ -834,7 +831,6 @@ def view(request):
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
 
-
         #
         # Groups
         #
@@ -882,7 +878,6 @@ def view(request):
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
 
-
         #
         # Abstract
         #
@@ -929,8 +924,7 @@ def view(request):
             # jp.QSeparator(a=c)
             cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
             jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
-            if '_annotated' in f:
-                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
+            jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
 
 
         #
@@ -1141,9 +1135,7 @@ def view(request):
 
     elif kind=='File':
 
-        # wp.head_html = "<script src='http://127.0.0.1:8000/static/lib/webviewer.min.js'></script>"
         # wp.head_html = '<script src="https://mozilla.github.io/pdf.js/build/pdf.js"></script>'
-
 
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         parent = None
@@ -1184,13 +1176,6 @@ def view(request):
             # jp.Div(a=row, id="viewer", classes="col", style="height: 100vh;")
             # wp.item = item
 
-            jp.Div(a=row, id="adobe-dc-view", classes="col", style="height: 95vh;")
-
-            #jp.Div(a=row, classes="col", style="height: 100vh;", inner_html='<canvas id="the-canvas"></canvas>')
-
-            # localhost 31f06deb7bdf42ddb058dfc36613230b
-            # tardis.aalexei.github.beta.tailscale.net a090b57499074340b92453a7a29f1f6a
-
             keys = {
                 'localhost':'31f06deb7bdf42ddb058dfc36613230b',
                 'tardis.aalexei.github.beta.tailscale.net':'a090b57499074340b92453a7a29f1f6a',
@@ -1206,120 +1191,25 @@ def view(request):
             if host in keys:
                 key = keys[host]
 
-            # wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
-            # <script type="text/javascript">
-            #     document.addEventListener("adobe_dc_view_sdk.ready", function(){
-            # var adobeDCView = new AdobeDC.View({clientId: "%s", divId: "adobe-dc-view"});
-            # adobeDCView.previewFile({
-            #     content:{location: {url:  "/file/%s"}},
-            #     metaData:{fileName: "%s.pdf"}
-            # }, {dockPageControls: true});
-            # });
-            # </script>
-            # '''%(key,item['uid'],cleanTitle(parent['title']))
+            wp.head_html = '''
+            <script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            '''
 
-            wp.head_html = '''<script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
-            <script type="text/javascript">
-            const clientId = "%s";
-            const urlToPDF = "/file/%s";
-            const PDFfilename = "%s.pdf";
+            wp.pdfview = Pdfembed(a=wp.content,
+                                  style='height: 95vh; width: 100%;',
+                                  classes='m-2 col',
+                                  showDownloadPDF=False,
+                                  showPrintPDF=False,
+                                  showLeftHandPanel=True,
+                                  showAnnotationTools=True,
+                                  client_id=key,
+                                  pdf_url = f"http://localhost:9999/file/{item['uid']}",
+                                  pdf_name = cleanTitle(parent.get('title','---')),
+                                  pdf_uid = item['uid'],
+                                  )
 
-            const viewerOptions = {
-                // embedMode: "FULL_WINDOW",
-                defaultViewMode: "FIT_WIDTH",
-                showDownloadPDF: false,
-                showPrintPDF: false,
-                showLeftHandPanel: true,
-                showAnnotationTools: true
-            };
-
-            const saveOptions = {
-                autoSaveFrequency: 0,
-                enableFocusPolling: false,
-                showSaveButton: true
-            };
-
-            function fetchPDF(urlToPDF) {
-                return new Promise((resolve) => {
-                    fetch(urlToPDF)
-                        .then((resolve) => resolve.blob())
-                        .then((blob) => {
-                            resolve(blob.arrayBuffer());
-                        })
-                })
-            };
-
-            //document.addEventListener("adobe_dc_view_sdk.ready", function () {
-            document.addEventListener("DOMContentLoaded", function () {
-                // Create embedded view
-                var adobeDCView = new AdobeDC.View({
-                    clientId: clientId,
-                    divId: "adobe-dc-view"
-                });
-
-                // Show the file
-                var previewFilePromise = adobeDCView.previewFile(
-                    {
-                        content: { promise: fetchPDF(urlToPDF) },
-                        metaData: { fileName: PDFfilename }
-                    },
-                    viewerOptions
-                );
-
-                adobeDCView.registerCallback(
-                    AdobeDC.View.Enum.CallbackType.SAVE_API,
-
-                    function (metaData, content, options) {
-                        var uint8Array = new Uint8Array(content);
-                        var blob = new Blob([uint8Array], { type: 'application/pdf' });
-                        formData = new FormData();
-                        //var pdfFilename = urlToPDF.split("/").slice(-1)[0];
-                        //pdfFilename = pdfFilename.split(".")[0] + "-" + uuidv4() + ".pdf";
-                        //formData.append('pdfFile', blob, pdfFilename);
-                        formData.append('pdfFile', blob, PDFfilename);
-
-                        //var zipFileName = pdfFilename.replace(".pdf", ".zip");
-
-                        fetch("http://localhost:8888/editedpdf", {
-                            method: 'POST',
-                            body: formData,
-                        })
-                        /* .then(
-                           function (response) {
-                               if (response.status == 200) {
-                                   console.log("Status 200")
-                               }});*/
-
-                        /* Save callback success case */
-                        /*return new Promise((resolve, reject) => {
-                            resolve({
-                                code: AdobeDC.View.Enum.ApiResponseCode.SUCCESS,
-                                data: {metaData: { fileName: PDFfilename }}
-                            });
-                        });*/
-
-                        /* Save callback failure case */
-                        return new Promise((resolve, reject) => {
-                            reject({
-                                code: AdobeDC.View.Enum.ApiResponseCode.FAIL,
-                                data: {}
-                            });
-                        });
-
-                    },
-
-                    saveOptions
-                );
-
-            });
-            //};
-            //});
-            </script>
-            '''%(key,item['uid'],cleanTitle(parent.get('title','---')))
-
-
-
-            #wp.on('page_ready', filePageReady)
+            wp.on('page_ready', filePageReady)
+            wp.pdfview.on('file_save', file_save)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
@@ -1409,7 +1299,6 @@ def view(request):
                                       )
 
 
-
     # Open delete dialog
     del_btn = jp.QBtn(a=wp.drawer_list,
         label='Delete',
@@ -1418,49 +1307,5 @@ def view(request):
         classes="full-width",
         align="between").on('click', deleteOpen)
 
-    # TMP
-    # b=jp.QBtn(a=row,
-    #           flat=True,
-    #           label="Test",
-    #           click=show,
-    #           additional_properties=['button', 'metaKey','shiftKey','ctrlKey','altKey'],
-    #           color="primary")
-
-
-    # print(dir(jp.app))
-    # print(dir(jp))
-    # print(jp.app.state)
-    # print(jp.app.host)
-
-
     return wp
 
-#@jp.SetRoute('/editedpdf', methods=['POST'])
-async def editedpdf(request):
-    print('in editedpdf 1')
-    if not base.loggedin(request):
-        return jp.redirect('/login')
-
-    print('in editedpdf 2')
-    #form = await request.form()
-
-    print('in editedpdf 3')
-    # G = jp.app.state.G
-    #print(request, form)
-
-    return starlette.responses.Response(
-        #content='',
-        status_code = 200,
-        #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
-        #media_type='application/pdf'
-    )
-
-@jp.SetRoute('/testpdf')
-async def testdpdf(request):
-
-    wp = base.OokPage(title="Ook Item", data={}, session_id=request.session_id)
-
-    form = jp.Form(a=wp.content, action="/editedpdf", method="POST")
-    submit_button = jp.Input( a=form, value='Submit Form', type='submit')
-
-    return wp

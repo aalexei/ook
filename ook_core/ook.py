@@ -942,15 +942,25 @@ def updatePostEdit(node):
         node.updatefts(**ftsMissing(node))
 
     elif K=='File':
-        af = node.inN('e.kind = "Annotated"').one
-        if af is not None:
-            # we should update the base file with var_annotuid
-            updateVarFile(af)
-            af.save()
+        of = node.inN('e.kind = "Annotated"').one
+        if of is not None:
+            # this is an annotated file, of=original file
+            # update the base file with var_annotuid
+            updateVarFile(of)
+            of.save()
+            dn = of.inN('n.kind = "Document"').one
+
         else:
+            # this is a non-annotated file
             # add uid to annotated file if present
             updateVarFile(node)
             node.save()
+            dn = node.inN('n.kind = "Document"').one
+
+        # now update the document
+        if dn is not None:
+            updateVarDocument(dn)
+            dn.save()
 
     elif K=='Document':
 
