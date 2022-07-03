@@ -85,7 +85,7 @@ async def annotateDialogChange(self, msg):
     etype = msg.event_type
     wp = msg.page
     folders = wp.annotate_folders
-
+    suggestions = set(folders)
     if etype == 'keypress':
         value = msg.value
         if 'key_data' in msg and msg.key_data.key == 'Enter':
@@ -95,7 +95,10 @@ async def annotateDialogChange(self, msg):
             wp.annotate_input.value=''
         else:
             if value!='':
+                # update the suggestions table
                 suggestions = set(f for f in folders if re.search(value,f,re.I))
+            else:
+                suggestions = set(folders)
 
     # elif etype == 'remove':
     #     # remove folder
@@ -111,7 +114,8 @@ async def annotateDialogChange(self, msg):
 
         wp.annotate = value
 
-    suggestions = wp.annotate_folders-set([wp.annotate])
+    #print(wp.annotate_folders,set([wp.annotate]))
+    #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
 
     wp.annotate_folder_div.text = wp.annotate
 
@@ -201,8 +205,6 @@ async def groupDialogChange(self, msg):
 
     suggestions = wp.allgroupnames-wp.groupnames
 
-    print(msg)
-
     #if etype == 'change':
     if etype == 'keypress':
         value = msg.value
@@ -214,7 +216,6 @@ async def groupDialogChange(self, msg):
                     suggestions.remove(value)
             # clear input
             wp.group_input.value=''
-            #await wp.group_input.update()
             # TODO fix clearing the input
         else:
             if value!='':
