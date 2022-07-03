@@ -1,6 +1,7 @@
 import justpy as jp
 import json, string, re, logging
 import asyncio
+import base64
 from pydantic import ValidationError
 from urllib.parse import urlsplit, urlparse
 import starlette
@@ -580,46 +581,95 @@ def createDocTable(docs):
 
     return tab
 
+#
+# File Handling
+#
+
 async def filePageReady(self, msg):
     pdfview = msg.page.pdfview
     await pdfview.run_method(f'''
     renderPdf("{pdfview.pdf_url}", "{pdfview.pdf_name}");
     ''', msg.websocket)
 
-            # PDFfilename =
-#     # initialDoc: 'http://localhost:8000/file/%s',
-#     # cmd = """
-#     # WebViewer({
-#     #     path: 'http://localhost:8000/static/lib',
-#     #     licenseKey: 'dcDVG45jqfuisi3N2mHF',
-#     #     initialDoc: 'http://localhost:8000/file/%s',
-#     # }, document.getElementById('viewer')).then(instance => {
-#     #     const { documentViewer } = instance;
-#     #     });
-#     # """%wp.item['uid']
+async def file_save(self, msg):
+    logging.info("Saving annotations to file '%s'", msg.file_name)
+    uid = msg.page.pdfview.pdf_uid
 
-# #     cmd = """
-# #     pdfjsLib.GlobalWorkerOptions.workerSrc =
-# #   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
-# # pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
-# #   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
-# # });
-# #     """%wp.item['uid']
+    G = jp.app.state.G
+    fnode = G.getuid(uid)
 
-#     # "localhost" client id: 31f06deb7bdf42ddb058dfc36613230b
+    # If the node doesn't exist in the DB, give error but continue
+    if fnode is None:
+        logging.error(f"UID of annotated file {fnode} not in DB!")
+        return
 
-#     cmd = """
-#     document.addEventListener("adobe_dc_view_sdk.ready", function(){
-#         var adobeDCView = new AdobeDC.View({clientId: "a090b57499074340b92453a7a29f1f6a", divId: "adobe-dc-view"});
-#         adobeDCView.previewFile({
-#             metaData:{fileName: "Paper.pdf"}
-#         }, {});
+    if fnode['kind'] != 'File':
+        logging.error(f"annotated uid {fnode} is not of kind 'File'.")
+        return
+
+    # Check node is an annotated file
+    ine = fnode.inE('e.kind = "Annotated"')
+    if len(ine)==0:
+        # this is not an annotated file
+        outN = fnode.outN('e.kind = "Annotated"').one
+        if outN is not None:
+            # go to annotated file
+            logging.debug("Adjusting to child annotated file")
+            fnode = outN
+        else:
+            # create new annotated file
+            logging.info("Creating new child annotated file")
+
+            fpath = G.filepath(fnode)
+            # first copy filenode under new uid
+            out = ook.addFile(G, fpath, allow_duplicates=True)
+            if out['status'] == 'error':
+                logging.warning("Unable to add annotation copy, error %s", out['error'])
+                return
+
+            anode = out['node']
+            G.Edge(fnode,'Annotated',anode).save()
+
+            # now treat new file as the target
+            fnode = anode
+
+    else:
+        logging.info(f'Saving annotations into node {fnode}')
+
+    fpath = G.filepath(fnode)
+
+    # fp = open(f'/tmp/{msg.page.pdfview.pdf_uid}.pdf','wb')
+    fp = fpath.open('wb')
+    content = base64.b64decode(msg.file_content)
+    fp.write(content)
+    fp.close()
+    # print(f'Wrote: /tmp/m_{msg.page.pdfview.pdf_uid}')
+
+    ook.addFileStats(fnode, fpath)
+    fnode.save()
+    ook.updatePostEdit(fnode)
+    # logging.info("Importing: %s", apath.name)
+
+
+# PDFJS:
+# PDFfilename =
+# initialDoc: 'http://localhost:8000/file/%s',
+# cmd = """
+# WebViewer({
+#     path: 'http://localhost:8000/static/lib',
+#     licenseKey: 'dcDVG45jqfuisi3N2mHF',
+#     initialDoc: 'http://localhost:8000/file/%s',
+# }, document.getElementById('viewer')).then(instance => {
+#     const { documentViewer } = instance;
 #     });
+# """%wp.item['uid']
+#     cmd = """
+#     pdfjsLib.GlobalWorkerOptions.workerSrc =
+#   "https://mozilla.github.io/pdf.js/build/pdf.worker.min.js";
+# pdfjsLib.getDocument('http://localhost:8000/file/%s').promise.then(doc => {
+#   console.log(`This document has ${doc._pdfInfo.numPages} pages.");
+# });
 #     """%wp.item['uid']
-
-#     # "http://localhost:8000/file/%s"
-#     #print(cmd)
-#     await wp.run_javascript(cmd)
 
 @jp.SetRoute('/file/{uid}')
 async def servepdf(request):
@@ -874,8 +924,7 @@ def view(request):
             # jp.QSeparator(a=c)
             cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
             jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
-            if '_annotated' in f:
-                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
+            jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
 
 
         #
