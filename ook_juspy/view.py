@@ -1166,6 +1166,16 @@ def view(request):
                 classes="full-width",
                 align="between")
 
+            jp.QBtn(a=wp.drawer_list,
+                    text=f"Copy citekey",
+                    icon="content_copy",
+                    href=f"ook:{parent['citekey']}",
+                    click=copyCitekey,
+                    # type='a',
+                    # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
             #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
             # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
             #           src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
