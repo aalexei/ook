@@ -86,33 +86,26 @@ async def annotateDialogChange(self, msg):
     wp = msg.page
     folders = wp.annotate_folders
     suggestions = set(folders)
-    if etype == 'keypress':
-        value = msg.value
-        if 'key_data' in msg and msg.key_data.key == 'Enter':
-            # set annotate
-            wp.annotate = value
-            # clear input
-            wp.annotate_input.value=''
+    if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
+        # set annotate
+        wp.annotate = msg.value
+        # clear input
+        wp.annotate_input.value=''
+
+    elif etype == 'input':
+        # value = msg.value
+        # print(msg.value, wp.annotate_input.value)
+        if msg.value!='':
+            # update the suggestions table
+            suggestions = set(f for f in folders if re.search(msg.value,f,re.I))
         else:
-            if value!='':
-                # update the suggestions table
-                suggestions = set(f for f in folders if re.search(value,f,re.I))
-            else:
-                suggestions = set(folders)
-
-    # elif etype == 'remove':
-    #     # remove folder
-    #     value = msg.target.label
-
-    #     if value in wp.groupnames:
-    #         wp.groupnames.remove(value)
-    #         suggestions.add(value)
+            suggestions = set(folders)
 
     elif etype == 'update:selected':
         # add folder from suggested
         value = msg.value[0]['name']
-
         wp.annotate = value
+        wp.annotate_input.value=''
 
     #print(wp.annotate_folders,set([wp.annotate]))
     #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
@@ -206,22 +199,20 @@ async def groupDialogChange(self, msg):
     suggestions = wp.allgroupnames-wp.groupnames
 
     #if etype == 'change':
-    if etype == 'keypress':
+    if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
         value = msg.value
-        if 'key_data' in msg and msg.key_data.key == 'Enter':
-            # Add a new group
-            if value not in wp.groupnames:
-                wp.groupnames.add(value)
-                if value in suggestions:
-                    suggestions.remove(value)
-            # clear input
-            wp.group_input.value=''
-            # TODO fix clearing the input
-        else:
-            if value!='':
-                # update the suggestions table
-                suggestions = set(g for g in suggestions if re.search(value,g,re.I))
+        # Add a new group
+        if value not in wp.groupnames:
+            wp.groupnames.add(value)
+            if value in suggestions:
+                suggestions.remove(value)
+        # clear input
+        wp.group_input.value=''
 
+    elif etype == 'input':
+        if msg.value!='':
+            # update the suggestions table
+            suggestions = set(g for g in suggestions if re.search(msg.value,g,re.I))
     elif etype == 'remove':
         # remove one of the groups
         value = msg.target.label
@@ -239,6 +230,8 @@ async def groupDialogChange(self, msg):
             if value in suggestions:
                 suggestions.remove(value)
 
+        # clear input
+        wp.group_input.value=''
 
     # update the UI elements
     wp.groups_div.delete_components()
@@ -694,7 +687,8 @@ async def servepdf(request):
     )
 
 async def copyCitekey(self, msg):
-    await msg.page.run_javascript(f"navigator.clipboard.writeText('{msg.target.href}')")
+    await msg.page.run_javascript(f'navigator.clipboard.writeText("{msg.target.href}")')
+
 
 @jp.SetRoute('/view/{uid}')
 def view(request):
@@ -750,6 +744,7 @@ def view(request):
                     icon="content_copy",
                     href=f"ook:{item['citekey']}",
                     click=copyCitekey,
+                    # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
                     flat=True,
                     dense=True)
             jp.Span(a=chip, text=f"ook:{item['citekey']}")
@@ -815,6 +810,8 @@ def view(request):
 
         wp.annotate_input = jp.QInput(a=sec, filled=True, value="")
         wp.annotate_input.on('keypress', annotateDialogChange)
+        wp.annotate_input.on('input', annotateDialogChange)
+        # wp.annotate_input.on('change', annotateDialogChange)
 
         wp.annotate_suggestions_div = jp.Div(a=sec)
 
@@ -868,6 +865,7 @@ def view(request):
         jp.QItemLabel(a=sec, overline=True, text="Add")
         wp.group_input = jp.QInput(a=sec, filled=True, value="")
         wp.group_input.on('keypress', groupDialogChange)
+        wp.group_input.on('input', groupDialogChange)
 
         wp.group_suggestions_div = jp.Div(a=sec)
         suggestions = wp.allgroupnames - wp.groupnames
