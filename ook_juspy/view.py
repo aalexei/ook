@@ -688,27 +688,27 @@ async def servepdf(request):
 
 async def copyCitekey(self, msg):
     #await msg.page.run_javascript(f'navigator.clipboard.writeText("{msg.target.href}")')
-    command = '''
-    await navigator.clipboard
-      .writeText("%s")
-      .then(() => {
-        alert("successfully copied");
-      })
-      .catch(() => {
-        alert("something went wrong");
-      });
-    '''%msg.target.href
-    command = '''
-    await navigator.clipboard.writeText("%s")
-    '''%msg.target.href
+    # command = '''
+    # await navigator.clipboard
+    #   .writeText("%s")
+    #   .then(() => {
+    #     alert("successfully copied");
+    #   })
+    #   .catch(() => {
+    #     alert("something went wrong");
+    #   });
+    # '''%msg.target.href
+    # command = '''
+    # await navigator.clipboard.writeText("%s")
+    # '''%msg.target.href
     command='''
-    navigator.clipboard.writeText("%s").then(function() {
-  /* clipboard successfully set */
-}, function() {
-  /* clipboard write failed */
-    alert("Couldn't copy! (Probably safari bullshit) Copy manually: %s");
-});
-    '''%(msg.target.href,msg.target.href)
+    navigator.clipboard.writeText("%(citekey)s").then(function() {
+    /* clipboard successfully set */
+    }, function() {
+    /* clipboard write failed */
+    alert("Couldn't copy citekey: %(citekey)s");
+    });
+    '''%{'citekey':msg.target.citekey}
     await msg.page.run_javascript(command)
 
 @jp.SetRoute('/view/{uid}')
@@ -1186,15 +1186,16 @@ def view(request):
                 classes="full-width",
                 align="between")
 
-            jp.QBtn(a=wp.drawer_list,
-                    text=f"Copy citekey",
+            b=jp.QBtn(a=wp.drawer_list,
+                    label=f"Copy citekey",
                     icon="content_copy",
-                    href=f"ook:{parent['citekey']}",
+                    citekey=f"ook:{parent['citekey']}",
                     click=copyCitekey,
-                    # type='a',
+                    #type='a',
                     # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
                     flat=True,
                     classes="full-width",
+                    #inner_html=base.copyDiv('ook:'+parent['citekey']),
                     align="between")
             #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
             # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
