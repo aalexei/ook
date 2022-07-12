@@ -47,6 +47,19 @@ def cancelLogin(self, msg):
     msg.page.name.value = ''
     msg.page.password.value = ''
 
+
+def copyDiv(text):
+    '''
+    Has to be this way to work on Safari
+    Set with inner_html
+    '''
+
+    out = f'''<div onclick="navigator.clipboard.writeText(\'{text}\')">
+    <i role="img" class="material-icons q-icon">content_copy</i></div>'''
+
+    return out
+
+
 @jp.SetRoute('/login')
 async def login(request):
     wp = OokPage(title="Login", session_id=request.session_id)

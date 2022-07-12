@@ -687,8 +687,29 @@ async def servepdf(request):
     )
 
 async def copyCitekey(self, msg):
-    await msg.page.run_javascript(f'navigator.clipboard.writeText("{msg.target.href}")')
-
+    #await msg.page.run_javascript(f'navigator.clipboard.writeText("{msg.target.href}")')
+    command = '''
+    await navigator.clipboard
+      .writeText("%s")
+      .then(() => {
+        alert("successfully copied");
+      })
+      .catch(() => {
+        alert("something went wrong");
+      });
+    '''%msg.target.href
+    command = '''
+    await navigator.clipboard.writeText("%s")
+    '''%msg.target.href
+    command='''
+    navigator.clipboard.writeText("%s").then(function() {
+  /* clipboard successfully set */
+}, function() {
+  /* clipboard write failed */
+    alert("Couldn't copy! (Probably safari bullshit) Copy manually: %s");
+});
+    '''%(msg.target.href,msg.target.href)
+    await msg.page.run_javascript(command)
 
 @jp.SetRoute('/view/{uid}')
 def view(request):
@@ -743,8 +764,7 @@ def view(request):
             jp.QBtn(a=av,
                     icon="content_copy",
                     href=f"ook:{item['citekey']}",
-                    click=copyCitekey,
-                    # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
+                    inner_html=base.copyDiv('ook:'+item["citekey"]),
                     flat=True,
                     dense=True)
             jp.Span(a=chip, text=f"ook:{item['citekey']}")
