@@ -85,33 +85,30 @@ async def annotateDialogChange(self, msg):
     etype = msg.event_type
     wp = msg.page
     folders = wp.annotate_folders
+    suggestions = set(folders)
+    if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
+        # set annotate
+        wp.annotate = msg.value
+        # clear input
+        wp.annotate_input.value=''
 
-    if etype == 'keypress':
-        value = msg.value
-        if 'key_data' in msg and msg.key_data.key == 'Enter':
-            # set annotate
-            wp.annotate = value
-            # clear input
-            wp.annotate_input.value=''
+    elif etype == 'input':
+        # value = msg.value
+        # print(msg.value, wp.annotate_input.value)
+        if msg.value!='':
+            # update the suggestions table
+            suggestions = set(f for f in folders if re.search(msg.value,f,re.I))
         else:
-            if value!='':
-                suggestions = set(f for f in folders if re.search(value,f,re.I))
-
-    # elif etype == 'remove':
-    #     # remove folder
-    #     value = msg.target.label
-
-    #     if value in wp.groupnames:
-    #         wp.groupnames.remove(value)
-    #         suggestions.add(value)
+            suggestions = set(folders)
 
     elif etype == 'update:selected':
         # add folder from suggested
         value = msg.value[0]['name']
-
         wp.annotate = value
+        wp.annotate_input.value=''
 
-    suggestions = wp.annotate_folders-set([wp.annotate])
+    #print(wp.annotate_folders,set([wp.annotate]))
+    #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
 
     wp.annotate_folder_div.text = wp.annotate
 
@@ -201,26 +198,21 @@ async def groupDialogChange(self, msg):
 
     suggestions = wp.allgroupnames-wp.groupnames
 
-    print(msg)
-
     #if etype == 'change':
-    if etype == 'keypress':
+    if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
         value = msg.value
-        if 'key_data' in msg and msg.key_data.key == 'Enter':
-            # Add a new group
-            if value not in wp.groupnames:
-                wp.groupnames.add(value)
-                if value in suggestions:
-                    suggestions.remove(value)
-            # clear input
-            wp.group_input.value=''
-            #await wp.group_input.update()
-            # TODO fix clearing the input
-        else:
-            if value!='':
-                # update the suggestions table
-                suggestions = set(g for g in suggestions if re.search(value,g,re.I))
+        # Add a new group
+        if value not in wp.groupnames:
+            wp.groupnames.add(value)
+            if value in suggestions:
+                suggestions.remove(value)
+        # clear input
+        wp.group_input.value=''
 
+    elif etype == 'input':
+        if msg.value!='':
+            # update the suggestions table
+            suggestions = set(g for g in suggestions if re.search(msg.value,g,re.I))
     elif etype == 'remove':
         # remove one of the groups
         value = msg.target.label
@@ -238,6 +230,8 @@ async def groupDialogChange(self, msg):
             if value in suggestions:
                 suggestions.remove(value)
 
+        # clear input
+        wp.group_input.value=''
 
     # update the UI elements
     wp.groups_div.delete_components()
@@ -693,7 +687,29 @@ async def servepdf(request):
     )
 
 async def copyCitekey(self, msg):
-    await msg.page.run_javascript(f"navigator.clipboard.writeText('{msg.target.href}')")
+    #await msg.page.run_javascript(f'navigator.clipboard.writeText("{msg.target.href}")')
+    # command = '''
+    # await navigator.clipboard
+    #   .writeText("%s")
+    #   .then(() => {
+    #     alert("successfully copied");
+    #   })
+    #   .catch(() => {
+    #     alert("something went wrong");
+    #   });
+    # '''%msg.target.href
+    # command = '''
+    # await navigator.clipboard.writeText("%s")
+    # '''%msg.target.href
+    command='''
+    navigator.clipboard.writeText("%(citekey)s").then(function() {
+    /* clipboard successfully set */
+    }, function() {
+    /* clipboard write failed */
+    alert("Couldn't copy citekey: %(citekey)s");
+    });
+    '''%{'citekey':msg.target.citekey}
+    await msg.page.run_javascript(command)
 
 @jp.SetRoute('/view/{uid}')
 def view(request):
@@ -723,7 +739,7 @@ def view(request):
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         #av=jp.QAvatar(a=row, square=True, size="md")
         #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=title, dense=True)
+        jp.Div(a=row, classes="text-h5 q-pa-sm text-positive", text=title, dense=True)
         wp.page_title.text=title
         wp.title=cleanTitle(title)
 
@@ -738,6 +754,10 @@ def view(request):
         # Citekey and ref
         #
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        fref = formatReference(item)
+        ref = f"<i>{fref['name']}</i>, {fref['ref']}"
+        jp.Div(a=row, classes="col-min q-pa-sm", inner_html=ref)
+
         if 'citekey' in item:
             chip=jp.QChip(a=row,
                           color="gray",
@@ -748,13 +768,10 @@ def view(request):
             jp.QBtn(a=av,
                     icon="content_copy",
                     href=f"ook:{item['citekey']}",
-                    click=copyCitekey,
+                    inner_html=base.copyDiv('ook:'+item["citekey"]),
                     flat=True,
                     dense=True)
             jp.Span(a=chip, text=f"ook:{item['citekey']}")
-        fref = formatReference(item)
-        ref = f"<i>{fref['name']}</i>, {fref['ref']}"
-        jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
         if 'doi' in item:
             chip = jp.QChip(a=row, square=True)
@@ -796,7 +813,7 @@ def view(request):
         jp.QBtn(a=row,
                 label=aname,
                 icon_right="ion-create",
-                classes="q-mx-sm",
+                classes="q-mx-sm text-caption",
                 no_caps=True,
                 color="indigo-4",
                 ).on('click', annotateClicked)
@@ -814,6 +831,8 @@ def view(request):
 
         wp.annotate_input = jp.QInput(a=sec, filled=True, value="")
         wp.annotate_input.on('keypress', annotateDialogChange)
+        wp.annotate_input.on('input', annotateDialogChange)
+        # wp.annotate_input.on('change', annotateDialogChange)
 
         wp.annotate_suggestions_div = jp.Div(a=sec)
 
@@ -827,6 +846,7 @@ def view(request):
                          suggestions=list(folders),
                          callback=annotateDialogChange)
 
+        #THEME
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
@@ -837,7 +857,7 @@ def view(request):
         jp.QBtn(a=row,
                 icon="ion-pricetag",
                 padding="xs",
-                classes="q-mx-sm",
+                classes="q-mx-sm text-caption",
                 color="indigo-4",
                 ).on('click',groupsClicked)
 
@@ -867,6 +887,7 @@ def view(request):
         jp.QItemLabel(a=sec, overline=True, text="Add")
         wp.group_input = jp.QInput(a=sec, filled=True, value="")
         wp.group_input.on('keypress', groupDialogChange)
+        wp.group_input.on('input', groupDialogChange)
 
         wp.group_suggestions_div = jp.Div(a=sec)
         suggestions = wp.allgroupnames - wp.groupnames
@@ -874,6 +895,7 @@ def view(request):
                          suggestions=suggestions,
                          callback=groupDialogChange)
 
+        #THEME
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
@@ -908,9 +930,9 @@ def view(request):
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
             if '_annotated' in f:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-white")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
             else:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-white")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
             jp.QIcon(a=cs, name="ion-document", size="md")
             jp.Div(a=cs, text=f['mime_type'])
@@ -987,8 +1009,10 @@ def view(request):
 
             if doinode is not None:
                 lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
+                #THEME
                 jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
             else:
+                #THEME
                 jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
@@ -1004,6 +1028,7 @@ def view(request):
         #
         wp.actions_dialog = base.OokDialog(a=wp,
                                            button_label='Run',
+                                           title="Actions",
                                            callback=doActions)
         cas = jp.QCardSection(a=wp.actions_dialog.content)
         wp.actions_group = jp.QOptionGroup(a=cas,
@@ -1022,6 +1047,7 @@ def view(request):
                 label='Actions',
                 icon='ion-play',
                 flat=True,
+                type='a',
                 dialog=wp.actions_dialog,
                 classes="full-width",
                 align="between").on('click', base.openDialog)
@@ -1047,6 +1073,7 @@ def view(request):
                 label='Attach Files',
                 icon='ion-attach',
                 flat=True,
+                type='a',
                 dialog=wp.attach_file_dialog,
                 classes="full-width",
                 align="between").on('click', base.openDialog)
@@ -1159,7 +1186,7 @@ def view(request):
             # Add to side-drawer
             #
             jp.QBtn(a=wp.drawer_list,
-                text='Document',
+                label='Document',
                 icon='description',
                 href='/view/'+parent['uid'],
                 type='a',
@@ -1167,6 +1194,17 @@ def view(request):
                 classes="full-width",
                 align="between")
 
+            b=jp.QBtn(a=wp.drawer_list,
+                    label=f"Copy citekey",
+                    icon="content_copy",
+                    citekey=f"ook:{parent['citekey']}",
+                    click=copyCitekey,
+                    #type='a',
+                    # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
+                    flat=True,
+                    classes="full-width",
+                    #inner_html=base.copyDiv('ook:'+parent['citekey']),
+                    align="between")
             #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
             # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
             #           src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
@@ -1203,7 +1241,7 @@ def view(request):
                                   showLeftHandPanel=True,
                                   showAnnotationTools=True,
                                   client_id=key,
-                                  pdf_url = f"http://localhost:9999/file/{item['uid']}",
+                                  pdf_url = f"http://{host}:9999/file/{item['uid']}",
                                   pdf_name = cleanTitle(parent.get('title','---')),
                                   pdf_uid = item['uid'],
                                   )
@@ -1248,6 +1286,7 @@ def view(request):
             icon='ion-list',
             dialog=wp.data_dialog,
             flat=True,
+            type='a',
             classes="full-width",
             label="Item data",
             align="between").on('click', base.openDialog)
@@ -1285,6 +1324,7 @@ def view(request):
     jp.QBtn(a=wp.drawer_list,
             icon='ion-create',
             flat=True,
+            type='a',
             classes="full-width",
             label="Bulk Edit",
             align="between").on('click', bulkeditOpen)
@@ -1304,6 +1344,7 @@ def view(request):
         label='Delete',
         icon='ion-trash',
         flat=True,
+        type='a',
         classes="full-width",
         align="between").on('click', deleteOpen)
 
