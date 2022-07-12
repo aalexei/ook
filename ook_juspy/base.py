@@ -138,7 +138,8 @@ class Link(jp.Link):
     def __init__(self, **kwargs):
         keys = {
             #'style':'text-decoration:none;color:gray;',
-            'color':'dark',
+            #'classes':'q-hoverable',
+            #'color':'dark',
         }
         keys.update(kwargs)
         super().__init__(**keys)
@@ -146,14 +147,14 @@ class Link(jp.Link):
         # self.on('mouseenter', self.mouseenter)
         # self.on('mouseleave', self.mouseleave)
 
-    def mouseenter(self, msg):
-        self.style = "text-decoration:none;color:black;background-color:lightsteelblue;"
-        #print('mouseenter')
-        pass
-    def mouseleave(self, msg):
-        self.style = "text-decoration:none;color:gray;"
-        #print('mouseleave')
-        pass
+    # def mouseenter(self, msg):
+    #     self.style = "text-decoration:none;color:black;background-color:lightsteelblue;"
+    #     #print('mouseenter')
+    #     pass
+    # def mouseleave(self, msg):
+    #     self.style = "text-decoration:none;color:gray;"
+    #     #print('mouseleave')
+    #     pass
 
 class Link4(jp.QDiv):
     def __init__(self, **kwargs):
@@ -180,6 +181,34 @@ async def ratingChange(self, msg):
 
     msg.target.item.save()
 
+
+theme={
+    # backgrounds
+    "dark"      : "#382a42", # bg-0 toolbar/sidebar
+    "primary"   : "#313451", # bg-1 page bg
+    "secondary" : "#4c4b6a", # bg-2
+
+    # text
+    "info"      : "#ffffff",  # fg-0 normal info
+    "positive"  : "#ffd196",  # fg-1 pop
+    "negative"  : "#70a8ff",  # fg-2 subdue
+
+    # other
+    "accent"    : "#fa7d07",
+    "warning"   : "#F2C037",
+}
+
+
+#  .body--light a:link, .body--light a:visited, .body--light a:active {color: black;text-decoration:none;}
+#  .body--dark a:link, .body--dark a:visited, .body--dark a:active {color: white;text-decoration:none;}
+#  .body--light a:hover {background-color: #e6e6fa;cursor: pointer;}
+#  .body--dark a:hover {background-color: #50404d;cursor: pointer;}
+#
+#  body.body--light {
+#      color: %(info)s;
+#      background-color: %(primary)s;
+#  }
+
 class OokPage(jp.QuasarPage):
     '''
     Base page to return
@@ -189,15 +218,32 @@ class OokPage(jp.QuasarPage):
         self.public = False
         keys = {
             'css':'''
-            .body--light a:link, .body--light a:visited, .body--light a:active {color: black;text-decoration:none;}
-            .body--dark a:link, .body--dark a:visited, .body--dark a:active {color: white;text-decoration:none;}
-            .body--light a:hover {background-color: #e6e6fa;cursor: pointer;}
-            .body--dark a:hover {background-color: #50404d;cursor: pointer;}
-            ''',
+            :root {
+                --q-color-dark      : %(dark)s;
+                --q-color-primary   : %(primary)s;
+                --q-color-secondary : %(secondary)s;
+                --q-color-info      : %(info)s;
+                --q-color-positive  : %(positive)s;
+                --q-color-negative  : %(negative)s;
+                --q-color-accent    : %(accent)s;
+                --q-color-warning   : %(warning)s;
+            }
+            body.body--dark {
+                color: %(info)s;
+                background-color: %(primary)s;
+            }
+            a, a:visited, a:active {color: inherit; text-decoration:none;}
+            //.body--dark a:hover {background-color: #50404d; cursor: pointer;}
+            .body--dark a:hover {background-color: #A0A0A020; cursor: pointer;}
+            //.body--dark a:hover {cursor: pointer; color: inherit; background: currentColor;opacity:0.75; }
+            '''%theme,
         }
+
         keys.update(kwargs)
         super().__init__(**keys)
 
+        # theme requires dark=True
+        self.dark=True
         self.data = {'drawer':False}
 
         # get session data, set empty default if start of session
@@ -217,14 +263,16 @@ class OokPage(jp.QuasarPage):
         # Header
         #
         h=jp.QHeader(a=lay, elevated=True)
-        tb = jp.QToolbar(a=h, classes="bg-blue-grey-8")
+        tb = jp.QToolbar(a=h, classes="bg-dark text-info")
         jp.QBtn(a=tb,
                 type="a",
                 href="/",
                 text="Ook",
                 no_caps=True,
                 )
-        self.page_title=jp.QToolbarTitle(a=tb, classes="text-subtitle1", text="Ook database")
+        self.page_title=jp.QToolbarTitle(a=tb,
+                                         classes="text-subtitle1",
+                                         text="Ook database")
         jp.QSpace(a=tb)
 
         #
@@ -274,6 +322,7 @@ class OokPage(jp.QuasarPage):
                                value=self.data['drawer'],
                                side='right',
                                elevated=True,
+                               classes="bg-dark text-info",
                                #overlay=True,
                                width=200,
                                )
@@ -281,7 +330,7 @@ class OokPage(jp.QuasarPage):
 
         jp.QItemLabel(a=sa,
                     text=jp.app.state.G.dbname,
-                    classes="full-width text-center",
+                    classes="full-width text-center text-positive",
                     header=True)
 
         pre_list = jp.QList(a=sa)
@@ -338,18 +387,18 @@ class OokPage(jp.QuasarPage):
 
         jp.QSeparator(a=post_list)
         # Dark mode toggle
-        if 'darkmode' not in session:
-            session['darkmode'] = False
-        self.dark = session['darkmode']
+        # if 'darkmode' not in session:
+        #     session['darkmode'] = False
+        # self.dark = session['darkmode']
 
-        jp.QBtn(a=post_list,
-                text='Dark/Light',
-                click=self.dark_mode_toggle,
-                icon='ion-contrast',
-                flat=True,
-                type='a',
-                classes="full-width",
-                align="between")
+        # jp.QBtn(a=post_list,
+        #         text='Dark/Light',
+        #         click=self.dark_mode_toggle,
+        #         icon='ion-contrast',
+        #         flat=True,
+        #         type='a',
+        #         classes="full-width",
+        #         align="between")
 
         # Full screen toggle
         jp.QBtn(a=post_list,
@@ -370,7 +419,8 @@ class OokPage(jp.QuasarPage):
         pc = jp.QPageContainer(a=lay)
         self.banner = jp.QBanner(a=pc,
                                  rounded=True,
-                                 classes="bg-orange",
+                                 #THEME
+                                 classes="bg-warning",
                                  text="",
                                  click=dissmiss,
                                  show=False,
@@ -388,17 +438,17 @@ class OokPage(jp.QuasarPage):
     def afterNotify(self, msg):
         self.notification.notify=False
 
-    async def dark_mode_toggle(self, msg):
-        wp = msg.page
+    # async def dark_mode_toggle(self, msg):
+    #     wp = msg.page
 
-        session = jp.app.state.sessions.setdefault(msg.session_id, {})
-        if 'darkmode' not in session:
-            session['darkmode'] = False
+    #     session = jp.app.state.sessions.setdefault(msg.session_id, {})
+    #     if 'darkmode' not in session:
+    #         session['darkmode'] = False
 
-        session['darkmode'] = not session['darkmode']
+    #     session['darkmode'] = not session['darkmode']
 
-        msg.page.dark = session['darkmode']
-        await msg.page.set_dark_mode(msg.page.dark)
+    #     msg.page.dark = session['darkmode']
+    #     await msg.page.set_dark_mode(msg.page.dark)
 
         # msg.page.dark = wp.dark_mode_toggle.value
         # await msg.page.set_dark_mode(msg.page.dark)
@@ -454,6 +504,7 @@ class PersonSpan(Link):
                     transparent=True,
                     #outline=True,
                     text=self.node['count'],
+                    #THEME
                     color="indigo-4",
                 )
         # self.default_slot = sp
@@ -647,7 +698,7 @@ class NodeList(jp.QList):
     def __init__(self, **kwargs):
 
         keys = {
-            "bordered":False,
+            "bordered":True,
             "separator":True,
             "classes":"col-12",
         }
@@ -680,7 +731,7 @@ class NodeList(jp.QList):
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
                 jp.Span(a=lnk,
                         text=n.get('title','---'),
-                        classes="text-left text-weight-light",
+                        classes="text-left text-positive",
                         style="font-size:1.25rem;line-heigh:1rem;")
 
                 lab = jp.QItemLabel(a=qis)
@@ -704,6 +755,7 @@ class NodeList(jp.QList):
                     jp.QIcon(a=div, name="ion-create")
                 if 'annotate' in n:
                     # File is being annotated currently
+                    #THEME
                     jp.QChip(a=div, square=True, color="indigo-1", dense=True, text=n['annotate'], icon="ion-create")
 
                 groups = n.outN('n.kind = "Group"')
@@ -720,6 +772,7 @@ class NodeList(jp.QList):
                 rat = jp.QRating(a=qis,
                            size="1em",
                            value=n.get('rating',0),
+                           #THEME
                            color="indigo-4",
                            classes="q-py-sm")
 
@@ -798,9 +851,9 @@ class OokDialog(jp.QDialog):
         keys.update(kwargs)
         super().__init__(**keys)
 
-        self.card = jp.QCard(a=self)
+        self.card = jp.QCard(a=self, classes="bg-secondary text-info")
         if self.title is not None:
-            cas = jp.QCardSection(a=self.card)
+            cas = jp.QCardSection(a=self.card, classes="bg-dark")
             jp.QDiv(a=cas, text=self.title, classes="text-h6")
         self.content = jp.Div(a=self.card)
 
@@ -809,9 +862,9 @@ class OokDialog(jp.QDialog):
                 flat=True,
                 label="Cancel",
                 v_close_popup=True,
-                color="primary")
+                classes="bg-secondary text-info")
         if self.callback is not None:
             btn = jp.QBtn(a=self.actions,
-                    label=self.button_label,
-                    color="primary")
+                          label=self.button_label,
+                          classes="bg-dark text-info")
             btn.on('click', self.callback)

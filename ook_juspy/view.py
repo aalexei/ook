@@ -739,7 +739,7 @@ def view(request):
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         #av=jp.QAvatar(a=row, square=True, size="md")
         #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=title, dense=True)
+        jp.Div(a=row, classes="text-h5 q-pa-sm text-positive", text=title, dense=True)
         wp.page_title.text=title
         wp.title=cleanTitle(title)
 
@@ -846,6 +846,7 @@ def view(request):
                          suggestions=list(folders),
                          callback=annotateDialogChange)
 
+        #THEME
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
@@ -894,6 +895,7 @@ def view(request):
                          suggestions=suggestions,
                          callback=groupDialogChange)
 
+        #THEME
         ac = jp.QCardActions(a=card, align="right", classes="text-primary")
         jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
         jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
@@ -928,9 +930,9 @@ def view(request):
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
             if '_annotated' in f:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-white")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
             else:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-white")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
             jp.QIcon(a=cs, name="ion-document", size="md")
             jp.Div(a=cs, text=f['mime_type'])
@@ -1007,8 +1009,10 @@ def view(request):
 
             if doinode is not None:
                 lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
+                #THEME
                 jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
             else:
+                #THEME
                 jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
