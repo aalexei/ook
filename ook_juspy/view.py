@@ -1212,7 +1212,7 @@ def view(request):
                                   showLeftHandPanel=True,
                                   showAnnotationTools=True,
                                   client_id=key,
-                                  pdf_url = f"http://localhost:9999/file/{item['uid']}",
+                                  pdf_url = f"http://{host}:9999/file/{item['uid']}",
                                   pdf_name = cleanTitle(parent.get('title','---')),
                                   pdf_uid = item['uid'],
                                   )
