@@ -754,6 +754,10 @@ def view(request):
         # Citekey and ref
         #
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        fref = formatReference(item)
+        ref = f"<i>{fref['name']}</i>, {fref['ref']}"
+        jp.Div(a=row, classes="col-min q-pa-sm", inner_html=ref)
+
         if 'citekey' in item:
             chip=jp.QChip(a=row,
                           color="gray",
@@ -768,9 +772,6 @@ def view(request):
                     flat=True,
                     dense=True)
             jp.Span(a=chip, text=f"ook:{item['citekey']}")
-        fref = formatReference(item)
-        ref = f"<i>{fref['name']}</i>, {fref['ref']}"
-        jp.Div(a=row, classes="text-h6 col-min q-pa-sm", inner_html=ref)
 
         if 'doi' in item:
             chip = jp.QChip(a=row, square=True)
@@ -812,7 +813,7 @@ def view(request):
         jp.QBtn(a=row,
                 label=aname,
                 icon_right="ion-create",
-                classes="q-mx-sm",
+                classes="q-mx-sm text-caption",
                 no_caps=True,
                 color="indigo-4",
                 ).on('click', annotateClicked)
@@ -855,7 +856,7 @@ def view(request):
         jp.QBtn(a=row,
                 icon="ion-pricetag",
                 padding="xs",
-                classes="q-mx-sm",
+                classes="q-mx-sm text-caption",
                 color="indigo-4",
                 ).on('click',groupsClicked)
 
