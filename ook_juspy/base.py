@@ -321,8 +321,9 @@ class OokPage(jp.QuasarPage):
         #          filled=True,
         #          multiple=True)
         self.add_btn = jp.QBtn(a=pre_list,
-                               label='Add Document',
+                               text='Add Document',
                                icon='ion-add',
+                               type='a',
                                flat=True,
                                classes="full-width",
                                dialog=self.add_dialog,
@@ -346,6 +347,7 @@ class OokPage(jp.QuasarPage):
                 click=self.dark_mode_toggle,
                 icon='ion-contrast',
                 flat=True,
+                type='a',
                 classes="full-width",
                 align="between")
 
@@ -356,6 +358,7 @@ class OokPage(jp.QuasarPage):
                 value=False,
                 icon='ion-expand',
                 flat=True,
+                type='a',
                 classes="full-width",
                 align="between",
                 click=self.fullscreen_mode_toggle)

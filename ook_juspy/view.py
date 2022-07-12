@@ -1023,6 +1023,7 @@ def view(request):
         #
         wp.actions_dialog = base.OokDialog(a=wp,
                                            button_label='Run',
+                                           title="Actions",
                                            callback=doActions)
         cas = jp.QCardSection(a=wp.actions_dialog.content)
         wp.actions_group = jp.QOptionGroup(a=cas,
@@ -1041,6 +1042,7 @@ def view(request):
                 label='Actions',
                 icon='ion-play',
                 flat=True,
+                type='a',
                 dialog=wp.actions_dialog,
                 classes="full-width",
                 align="between").on('click', base.openDialog)
@@ -1066,6 +1068,7 @@ def view(request):
                 label='Attach Files',
                 icon='ion-attach',
                 flat=True,
+                type='a',
                 dialog=wp.attach_file_dialog,
                 classes="full-width",
                 align="between").on('click', base.openDialog)
@@ -1178,7 +1181,7 @@ def view(request):
             # Add to side-drawer
             #
             jp.QBtn(a=wp.drawer_list,
-                text='Document',
+                label='Document',
                 icon='description',
                 href='/view/'+parent['uid'],
                 type='a',
@@ -1278,6 +1281,7 @@ def view(request):
             icon='ion-list',
             dialog=wp.data_dialog,
             flat=True,
+            type='a',
             classes="full-width",
             label="Item data",
             align="between").on('click', base.openDialog)
@@ -1315,6 +1319,7 @@ def view(request):
     jp.QBtn(a=wp.drawer_list,
             icon='ion-create',
             flat=True,
+            type='a',
             classes="full-width",
             label="Bulk Edit",
             align="between").on('click', bulkeditOpen)
@@ -1334,6 +1339,7 @@ def view(request):
         label='Delete',
         icon='ion-trash',
         flat=True,
+        type='a',
         classes="full-width",
         align="between").on('click', deleteOpen)
 
