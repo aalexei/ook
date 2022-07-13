@@ -759,8 +759,9 @@ def view(request):
         jp.Div(a=row, classes="col-min q-pa-sm", inner_html=ref)
 
         if 'citekey' in item:
+            #THEME
             chip=jp.QChip(a=row,
-                          color="gray",
+                          #color="gray",
                           square=True,
                           classes="col-min text-body2",
                           )
@@ -775,13 +776,15 @@ def view(request):
 
         if 'doi' in item:
             chip = jp.QChip(a=row, square=True)
+            #THEME
             jp.QAvatar(a=chip, text="doi", color="black", style="color:white;")
             jp.Link(a=chip,
                     href=f"https://doi.org/{item['doi']}",
                     text=item['doi'],
                     style="text-decoration:none;",
                     classes="col-min text-body2",
-                    color="gray")
+                    #color="gray",
+                    )
 
         #
         # Symbols
@@ -799,7 +802,7 @@ def view(request):
                          value=item.get('rating',0),
                          classes="q-mx-sm",
                          size="sm",
-                         color="indigo-4")
+                         color="negative")
         rat.item = item
         rat.on('input', base.ratingChange)
 
@@ -815,7 +818,7 @@ def view(request):
                 icon_right="ion-create",
                 classes="q-mx-sm text-caption",
                 no_caps=True,
-                color="indigo-4",
+                color="secondary",
                 ).on('click', annotateClicked)
 
         #
@@ -858,7 +861,7 @@ def view(request):
                 icon="ion-pricetag",
                 padding="xs",
                 classes="q-mx-sm text-caption",
-                color="indigo-4",
+                color="secondary",
                 ).on('click',groupsClicked)
 
         groups = item.outN('n.kind = "Group"')
@@ -930,9 +933,10 @@ def view(request):
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
             if '_annotated' in f:
+                #THEME
                 csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
             else:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-info")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
             jp.QIcon(a=cs, name="ion-document", size="md")
             jp.Div(a=cs, text=f['mime_type'])

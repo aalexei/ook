@@ -186,7 +186,7 @@ theme={
     # backgrounds
     "dark"      : "#382a42", # bg-0 toolbar/sidebar
     "primary"   : "#313451", # bg-1 page bg
-    "secondary" : "#4c4b6a", # bg-2
+    "secondary" : "#4c4b6a", # bg-2  #35578a
 
     # text
     "info"      : "#ffffff",  # fg-0 normal info
@@ -290,6 +290,7 @@ class OokPage(jp.QuasarPage):
             jp.QItem(a=lis,
                      clickable=False,
                      text=f"User: {session['loggedin']}",
+                     classes="text-positive",
                      )
         qi = jp.QItem(a=lis,
                       clickable=True,
@@ -505,7 +506,7 @@ class PersonSpan(Link):
                     #outline=True,
                     text=self.node['count'],
                     #THEME
-                    color="indigo-4",
+                    color="secondary",
                 )
         # self.default_slot = sp
 
@@ -756,7 +757,7 @@ class NodeList(jp.QList):
                 if 'annotate' in n:
                     # File is being annotated currently
                     #THEME
-                    jp.QChip(a=div, square=True, color="indigo-1", dense=True, text=n['annotate'], icon="ion-create")
+                    jp.QChip(a=div, square=True, color="secondary", dense=True, text=n['annotate'], icon="ion-create")
 
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
@@ -773,7 +774,7 @@ class NodeList(jp.QList):
                            size="1em",
                            value=n.get('rating',0),
                            #THEME
-                           color="indigo-4",
+                           color="negative",
                            classes="q-py-sm")
 
                 rat.item = n
