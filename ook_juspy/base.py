@@ -10,12 +10,19 @@ def goto(msg, url):
     msg.page.redirect=url
 
 def logout(msg):
+    '''
+    Logout of current session
+    '''
     session = jp.app.state.sessions.get(msg.session_id,{})
     session.pop('loggedin', None)
     msg.page.redirect="/login"
 
 
 def loggedin(request):
+    '''
+    Test if user is logged in
+    Automatically login if request is from localhost
+    '''
     session = jp.app.state.sessions.get(request.session_id, {})
     u = urlparse(str(request.url))
     if 'loggedin' in session:
@@ -30,8 +37,12 @@ def loggedin(request):
         return False
 
 async def loginUser(self, msg):
+    '''
+    login user
+    '''
     session = jp.app.state.sessions.get(msg.session_id,{})
 
+    # TODO actual login code
     # Check credentials
     if msg.page.name.value == 'alexei' and \
        msg.page.password.value == 'my refs':
@@ -42,12 +53,55 @@ async def loginUser(self, msg):
         await asyncio.sleep(1)
         msg.page.password.value = ''
 
-
 def cancelLogin(self, msg):
     msg.page.name.value = ''
     msg.page.password.value = ''
 
+@jp.SetRoute('/login')
+async def login(request):
+    wp = OokPage(title="Login", session_id=request.session_id)
+    wp.page_title.text="Login"
 
+    row = jp.Div(a=wp.content, classes="row items-center justify-center")
+    card = jp.QCard(a=row,
+                  classes="q-mt-lg bg-secondary text-info",
+                  )
+    cas = jp.QCardSection(a=card)
+
+    wp.name = jp.QInputChange(a=cas,
+                        label="Username",
+                        #hint="email address",
+                        filled=True,
+                        autofocus=True,
+
+                       # on_change=loginUser,
+                        #lazy_rules='ondemand',
+                     )
+    wp.password = jp.QInputChange(a=cas,
+                            label="Password",
+                            type="password",
+                            filled=True,
+                            classes="q-mt-sm",
+                            # oninput=loginUser,
+                   )
+    wp.password.on('change',loginUser)
+
+    caa = jp.QCardActions(a=card, align="right")
+
+    jp.QBtn(a=caa,
+            label='Cancel',
+            type="reset",
+            classes="bg-secondary text-info",
+            flat=True,
+            click=cancelLogin)
+    btn = jp.QBtn(a=caa,
+                  label='Login',
+                  classes='bg-dark text-info',
+                  click=loginUser)
+
+    return wp
+
+# TODO improve copy hack
 def copyDiv(text):
     '''
     Has to be this way to work on Safari
@@ -59,46 +113,6 @@ def copyDiv(text):
 
     return out
 
-
-@jp.SetRoute('/login')
-async def login(request):
-    wp = OokPage(title="Login", session_id=request.session_id)
-    #wp.info_btn.disable=True
-    wp.page_title.text="Login"
-
-    row = jp.Div(a=wp.content, classes="row items-center justify-center")
-    ca = jp.QCard(a=row,
-                  classes="q-mt-lg",
-                  )
-    cas = jp.QCardSection(a=ca)
-
-    wp.name = jp.QInput(a=cas,
-                     label="Username",
-                     #hint="email address",
-                     filled=True,
-                     )
-    wp.password = jp.QInput(a=cas,
-                            label="Password",
-                            type="password",
-                            filled=True,
-                            classes="q-mt-sm",
-                            #oninput=loginUser,
-                   )
-
-    caa = jp.QCardActions(a=cas, align="right")
-
-    jp.QBtn(a=caa,
-            label='Cancel',
-            type="reset",
-            color='primary',
-            flat=True,
-            click=cancelLogin)
-    btn = jp.QBtn(a=caa,
-                  label='Login',
-                  color='primary',
-                  click=loginUser)
-
-    return wp
 
 async def openDialog(self, msg):
     '''
