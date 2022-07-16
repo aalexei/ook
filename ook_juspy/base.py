@@ -6,6 +6,12 @@ from urllib.parse import urlparse
 from functools import wraps
 from ook_core import ook, eek
 
+def defaults(D,**args):
+    #print(D,args)
+    args.update(D)
+    #return args | D
+    return args
+
 def goto(msg, url):
     msg.page.redirect=url
 
@@ -134,29 +140,31 @@ async def openDialog(self, msg):
 
 #         self.on('click', default_click)
 
-class Link2(jp.QBtn):
-    def __init__(self, **kwargs):
+# class Link2(jp.QBtn):
+#     def __init__(self, **kwargs):
 
-        super().__init__(**kwargs)
-        self.flat = True
-        self.dense = True
-        self.no_caps = True
-        self.align = 'left'
-        self.padding = "none"
-        #self.stretch = False
-        #self.classes = "text-left"
-        self.type = 'a'
+#         super().__init__(**kwargs)
+#         self.flat = True
+#         self.dense = True
+#         self.no_caps = True
+#         self.align = 'left'
+#         self.padding = "none"
+#         #self.stretch = False
+#         #self.classes = "text-left"
+#         self.type = 'a'
 
 
 class Link(jp.Link):
     def __init__(self, **kwargs):
-        keys = {
-            #'style':'text-decoration:none;color:gray;',
-            #'classes':'q-hoverable',
-            #'color':'dark',
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
+        # keys = {
+        #     #'style':'text-decoration:none;color:gray;',
+        #     #'classes':'q-hoverable',
+        #     #'color':'dark',
+        # }
+        #keys.update(kwargs)
+        super().__init__(**defaults(
+            kwargs,
+        ))
         #self.tex_color = 'text-black'
         # self.on('mouseenter', self.mouseenter)
         # self.on('mouseleave', self.mouseleave)
@@ -170,16 +178,15 @@ class Link(jp.Link):
     #     #print('mouseleave')
     #     pass
 
-class Link4(jp.QDiv):
-    def __init__(self, **kwargs):
-        keys = {
-            'style':'text-decoration:none;',
-            'color':'dark',
-            'clickable': True,
-            'ripple': True,
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
+# class Link4(jp.QDiv):
+#     def __init__(self, **kwargs):
+#         super().__init__(**defaults(
+#             kwargs,
+#             style='text-decoration:none;',
+#             color='dark',
+#             clickable=True,
+#             ripple=True,
+#         ))
 
 
 
@@ -230,9 +237,10 @@ class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
         self.public = False
-        keys = {
-            'css':'''
-            :root {
+        super().__init__(**defaults(
+            kwargs,
+            dark=True, # theming requires dark=True
+            css=''':root {
                 --q-color-dark      : %(dark)s;
                 --q-color-primary   : %(primary)s;
                 --q-color-secondary : %(secondary)s;
@@ -251,13 +259,8 @@ class OokPage(jp.QuasarPage):
             .body--dark a:hover {background-color: #A0A0A020; cursor: pointer;}
             //.body--dark a:hover {cursor: pointer; color: inherit; background: currentColor;opacity:0.75; }
             '''%theme,
-        }
+        ))
 
-        keys.update(kwargs)
-        super().__init__(**keys)
-
-        # theme requires dark=True
-        self.dark=True
         self.data = {'drawer':False}
 
         # get session data, set empty default if start of session
@@ -500,13 +503,15 @@ class GroupChip(Link):
 
 class PersonSpan(Link):
     '''
-    Element to show author or editor name and number of publications
+    Element to show author or editor name, and number of publications
     '''
 
-    def __init__(self, **args):
-        super().__init__(**args)
+    def __init__(self, **kwargs):
+        super().__init__(**defaults(
+            kwargs,
+            #classes="q-pa-xs",
+        ))
 
-        self.classes="q-pa-xs"
         self.href=f"/view/{self.node['uid']}"
         sp=jp.Span(a=self, text=self.node['full'])
 
@@ -704,24 +709,21 @@ def moveToTrash(path):
     shutil.move(path.as_posix(), tpath.as_posix())
 
 
-
 class NodeList(jp.QList):
     '''
     Widget for displaying list of nodes
     '''
+    def __init__(self, **args):
 
-    def __init__(self, **kwargs):
+        super().__init__(**defaults(
+            args,
+            bordered=True,
+            separator=True,
+            classes="col-12",
+            nodes=[],
+        ))
 
-        keys = {
-            "bordered":True,
-            "separator":True,
-            "classes":"col-12",
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
-
-        if 'nodes' in keys:
-            self.setNodes(keys['nodes'])
+        self.setNodes(self.nodes)
 
     def setNodes(self, nodes):
 
@@ -855,16 +857,14 @@ class OokDialog(jp.QDialog):
     Base dialog to get consistent style
     '''
     def __init__(self, **kwargs):
-
-        keys = {
-            'transition_show':'scale',
-            'transition_hide':'scale',
-            'callback':None,
-            'button_label': 'OK',
-            'title':None,
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
+        super().__init__(**defaults(
+            kwargs,
+            transition_show='scale',
+            transition_hide='scale',
+            callback=None,
+            button_label='OK',
+            title=None,
+        ))
 
         self.card = jp.QCard(a=self, classes="bg-secondary text-info")
         if self.title is not None:
