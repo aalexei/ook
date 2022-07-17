@@ -7,14 +7,18 @@ from functools import wraps
 from ook_core import ook, eek
 
 def defaults(D,**args):
-    #print(D,args)
+    '''
+    Return dict D with **args as defaults (i.e. overriden by common keys in D)
+    '''
     args.update(D)
-    #return args | D
     return args
 
 def goto(msg, url):
     msg.page.redirect=url
 
+#
+# User management
+#
 def logout(msg):
     '''
     Logout of current session
@@ -108,6 +112,9 @@ async def login(request):
     return wp
 
 # TODO improve copy hack
+# another approach
+# var link = document.createElement('a');
+# link.onclick = (function() {alert('clicked');});
 def copyDiv(text):
     '''
     Has to be this way to work on Safari
@@ -216,7 +223,7 @@ theme={
 
     # other
     "accent"    : "#fa7d07",
-    "warning"   : "#F2C037",
+    "warning"   : "#ffe59e",
 }
 
 
@@ -426,7 +433,7 @@ class OokPage(jp.QuasarPage):
                 icon='ion-expand',
                 flat=True,
                 type='a',
-                classes="full-width",
+                classes="full-width q-ma-sm",
                 align="between",
                 click=self.fullscreen_mode_toggle)
 
@@ -435,23 +442,37 @@ class OokPage(jp.QuasarPage):
         # Page content
         #
         pc = jp.QPageContainer(a=lay)
+
+        # Banner for notifications (not used)
         self.banner = jp.QBanner(a=pc,
                                  rounded=True,
                                  #THEME
-                                 classes="bg-warning",
+                                 classes="bg-warning text-black q-ma-md",
                                  text="",
                                  click=dissmiss,
                                  show=False,
                                  )
-        self.banner.action_slot = jp.QBtn(label="Dissmiss")
+        self.banner.action_slot = jp.QBtn(label="Dissmiss", color="dark")
+
         self.content = jp.QPage(a=pc,
                                 classes="q-px-sm",
                                 )
 
-        self.notification = jp.QNotify(a=self, position='top-right', closeBtn='Close')
+        self.notification = jp.QNotify(a=self,
+                                 icon="info",
+                                 color="warning",
+                                 position="top-right",
+                                 classes="text-black",
+                                 )
 
     def run(self, request):
         return self
+
+    def notify(self, message, **kwargs):
+        self.notification.message = message
+        for k,v in kwargs.items():
+            setattr(self.notification,k,v)
+        self.notification.notify=True
 
     def afterNotify(self, msg):
         self.notification.notify=False

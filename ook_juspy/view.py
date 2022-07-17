@@ -710,6 +710,7 @@ async def copyCitekey(self, msg):
     });
     '''%{'citekey':msg.target.citekey}
     await msg.page.run_javascript(command)
+    msg.page.notify('Link Copied', icon='ion-copy')
 
 @jp.SetRoute('/view/{uid}')
 def view(request):
@@ -1199,16 +1200,17 @@ def view(request):
                 align="between")
 
             b=jp.QBtn(a=wp.drawer_list,
-                    label=f"Copy citekey",
-                    icon="content_copy",
-                    citekey=f"ook:{parent['citekey']}",
-                    click=copyCitekey,
-                    #type='a',
-                    # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
-                    flat=True,
-                    classes="full-width",
-                    #inner_html=base.copyDiv('ook:'+parent['citekey']),
-                    align="between")
+                      label=f"Copy citekey",
+                      icon="content_copy",
+                      citekey=f"ook:{parent['citekey']}",
+                      click=copyCitekey,
+                      after=wp.afterNotify,
+                      #type='a',
+                      # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
+                      flat=True,
+                      classes="full-width",
+                      #inner_html=base.copyDiv('ook:'+parent['citekey']),
+                      align="between")
             #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
             # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
             #           src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
