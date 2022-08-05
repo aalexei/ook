@@ -14,20 +14,20 @@ from ook_core.eek import collectEeks
 from ook_juspy.graph import graph_stylesheet
 from ook_juspy.info import info
 from ook_juspy.search import search
-from ook_juspy.view import view, servepdf
+from ook_juspy.view import view, servePdf
 from ook_juspy.graph import graph
 from ook_juspy.api import api
 from ook_juspy.base import syncAnnotations, login, scanInbox
 
-async def background_tasks():
+async def backgroundTasks():
     while True:
         await asyncio.sleep(20)
         logging.info("Background tasks running...")
         await syncAnnotations()
         await scanInbox()
 
-async def background_init():
-    jp.run_task(background_tasks())
+async def backgroundInit():
+    jp.run_task(backgroundTasks())
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Ook reference manager')
@@ -75,4 +75,4 @@ if __name__ == "__main__":
 
     jp.app.state.sessions = {}
 
-    jp.justpy(startup=background_init)
+    jp.justpy(startup=backgroundInit)

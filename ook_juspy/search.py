@@ -4,12 +4,10 @@ from math import ceil
 
 from ook_core.ook import OokGraph, getAuthorList, formatReference
 
-
 class NodeSearch(jp.QDiv):
     '''
     Widget for searching nodes and listing matches
     '''
-
     nodes_per_page = 20
     sort_orders = {
         "Document":{"Modified":'n.data.mtime DESC',
@@ -45,7 +43,7 @@ class NodeSearch(jp.QDiv):
         self.kind_select = jp.QSelect(a=self,
                                       options=["Document","Person","Group","Source","Missing","Any"],
                                       value="Document",
-                                      input=self.kind_selection_change,
+                                      input=self.kindSelectionChange,
                                       outlined=True,
                                       classes="col",
                                       label="Type",
@@ -57,16 +55,16 @@ class NodeSearch(jp.QDiv):
                                            clearable=True,
                                            classes="col-6",
                                            dense=True)
-        self.node_filter.on('change', self.filter_change)
+        self.node_filter.on('change', self.filterChange)
 
         self.sort_order = jp.QSelect(a=self,
-                                      options=list(self.sort_orders["Document"].keys()),
-                                      value="Modified",
-                                      input=self.sort_order_change,
-                                      outlined=True,
-                                      classes="col",
-                                      label="Sort",
-                                      dense=True)
+                                     options=list(self.sort_orders["Document"].keys()),
+                                     value="Modified",
+                                     input=self.sortOrderChange,
+                                     outlined=True,
+                                     classes="col",
+                                     label="Sort",
+                                     dense=True)
 
         self.node_list = base.NodeList(a=self)
 
@@ -74,36 +72,39 @@ class NodeSearch(jp.QDiv):
         self.pager = jp.QPagination(a=div,
                                     max=20,
                                     max_pages=6,
-                                    boundary_numbers=True)
-        self.pager.on('input', self.pager_change)
+                                    boundary_numbers=True,
+                                    color="secondary",
+                                    text_color="info",
+                                    active_color="negative",
+                                    #classes="bg-secondary"
+                                    )
+        self.pager.on('input', self.pagerChange)
 
 
-
-    async def filter_change(self, msg):
+    async def filterChange(self, msg):
         self.pager.value = 1
         page = msg.page
         filter = self.node_filter.value
         if len(filter)>0:
             page.display_url = "?filter=%s"%filter
-        await self.update_node_list()
+        await self.updateNodeList()
 
-    async def kind_selection_change(self, msg):
+    async def kindSelectionChange(self, msg):
         self.pager.value = 1
         self.sort_order.options = list(self.sort_orders[self.kind_select.value].keys())
         self.sort_order.value = "Modified"
         self.node_filter.value = ''
         # self.sort_reversed.value = False
-        await self.update_node_list()
+        await self.updateNodeList()
 
-    async def sort_order_change(self, msg):
+    async def sortOrderChange(self, msg):
         self.pager.value = 1
-        await self.update_node_list()
+        await self.updateNodeList()
 
-    async def pager_change(self, msg):
-        #print('\n\nPAGER: ', msg.target.value, self.pager.value)
-        await self.update_node_list()
+    async def pagerChange(self, msg):
+        await self.updateNodeList()
 
-    async def update_node_list(self):
+    async def updateNodeList(self):
 
         G = jp.app.state.G
 
@@ -139,7 +140,9 @@ class NodeSearch(jp.QDiv):
         self.node_list.setNodes(nodes)
 
 
-
+#
+# /
+#
 @jp.SetRoute('/')
 async def search(request):
 
@@ -153,6 +156,6 @@ async def search(request):
 
     search = NodeSearch(a=wp.content,
                         classes="full-width row q-gutter-sm q-py-sm justify-around")
-    await search.update_node_list()
+    await search.updateNodeList()
 
     return wp

@@ -339,7 +339,7 @@ class OokPage(jp.QuasarPage):
                 round=True,
                 dense=True,
                 icon='menu',
-                click=self.drawer_toggle)
+                click=self.drawerToggle)
 
         self.drawer=jp.QDrawer(a=lay,
                                #v_model="drawer",
@@ -355,7 +355,7 @@ class OokPage(jp.QuasarPage):
 
         jp.QItemLabel(a=sa,
                     text=jp.app.state.G.dbname,
-                    classes="full-width text-center text-positive",
+                    classes="full-width text-center text-positive text-weight-bold",
                     header=True)
 
         pre_list = jp.QList(a=sa)
@@ -409,7 +409,6 @@ class OokPage(jp.QuasarPage):
         post_list = jp.QList(a=sa)
 
 
-
         jp.QSeparator(a=post_list)
         # Dark mode toggle
         # if 'darkmode' not in session:
@@ -435,7 +434,7 @@ class OokPage(jp.QuasarPage):
                 type='a',
                 classes="full-width q-ma-sm",
                 align="between",
-                click=self.fullscreen_mode_toggle)
+                click=self.fullscreenModeToggle)
 
 
         #
@@ -462,7 +461,7 @@ class OokPage(jp.QuasarPage):
                                  icon="info",
                                  color="warning",
                                  position="top-right",
-                                 classes="text-black",
+                                 textColor="black",
                                  )
 
     def run(self, request):
@@ -492,10 +491,10 @@ class OokPage(jp.QuasarPage):
         # msg.page.dark = wp.dark_mode_toggle.value
         # await msg.page.set_dark_mode(msg.page.dark)
 
-    async def fullscreen_mode_toggle(self, msg):
+    async def fullscreenModeToggle(self, msg):
         await msg.page.toggle_full_screen()
 
-    async def drawer_toggle(self, msg):
+    async def drawerToggle(self, msg):
         wp = msg.page
         await wp.drawer.run_method('toggle()', msg.websocket)
 
@@ -884,13 +883,11 @@ class OokDialog(jp.QDialog):
             transition_hide='scale',
             callback=None,
             button_label='OK',
-            title=None,
+            title="",
         ))
 
         self.card = jp.QCard(a=self, classes="bg-secondary text-info")
-        if self.title is not None:
-            cas = jp.QCardSection(a=self.card, classes="bg-dark")
-            jp.QDiv(a=cas, text=self.title, classes="text-h6")
+        bar = jp.QBar(a=self.card, text=self.title, classes="bg-dark")
         self.content = jp.Div(a=self.card)
 
         self.actions = jp.QCardActions(a=self.card, align="right")

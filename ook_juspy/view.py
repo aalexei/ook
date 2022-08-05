@@ -475,7 +475,7 @@ def cleanTitle(text):
     allowed = string.ascii_letters+string.digits+' '+string.punctuation
     return ''.join(x for x in text if x in allowed)
 
-def augmentcontext(contexts, currentkey, g):
+def augmentContext(contexts, currentkey, g):
     '''
     Resolve citations. contexts is a list of citation contexts.
     Citations are marked as ==citekey
@@ -585,7 +585,7 @@ async def filePageReady(self, msg):
     renderPdf("{pdfview.pdf_url}", "{pdfview.pdf_name}");
     ''', msg.websocket)
 
-async def file_save(self, msg):
+async def fileSave(self, msg):
     logging.info("Saving annotations to file '%s'", msg.file_name)
     uid = msg.page.pdfview.pdf_uid
 
@@ -666,7 +666,7 @@ async def file_save(self, msg):
 #     """%wp.item['uid']
 
 @jp.SetRoute('/file/{uid}')
-async def servepdf(request):
+async def servePdf(request):
     if not base.loggedin(request):
        return jp.redirect('/login')
 
@@ -712,6 +712,9 @@ async def copyCitekey(self, msg):
     await msg.page.run_javascript(command)
     msg.page.notify('Link Copied', icon='ion-copy')
 
+#
+# /view/
+#
 @jp.SetRoute('/view/{uid}')
 def view(request):
     if not base.loggedin(request):
@@ -974,7 +977,7 @@ def view(request):
             jp.QItemLabel(a=qis, text=nn.get('citekey', ''), header=True)
 
             contexts = e.get('context',[])
-            contexts = augmentcontext(contexts, item.get('citekey','unknowncitekey'), G)
+            contexts = augmentContext(contexts, item.get('citekey','unknowncitekey'), G)
             for context in contexts:
                 qi = jp.QItem(a=lst2)
                 qis = jp.QItemSection(a=qi)
@@ -987,7 +990,7 @@ def view(request):
         for e in item.outE('e.kind = "Cite"'):
             if 'context' in e:
                 contexts = e.get('context',[])
-                contexts = augmentcontext(contexts, item.get('citekey','unknowncitekey'), G)
+                contexts = augmentContext(contexts, item.get('citekey','unknowncitekey'), G)
                 for txt in contexts:
                     outcitations.add(txt)
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(outcitations)} Citations Out")
@@ -1253,7 +1256,7 @@ def view(request):
                                   )
 
             wp.on('page_ready', filePageReady)
-            wp.pdfview.on('file_save', file_save)
+            wp.pdfview.on('file_save', fileSave)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
