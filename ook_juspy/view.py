@@ -456,6 +456,17 @@ async def addOpen(self, msg):
 
     wp.add_dialog.value = True
 
+#
+# set Citations
+#
+async def openCites(self, msg):
+    wp = msg.page
+    wp.cites_input.value=wp.item.get('citations','')
+    wp.cites_dialog.value = True
+
+async def setCites(self, msg):
+    print('setCites')
+
 
 class ItemView(jp.QDiv):
     def __init__(self, item):
@@ -1085,6 +1096,34 @@ def view(request):
                 dialog=wp.attach_file_dialog,
                 classes="full-width",
                 align="between").on('click', base.openDialog)
+
+        #
+        # Cites dialog
+        #
+        wp.cites_dialog = base.OokDialog(a=wp,
+                                         full_width=True,
+                                         full_height=True,
+                                         persistent=True,
+                                         title="Edit Cites",
+                                         button_label='Process',
+                                         callback=setCites)
+
+        cas = jp.QCardSection(a=wp.cites_dialog.content)
+        wp.cites_input = jp.QInput(a=cas,
+              type="textarea",
+              input_style="width:100%;height:80vh;resize: none;",
+              input_class="items-stretch",
+              outlined=True,
+              )
+
+        jp.QBtn(a=wp.drawer_list,
+                label='Edit Cites',
+                icon='ion-git-network',
+                flat=True,
+                type='a',
+                dialog=wp.cites_dialog,
+                classes="full-width",
+                align="between").on('click', openCites)
 
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
