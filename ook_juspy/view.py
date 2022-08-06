@@ -1,6 +1,7 @@
 import justpy as jp
 import json, string, re, logging
 import asyncio
+import unicodedata
 import base64
 from pydantic import ValidationError
 from urllib.parse import urlsplit, urlparse
@@ -456,16 +457,197 @@ async def addOpen(self, msg):
 
     wp.add_dialog.value = True
 
-#
-# set Citations
-#
-async def openCites(self, msg):
-    wp = msg.page
-    wp.cites_input.value=wp.item.get('citations','')
-    wp.cites_dialog.value = True
 
-async def setCites(self, msg):
-    print('setCites')
+def stripAccents(s):
+   return ''.join(c for c in unicodedata.normalize('NFD', s)
+                  if unicodedata.category(c) != 'Mn')
+
+class CitesDialog(base.OokDialog):
+    '''
+    Dialog to add and modify citations from document
+    '''
+    def __init__(self, a, item):
+        super().__init__(
+            a=a,
+            transition_show='scale',
+            transition_hide='scale',
+            title="Set Cites",
+            full_width=True,
+            full_height=True,
+            persistent=True,
+        )
+        self.item=item
+
+        cas = jp.QCardSection(a=self.content)
+        self.cites_input = jp.QInput(a=cas,
+              type="textarea",
+              input_style="width:100%;height:80vh;resize: none;",
+              input_class="items-stretch",
+              outlined=True,
+              )
+
+        self.versions = ['']
+        self.current_version = 0
+
+        # override actions
+        self.actions.delete_components()
+        self.undobtn = jp.QBtn(a=self.actions,
+                round=True,
+                icon="undo",
+                disable=True,
+                click=self.undo,
+                )
+        self.redobtn = jp.QBtn(a=self.actions,
+                round=True,
+                icon="redo",
+                disable=True,
+                click=self.redo
+                )
+
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Cancel",
+                v_close_popup=True,
+                classes="bg-secondary text-info")
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Clean",
+                v_close_popup=False,
+                classes="bg-dark text-info",
+                click=self.clean)
+        jp.QBtn(a=self.actions,
+                label="Set Cites",
+                classes="bg-dark text-info",
+                click=self.setCites)
+
+    async def setCites(self, msg):
+        print('setCites')
+        self.item['citations'] = self.cites_input.value
+        self.item.save()
+        ook.relinkCitations(self.item)
+        self.value=False
+
+    def undo(self, msg):
+        self.current_version = max(0, self.current_version-1)
+        self.cites_input.value = self.versions[self.current_version]
+        self.setversionbtns()
+
+    def redo(self, msg):
+        self.current_version = min(len(self.versions)-1, self.current_version+1)
+        self.cites_input.value = self.versions[self.current_version]
+        self.setversionbtns()
+
+    def pushundo(self, text):
+        if len(self.versions)>self.current_version+1:
+            del self.versions[self.current_version+1:]
+        self.versions.append(text)
+        self.current_version +=1
+        self.setversionbtns()
+
+    def setversionbtns(self):
+        if self.current_version > 0:
+            self.undobtn.disable = False
+        else:
+            self.undobtn.disable = True
+
+        if self.current_version < len(self.versions)-1:
+            self.redobtn.disable = False
+        else:
+            self.redobtn.disable = True
+
+
+    async def clean(self, msg):
+        '''
+        Clean up citation text, mainly:
+        - expand out numeric ranges
+        - guess citation keys
+        - remove extra spaces
+        '''
+
+        raw = self.cites_input.value
+
+        # Keep copy for undo
+        if self.versions[self.current_version]!=raw:
+            self.pushundo(raw)
+
+        # collapse multiple spaces
+        raw = re.sub('[\ \t]+',' ', raw)
+
+        # expand ranges
+        def nranges(m):
+            inside = m.group(1)
+            out = []
+            for bit in inside.split(','):
+                bit=bit.strip()
+                print(bit)
+                so = re.match('^\d+$', bit)
+                if so:
+                    out.append(bit)
+                    continue
+                so = re.match('^(\d+)[-–](\d+)$', bit)
+                if so:
+                    start = int(so.group(1))
+                    end = int(so.group(2))
+                    for r in range(start,end+1):
+                        out.append(str(r))
+                    continue
+                out.append(bit)
+            return '[' + ','.join(out) + ']'
+
+        raw = re.sub(r'\[([\d\-–, ]+)\]', nranges, raw)
+
+        bits = re.split('\n\[',raw, 1)
+
+        if len(bits)>1:
+            refs = re.split('\[', bits[1])
+
+            cleanrefs = []
+            for ref in refs:
+                year=''
+                name=''
+                page=''
+                ref=ref.strip()
+                so = re.search('arXiv:(\d+\.\d+)', ref)
+                if so:
+                    year = '20'+so.group(1)[:2]
+                    page = re.sub('\.','',so.group(1))
+
+                so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
+                if so:
+                    name = so.group(0).lower()
+
+                so = re.search('(19\d\d|20\d\d)',ref)
+                if len(year)==0 and so:
+                    year = so.group(0)
+                    if int(year) > 2025:
+                        year = ''
+
+                so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
+                if len(page)==0 and so:
+                    page = so.group(1)
+
+                so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
+                if len(page)==0 and so:
+                    page = so.group(1)
+
+                so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
+                if len(page)==0 and so:
+                    page = so.group(1)
+
+                cleanrefs.append('=={}{}{} [{}'.format(year,name,page,ref))
+
+            raw = bits[0].strip()+'\n\n'+'\n'.join(cleanrefs)
+
+        self.cites_input.value = raw
+
+        # Keep copy for undo
+        if self.versions[self.current_version]!=raw:
+            self.pushundo(raw)
+
+
+    async def openDialog(self, msg):
+        self.cites_input.value=self.item.get('citations','')
+        self.value=True
 
 
 class ItemView(jp.QDiv):
@@ -1100,22 +1282,7 @@ def view(request):
         #
         # Cites dialog
         #
-        wp.cites_dialog = base.OokDialog(a=wp,
-                                         full_width=True,
-                                         full_height=True,
-                                         persistent=True,
-                                         title="Edit Cites",
-                                         button_label='Process',
-                                         callback=setCites)
-
-        cas = jp.QCardSection(a=wp.cites_dialog.content)
-        wp.cites_input = jp.QInput(a=cas,
-              type="textarea",
-              input_style="width:100%;height:80vh;resize: none;",
-              input_class="items-stretch",
-              outlined=True,
-              )
-
+        wp.cites_dialog = CitesDialog(a=wp, item=item)
         jp.QBtn(a=wp.drawer_list,
                 label='Edit Cites',
                 icon='ion-git-network',
@@ -1123,7 +1290,9 @@ def view(request):
                 type='a',
                 dialog=wp.cites_dialog,
                 classes="full-width",
-                align="between").on('click', openCites)
+                align="between",
+                click=wp.cites_dialog.openDialog,
+                )
 
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
