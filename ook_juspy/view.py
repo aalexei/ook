@@ -612,13 +612,13 @@ def augmentContext(contexts, currentkey, g):
 
     htmlcontexts = []
     for text in contexts:
-        text = re.sub('=='+currentkey, '</span><q-icon name="lens" color="primary"></q-icon><span>', text)
+        text = re.sub('=='+currentkey, '</span><q-icon name="lens" color="grey-10"></q-icon><span>', text)
         for i,ref in enumerate(re.findall('==\w+', text)):
             node = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=ref[2:]).one
             if node is not None:
-                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-icon name="lens" color="positive"><q-tooltip>{node["title"]}</q-tooltip></q-icon></a><span>', text)
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-icon name="lens" color="green-6"><q-tooltip>{node["title"]}</q-tooltip></q-icon></a><span>', text)
             else:
-                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/citekey/{ref[2:]}"><q-icon name="lens" color="negative"><q-tooltip>{ref[2:]}</q-tooltip></q-icon></a><span>', text)
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/api?cmd=view&citekey={ref[2:]}"><q-icon name="lens" color="orange-6"><q-tooltip>{ref[2:]}</q-tooltip></q-icon></a><span>', text)
 
         text = f'<span>{text}</span>'
         htmlcontexts.append(text)
@@ -1144,10 +1144,10 @@ def view(request):
             if doinode is not None:
                 lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
                 #THEME
-                jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
+                jp.QIcon(a=lk, name="lens", color="green-6", classes="q-mr-sm")
             else:
                 #THEME
-                jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
+                jp.QIcon(a=ql, name="lens", color="orange-6", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
         #
