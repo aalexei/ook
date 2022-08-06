@@ -751,6 +751,101 @@ def parseCitations(data):
 
     return citations
 
+def cleanCitations(raw):
+    '''
+    Clean up text to help with citation import
+    - expand ranges
+    - collapse extra spaces
+    - guess citation keys
+    '''
+    # expand ranges
+    def nranges(m):
+        inside = m.group(1)
+        out = []
+        for bit in inside.split(','):
+            bit=bit.strip()
+            so = re.match('^\d+$', bit)
+            if so:
+                out.append(bit)
+                continue
+            so = re.match('^(\d+)[-–](\d+)$', bit)
+            if so:
+                start = int(so.group(1))
+                end = int(so.group(2))
+                for r in range(start,end+1):
+                    out.append(str(r))
+                continue
+            out.append(bit)
+        return '[' + ','.join(out) + ']'
+
+    # Fist split into cites and refs
+    bits = re.split('\n==',raw, 1)
+    if len(bits)>1:
+        citess = bits[0]
+        refs = []
+        for rs in re.split('==',bits[1]):
+            c,r = re.split('\[', rs, 1)
+            refs.append([c,'['+r.strip()])
+    else:
+        bits = re.split('\n\[',raw, 1)
+        citess = bits[0]
+        if len(bits)>1:
+            refs = [['','['+r.strip()] for r in re.split('\[',bits[1])]
+        else:
+            refs = []
+
+    # clean up cites
+    cites = []
+    for cite in re.split('--+',citess):
+        # collapse multiple spaces
+        cite = re.sub('[\ \t]+',' ', cite.strip())
+        cite = re.sub(r'\[([\d\-–, ]+)\]', nranges, cite)
+        cite = re.sub(r'\n{1}',' ', cite)
+        cites.append(cite)
+
+    # clean up refs and guess citekeys
+    cleanrefs = []
+
+    for ck, ref in refs:
+        year=''
+        name=''
+        page=''
+        ref=ref.strip()
+        ref = re.sub(r'\n',' ', ref)
+        so = re.search('arXiv:(\d+\.\d+)', ref)
+        if so:
+            year = '20'+so.group(1)[:2]
+            page = re.sub('\.','',so.group(1))
+
+        so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
+        if so:
+            name = so.group(0).lower()
+
+        so = re.search('(19\d\d|20\d\d)',ref)
+        if len(year)==0 and so:
+            year = so.group(0)
+            if int(year) > 2025:
+                year = ''
+
+        so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
+        if len(page)==0 and so:
+            page = so.group(1)
+
+        so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
+        if len(page)==0 and so:
+            page = so.group(1)
+
+        so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
+        if len(page)==0 and so:
+            page = so.group(1)
+
+        ref = re.sub(r'\n',' ', ref)
+        cleanrefs.append('=={}{}{} {}'.format(year,name,page,ref))
+
+    clean = '\n--\n'.join(cites)+'\n\n'+'\n'.join(cleanrefs)
+
+    return clean
+
 def relinkCitations(node):
     '''
     Relink the citations based on the 'citations' field of a Document node

@@ -486,7 +486,8 @@ class CitesDialog(base.OokDialog):
               outlined=True,
               )
 
-        self.versions = ['']
+        self.versions = [self.item.get('citations','')]
+        self.cites_input.value=self.versions[0]
         self.current_version = 0
 
         # override actions
@@ -530,21 +531,21 @@ class CitesDialog(base.OokDialog):
     def undo(self, msg):
         self.current_version = max(0, self.current_version-1)
         self.cites_input.value = self.versions[self.current_version]
-        self.setversionbtns()
+        self.setVersionBtns()
 
     def redo(self, msg):
         self.current_version = min(len(self.versions)-1, self.current_version+1)
         self.cites_input.value = self.versions[self.current_version]
-        self.setversionbtns()
+        self.setVersionBtns()
 
-    def pushundo(self, text):
+    def pushUndo(self, text):
         if len(self.versions)>self.current_version+1:
             del self.versions[self.current_version+1:]
         self.versions.append(text)
         self.current_version +=1
-        self.setversionbtns()
+        self.setVersionBtns()
 
-    def setversionbtns(self):
+    def setVersionBtns(self):
         if self.current_version > 0:
             self.undobtn.disable = False
         else:
@@ -568,85 +569,17 @@ class CitesDialog(base.OokDialog):
 
         # Keep copy for undo
         if self.versions[self.current_version]!=raw:
-            self.pushundo(raw)
+            self.pushUndo(raw)
 
-        # collapse multiple spaces
-        raw = re.sub('[\ \t]+',' ', raw)
-
-        # expand ranges
-        def nranges(m):
-            inside = m.group(1)
-            out = []
-            for bit in inside.split(','):
-                bit=bit.strip()
-                print(bit)
-                so = re.match('^\d+$', bit)
-                if so:
-                    out.append(bit)
-                    continue
-                so = re.match('^(\d+)[-–](\d+)$', bit)
-                if so:
-                    start = int(so.group(1))
-                    end = int(so.group(2))
-                    for r in range(start,end+1):
-                        out.append(str(r))
-                    continue
-                out.append(bit)
-            return '[' + ','.join(out) + ']'
-
-        raw = re.sub(r'\[([\d\-–, ]+)\]', nranges, raw)
-
-        bits = re.split('\n\[',raw, 1)
-
-        if len(bits)>1:
-            refs = re.split('\[', bits[1])
-
-            cleanrefs = []
-            for ref in refs:
-                year=''
-                name=''
-                page=''
-                ref=ref.strip()
-                so = re.search('arXiv:(\d+\.\d+)', ref)
-                if so:
-                    year = '20'+so.group(1)[:2]
-                    page = re.sub('\.','',so.group(1))
-
-                so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
-                if so:
-                    name = so.group(0).lower()
-
-                so = re.search('(19\d\d|20\d\d)',ref)
-                if len(year)==0 and so:
-                    year = so.group(0)
-                    if int(year) > 2025:
-                        year = ''
-
-                so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
-                if len(page)==0 and so:
-                    page = so.group(1)
-
-                so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
-                if len(page)==0 and so:
-                    page = so.group(1)
-
-                so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
-                if len(page)==0 and so:
-                    page = so.group(1)
-
-                cleanrefs.append('=={}{}{} [{}'.format(year,name,page,ref))
-
-            raw = bits[0].strip()+'\n\n'+'\n'.join(cleanrefs)
-
-        self.cites_input.value = raw
+        clean = ook.cleanCitations(raw)
+        self.cites_input.value = clean
 
         # Keep copy for undo
-        if self.versions[self.current_version]!=raw:
-            self.pushundo(raw)
+        if self.versions[self.current_version]!=clean:
+            self.pushUndo(clean)
 
 
     async def openDialog(self, msg):
-        self.cites_input.value=self.item.get('citations','')
         self.value=True
 
 
