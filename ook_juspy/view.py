@@ -1245,6 +1245,22 @@ def view(request):
 
 
 
+    elif kind=='Missing':
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+
+        av=jp.QAvatar(a=row, square=True, size="md")
+        jp.Img(a=av, src=f"/static/img/{ook.getIcon(item)}")
+
+        name = item.get('citekey','*no citekey*')
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=name, dense=True)
+        wp.page_title.text=name
+        wp.title=name
+
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="q-pa-sm", text=item.get('reference','*no reference*'))
+
+
+
     elif kind=='Group':
         wp.page_title.text=f"G:{item['name']}"
         wp.title=f"G:{item['name']}"
