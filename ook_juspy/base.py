@@ -6,16 +6,33 @@ from urllib.parse import urlparse
 from functools import wraps
 from ook_core import ook, eek
 
+def defaults(D,**args):
+    '''
+    Return dict D with **args as defaults (i.e. overriden by common keys in D)
+    '''
+    args.update(D)
+    return args
+
 def goto(msg, url):
     msg.page.redirect=url
 
+#
+# User management
+#
 def logout(msg):
+    '''
+    Logout of current session
+    '''
     session = jp.app.state.sessions.get(msg.session_id,{})
     session.pop('loggedin', None)
     msg.page.redirect="/login"
 
 
 def loggedin(request):
+    '''
+    Test if user is logged in
+    Automatically login if request is from localhost
+    '''
     session = jp.app.state.sessions.get(request.session_id, {})
     u = urlparse(str(request.url))
     if 'loggedin' in session:
@@ -30,8 +47,12 @@ def loggedin(request):
         return False
 
 async def loginUser(self, msg):
+    '''
+    login user
+    '''
     session = jp.app.state.sessions.get(msg.session_id,{})
 
+    # TODO actual login code
     # Check credentials
     if msg.page.name.value == 'alexei' and \
        msg.page.password.value == 'my refs':
@@ -42,12 +63,58 @@ async def loginUser(self, msg):
         await asyncio.sleep(1)
         msg.page.password.value = ''
 
-
 def cancelLogin(self, msg):
     msg.page.name.value = ''
     msg.page.password.value = ''
 
+@jp.SetRoute('/login')
+async def login(request):
+    wp = OokPage(title="Login", session_id=request.session_id)
+    wp.page_title.text="Login"
 
+    row = jp.Div(a=wp.content, classes="row items-center justify-center")
+    card = jp.QCard(a=row,
+                  classes="q-mt-lg bg-secondary text-info",
+                  )
+    cas = jp.QCardSection(a=card)
+
+    wp.name = jp.QInputChange(a=cas,
+                        label="Username",
+                        #hint="email address",
+                        filled=True,
+                        autofocus=True,
+
+                       # on_change=loginUser,
+                        #lazy_rules='ondemand',
+                     )
+    wp.password = jp.QInputChange(a=cas,
+                            label="Password",
+                            type="password",
+                            filled=True,
+                            classes="q-mt-sm",
+                            # oninput=loginUser,
+                   )
+    wp.password.on('change',loginUser)
+
+    caa = jp.QCardActions(a=card, align="right")
+
+    jp.QBtn(a=caa,
+            label='Cancel',
+            type="reset",
+            classes="bg-secondary text-info",
+            flat=True,
+            click=cancelLogin)
+    btn = jp.QBtn(a=caa,
+                  label='Login',
+                  classes='bg-dark text-info',
+                  click=loginUser)
+
+    return wp
+
+# TODO improve copy hack
+# another approach
+# var link = document.createElement('a');
+# link.onclick = (function() {alert('clicked');});
 def copyDiv(text):
     '''
     Has to be this way to work on Safari
@@ -59,46 +126,6 @@ def copyDiv(text):
 
     return out
 
-
-@jp.SetRoute('/login')
-async def login(request):
-    wp = OokPage(title="Login", session_id=request.session_id)
-    #wp.info_btn.disable=True
-    wp.page_title.text="Login"
-
-    row = jp.Div(a=wp.content, classes="row items-center justify-center")
-    ca = jp.QCard(a=row,
-                  classes="q-mt-lg",
-                  )
-    cas = jp.QCardSection(a=ca)
-
-    wp.name = jp.QInput(a=cas,
-                     label="Username",
-                     #hint="email address",
-                     filled=True,
-                     )
-    wp.password = jp.QInput(a=cas,
-                            label="Password",
-                            type="password",
-                            filled=True,
-                            classes="q-mt-sm",
-                            #oninput=loginUser,
-                   )
-
-    caa = jp.QCardActions(a=cas, align="right")
-
-    jp.QBtn(a=caa,
-            label='Cancel',
-            type="reset",
-            color='primary',
-            flat=True,
-            click=cancelLogin)
-    btn = jp.QBtn(a=caa,
-                  label='Login',
-                  color='primary',
-                  click=loginUser)
-
-    return wp
 
 async def openDialog(self, msg):
     '''
@@ -120,29 +147,31 @@ async def openDialog(self, msg):
 
 #         self.on('click', default_click)
 
-class Link2(jp.QBtn):
-    def __init__(self, **kwargs):
+# class Link2(jp.QBtn):
+#     def __init__(self, **kwargs):
 
-        super().__init__(**kwargs)
-        self.flat = True
-        self.dense = True
-        self.no_caps = True
-        self.align = 'left'
-        self.padding = "none"
-        #self.stretch = False
-        #self.classes = "text-left"
-        self.type = 'a'
+#         super().__init__(**kwargs)
+#         self.flat = True
+#         self.dense = True
+#         self.no_caps = True
+#         self.align = 'left'
+#         self.padding = "none"
+#         #self.stretch = False
+#         #self.classes = "text-left"
+#         self.type = 'a'
 
 
 class Link(jp.Link):
     def __init__(self, **kwargs):
-        keys = {
-            #'style':'text-decoration:none;color:gray;',
-            #'classes':'q-hoverable',
-            #'color':'dark',
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
+        # keys = {
+        #     #'style':'text-decoration:none;color:gray;',
+        #     #'classes':'q-hoverable',
+        #     #'color':'dark',
+        # }
+        #keys.update(kwargs)
+        super().__init__(**defaults(
+            kwargs,
+        ))
         #self.tex_color = 'text-black'
         # self.on('mouseenter', self.mouseenter)
         # self.on('mouseleave', self.mouseleave)
@@ -156,16 +185,15 @@ class Link(jp.Link):
     #     #print('mouseleave')
     #     pass
 
-class Link4(jp.QDiv):
-    def __init__(self, **kwargs):
-        keys = {
-            'style':'text-decoration:none;',
-            'color':'dark',
-            'clickable': True,
-            'ripple': True,
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
+# class Link4(jp.QDiv):
+#     def __init__(self, **kwargs):
+#         super().__init__(**defaults(
+#             kwargs,
+#             style='text-decoration:none;',
+#             color='dark',
+#             clickable=True,
+#             ripple=True,
+#         ))
 
 
 
@@ -186,7 +214,7 @@ theme={
     # backgrounds
     "dark"      : "#382a42", # bg-0 toolbar/sidebar
     "primary"   : "#313451", # bg-1 page bg
-    "secondary" : "#4c4b6a", # bg-2
+    "secondary" : "#4c4b6a", # bg-2  #35578a
 
     # text
     "info"      : "#ffffff",  # fg-0 normal info
@@ -195,7 +223,7 @@ theme={
 
     # other
     "accent"    : "#fa7d07",
-    "warning"   : "#F2C037",
+    "warning"   : "#ffe59e",
 }
 
 
@@ -216,9 +244,10 @@ class OokPage(jp.QuasarPage):
 
     def __init__(self, **kwargs):
         self.public = False
-        keys = {
-            'css':'''
-            :root {
+        super().__init__(**defaults(
+            kwargs,
+            dark=True, # theming requires dark=True
+            css=''':root {
                 --q-color-dark      : %(dark)s;
                 --q-color-primary   : %(primary)s;
                 --q-color-secondary : %(secondary)s;
@@ -237,13 +266,8 @@ class OokPage(jp.QuasarPage):
             .body--dark a:hover {background-color: #A0A0A020; cursor: pointer;}
             //.body--dark a:hover {cursor: pointer; color: inherit; background: currentColor;opacity:0.75; }
             '''%theme,
-        }
+        ))
 
-        keys.update(kwargs)
-        super().__init__(**keys)
-
-        # theme requires dark=True
-        self.dark=True
         self.data = {'drawer':False}
 
         # get session data, set empty default if start of session
@@ -290,6 +314,7 @@ class OokPage(jp.QuasarPage):
             jp.QItem(a=lis,
                      clickable=False,
                      text=f"User: {session['loggedin']}",
+                     classes="text-positive",
                      )
         qi = jp.QItem(a=lis,
                       clickable=True,
@@ -314,7 +339,7 @@ class OokPage(jp.QuasarPage):
                 round=True,
                 dense=True,
                 icon='menu',
-                click=self.drawer_toggle)
+                click=self.drawerToggle)
 
         self.drawer=jp.QDrawer(a=lay,
                                #v_model="drawer",
@@ -330,7 +355,7 @@ class OokPage(jp.QuasarPage):
 
         jp.QItemLabel(a=sa,
                     text=jp.app.state.G.dbname,
-                    classes="full-width text-center text-positive",
+                    classes="full-width text-center text-positive text-weight-bold",
                     header=True)
 
         pre_list = jp.QList(a=sa)
@@ -384,7 +409,6 @@ class OokPage(jp.QuasarPage):
         post_list = jp.QList(a=sa)
 
 
-
         jp.QSeparator(a=post_list)
         # Dark mode toggle
         # if 'darkmode' not in session:
@@ -408,32 +432,46 @@ class OokPage(jp.QuasarPage):
                 icon='ion-expand',
                 flat=True,
                 type='a',
-                classes="full-width",
+                classes="full-width q-ma-sm",
                 align="between",
-                click=self.fullscreen_mode_toggle)
+                click=self.fullscreenModeToggle)
 
 
         #
         # Page content
         #
         pc = jp.QPageContainer(a=lay)
+
+        # Banner for notifications (not used)
         self.banner = jp.QBanner(a=pc,
                                  rounded=True,
                                  #THEME
-                                 classes="bg-warning",
+                                 classes="bg-warning text-black q-ma-md",
                                  text="",
                                  click=dissmiss,
                                  show=False,
                                  )
-        self.banner.action_slot = jp.QBtn(label="Dissmiss")
+        self.banner.action_slot = jp.QBtn(label="Dissmiss", color="dark")
+
         self.content = jp.QPage(a=pc,
                                 classes="q-px-sm",
                                 )
 
-        self.notification = jp.QNotify(a=self, position='top-right', closeBtn='Close')
+        self.notification = jp.QNotify(a=self,
+                                 icon="info",
+                                 color="warning",
+                                 position="top-right",
+                                 textColor="black",
+                                 )
 
     def run(self, request):
         return self
+
+    def notify(self, message, **kwargs):
+        self.notification.message = message
+        for k,v in kwargs.items():
+            setattr(self.notification,k,v)
+        self.notification.notify=True
 
     def afterNotify(self, msg):
         self.notification.notify=False
@@ -453,10 +491,10 @@ class OokPage(jp.QuasarPage):
         # msg.page.dark = wp.dark_mode_toggle.value
         # await msg.page.set_dark_mode(msg.page.dark)
 
-    async def fullscreen_mode_toggle(self, msg):
+    async def fullscreenModeToggle(self, msg):
         await msg.page.toggle_full_screen()
 
-    async def drawer_toggle(self, msg):
+    async def drawerToggle(self, msg):
         wp = msg.page
         await wp.drawer.run_method('toggle()', msg.websocket)
 
@@ -485,13 +523,15 @@ class GroupChip(Link):
 
 class PersonSpan(Link):
     '''
-    Element to show author or editor name and number of publications
+    Element to show author or editor name, and number of publications
     '''
 
-    def __init__(self, **args):
-        super().__init__(**args)
+    def __init__(self, **kwargs):
+        super().__init__(**defaults(
+            kwargs,
+            #classes="q-pa-xs",
+        ))
 
-        self.classes="q-pa-xs"
         self.href=f"/view/{self.node['uid']}"
         sp=jp.Span(a=self, text=self.node['full'])
 
@@ -505,7 +545,7 @@ class PersonSpan(Link):
                     #outline=True,
                     text=self.node['count'],
                     #THEME
-                    color="indigo-4",
+                    color="secondary",
                 )
         # self.default_slot = sp
 
@@ -689,24 +729,21 @@ def moveToTrash(path):
     shutil.move(path.as_posix(), tpath.as_posix())
 
 
-
 class NodeList(jp.QList):
     '''
     Widget for displaying list of nodes
     '''
+    def __init__(self, **args):
 
-    def __init__(self, **kwargs):
+        super().__init__(**defaults(
+            args,
+            bordered=True,
+            separator=True,
+            classes="col-12",
+            nodes=[],
+        ))
 
-        keys = {
-            "bordered":True,
-            "separator":True,
-            "classes":"col-12",
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
-
-        if 'nodes' in keys:
-            self.setNodes(keys['nodes'])
+        self.setNodes(self.nodes)
 
     def setNodes(self, nodes):
 
@@ -756,7 +793,7 @@ class NodeList(jp.QList):
                 if 'annotate' in n:
                     # File is being annotated currently
                     #THEME
-                    jp.QChip(a=div, square=True, color="indigo-1", dense=True, text=n['annotate'], icon="ion-create")
+                    jp.QChip(a=div, square=True, color="secondary", dense=True, text=n['annotate'], icon="ion-create")
 
                 groups = n.outN('n.kind = "Group"')
                 if len(groups)>0:
@@ -773,7 +810,7 @@ class NodeList(jp.QList):
                            size="1em",
                            value=n.get('rating',0),
                            #THEME
-                           color="indigo-4",
+                           color="negative",
                            classes="q-py-sm")
 
                 rat.item = n
@@ -840,21 +877,17 @@ class OokDialog(jp.QDialog):
     Base dialog to get consistent style
     '''
     def __init__(self, **kwargs):
-
-        keys = {
-            'transition_show':'scale',
-            'transition_hide':'scale',
-            'callback':None,
-            'button_label': 'OK',
-            'title':None,
-        }
-        keys.update(kwargs)
-        super().__init__(**keys)
+        super().__init__(**defaults(
+            kwargs,
+            transition_show='scale',
+            transition_hide='scale',
+            callback=None,
+            button_label='OK',
+            title="",
+        ))
 
         self.card = jp.QCard(a=self, classes="bg-secondary text-info")
-        if self.title is not None:
-            cas = jp.QCardSection(a=self.card, classes="bg-dark")
-            jp.QDiv(a=cas, text=self.title, classes="text-h6")
+        bar = jp.QBar(a=self.card, text=self.title, classes="bg-dark")
         self.content = jp.Div(a=self.card)
 
         self.actions = jp.QCardActions(a=self.card, align="right")

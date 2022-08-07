@@ -1,6 +1,7 @@
 import justpy as jp
 import json, string, re, logging
 import asyncio
+import unicodedata
 import base64
 from pydantic import ValidationError
 from urllib.parse import urlsplit, urlparse
@@ -457,6 +458,131 @@ async def addOpen(self, msg):
     wp.add_dialog.value = True
 
 
+def stripAccents(s):
+   return ''.join(c for c in unicodedata.normalize('NFD', s)
+                  if unicodedata.category(c) != 'Mn')
+
+class CitesDialog(base.OokDialog):
+    '''
+    Dialog to add and modify citations from document
+    '''
+    def __init__(self, a, item):
+        super().__init__(
+            a=a,
+            transition_show='scale',
+            transition_hide='scale',
+            title="Set Cites",
+            full_width=True,
+            full_height=True,
+            persistent=True,
+        )
+        self.item=item
+
+        cas = jp.QCardSection(a=self.content)
+        self.cites_input = jp.QInput(a=cas,
+              type="textarea",
+              input_style="width:100%;height:80vh;resize: none;",
+              input_class="items-stretch",
+              outlined=True,
+              )
+
+        self.versions = [self.item.get('citations','')]
+        self.cites_input.value=self.versions[0]
+        self.current_version = 0
+
+        # override actions
+        self.actions.delete_components()
+        self.undobtn = jp.QBtn(a=self.actions,
+                round=True,
+                icon="undo",
+                disable=True,
+                click=self.undo,
+                )
+        self.redobtn = jp.QBtn(a=self.actions,
+                round=True,
+                icon="redo",
+                disable=True,
+                click=self.redo
+                )
+
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Cancel",
+                v_close_popup=True,
+                classes="bg-secondary text-info")
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Clean",
+                v_close_popup=False,
+                classes="bg-dark text-info",
+                click=self.clean)
+        jp.QBtn(a=self.actions,
+                label="Set Cites",
+                classes="bg-dark text-info",
+                click=self.setCites)
+
+    async def setCites(self, msg):
+        print('setCites')
+        self.item['citations'] = self.cites_input.value
+        self.item.save()
+        ook.relinkCitations(self.item)
+        self.value=False
+
+    def undo(self, msg):
+        self.current_version = max(0, self.current_version-1)
+        self.cites_input.value = self.versions[self.current_version]
+        self.setVersionBtns()
+
+    def redo(self, msg):
+        self.current_version = min(len(self.versions)-1, self.current_version+1)
+        self.cites_input.value = self.versions[self.current_version]
+        self.setVersionBtns()
+
+    def pushUndo(self, text):
+        if len(self.versions)>self.current_version+1:
+            del self.versions[self.current_version+1:]
+        self.versions.append(text)
+        self.current_version +=1
+        self.setVersionBtns()
+
+    def setVersionBtns(self):
+        if self.current_version > 0:
+            self.undobtn.disable = False
+        else:
+            self.undobtn.disable = True
+
+        if self.current_version < len(self.versions)-1:
+            self.redobtn.disable = False
+        else:
+            self.redobtn.disable = True
+
+
+    async def clean(self, msg):
+        '''
+        Clean up citation text, mainly:
+        - expand out numeric ranges
+        - guess citation keys
+        - remove extra spaces
+        '''
+
+        raw = self.cites_input.value
+
+        # Keep copy for undo
+        if self.versions[self.current_version]!=raw:
+            self.pushUndo(raw)
+
+        clean = ook.cleanCitations(raw)
+        self.cites_input.value = clean
+
+        # Keep copy for undo
+        if self.versions[self.current_version]!=clean:
+            self.pushUndo(clean)
+
+
+    async def openDialog(self, msg):
+        self.value=True
+
+
 class ItemView(jp.QDiv):
     def __init__(self, item):
         super().__init__()
@@ -475,7 +601,7 @@ def cleanTitle(text):
     allowed = string.ascii_letters+string.digits+' '+string.punctuation
     return ''.join(x for x in text if x in allowed)
 
-def augmentcontext(contexts, currentkey, g):
+def augmentContext(contexts, currentkey, g):
     '''
     Resolve citations. contexts is a list of citation contexts.
     Citations are marked as ==citekey
@@ -486,13 +612,13 @@ def augmentcontext(contexts, currentkey, g):
 
     htmlcontexts = []
     for text in contexts:
-        text = re.sub('=='+currentkey, '</span><q-icon name="lens" color="primary"></q-icon><span>', text)
+        text = re.sub('=='+currentkey, '</span><q-icon name="lens" color="yellow"></q-icon><span>', text)
         for i,ref in enumerate(re.findall('==\w+', text)):
             node = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=ref[2:]).one
             if node is not None:
-                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-icon name="lens" color="positive"><q-tooltip>{node["title"]}</q-tooltip></q-icon></a><span>', text)
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-icon name="lens" color="green"><q-tooltip>{node["title"]}</q-tooltip></q-icon></a><span>', text)
             else:
-                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/citekey/{ref[2:]}"><q-icon name="lens" color="negative"><q-tooltip>{ref[2:]}</q-tooltip></q-icon></a><span>', text)
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/api?cmd=view&citekey={ref[2:]}"><q-icon name="lens" color="red"><q-tooltip>{ref[2:]}</q-tooltip></q-icon></a><span>', text)
 
         text = f'<span>{text}</span>'
         htmlcontexts.append(text)
@@ -585,7 +711,7 @@ async def filePageReady(self, msg):
     renderPdf("{pdfview.pdf_url}", "{pdfview.pdf_name}");
     ''', msg.websocket)
 
-async def file_save(self, msg):
+async def fileSave(self, msg):
     logging.info("Saving annotations to file '%s'", msg.file_name)
     uid = msg.page.pdfview.pdf_uid
 
@@ -666,7 +792,7 @@ async def file_save(self, msg):
 #     """%wp.item['uid']
 
 @jp.SetRoute('/file/{uid}')
-async def servepdf(request):
+async def servePdf(request):
     if not base.loggedin(request):
        return jp.redirect('/login')
 
@@ -710,7 +836,11 @@ async def copyCitekey(self, msg):
     });
     '''%{'citekey':msg.target.citekey}
     await msg.page.run_javascript(command)
+    msg.page.notify('Link Copied', icon='ion-copy')
 
+#
+# /view/
+#
 @jp.SetRoute('/view/{uid}')
 def view(request):
     if not base.loggedin(request):
@@ -759,8 +889,9 @@ def view(request):
         jp.Div(a=row, classes="col-min q-pa-sm", inner_html=ref)
 
         if 'citekey' in item:
+            #THEME
             chip=jp.QChip(a=row,
-                          color="gray",
+                          #color="gray",
                           square=True,
                           classes="col-min text-body2",
                           )
@@ -775,13 +906,15 @@ def view(request):
 
         if 'doi' in item:
             chip = jp.QChip(a=row, square=True)
+            #THEME
             jp.QAvatar(a=chip, text="doi", color="black", style="color:white;")
             jp.Link(a=chip,
                     href=f"https://doi.org/{item['doi']}",
                     text=item['doi'],
                     style="text-decoration:none;",
                     classes="col-min text-body2",
-                    color="gray")
+                    #color="gray",
+                    )
 
         #
         # Symbols
@@ -799,7 +932,7 @@ def view(request):
                          value=item.get('rating',0),
                          classes="q-mx-sm",
                          size="sm",
-                         color="indigo-4")
+                         color="negative")
         rat.item = item
         rat.on('input', base.ratingChange)
 
@@ -815,7 +948,7 @@ def view(request):
                 icon_right="ion-create",
                 classes="q-mx-sm text-caption",
                 no_caps=True,
-                color="indigo-4",
+                color="secondary",
                 ).on('click', annotateClicked)
 
         #
@@ -858,7 +991,7 @@ def view(request):
                 icon="ion-pricetag",
                 padding="xs",
                 classes="q-mx-sm text-caption",
-                color="indigo-4",
+                color="secondary",
                 ).on('click',groupsClicked)
 
         groups = item.outN('n.kind = "Group"')
@@ -930,9 +1063,10 @@ def view(request):
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
             if '_annotated' in f:
+                #THEME
                 csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
             else:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-indigo-4 text-info")
+                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
             jp.QIcon(a=cs, name="ion-document", size="md")
             jp.Div(a=cs, text=f['mime_type'])
@@ -964,15 +1098,19 @@ def view(request):
         for i,e in enumerate(incites):
             nn = e.start
 
+            citekey = nn.get('citekey', '')
             qi = jp.QItem(a=lst2)
             qis = jp.QItemSection(a=qi)
-            jp.QItemLabel(a=qis, text=nn.get('citekey', ''), header=True)
+            lbl = jp.QItemLabel(a=qis, header=True)
+            jp.Link(a=lbl, href=f'/api?cmd=view&citekey={citekey}', text=citekey)
 
             contexts = e.get('context',[])
-            contexts = augmentcontext(contexts, item.get('citekey','unknowncitekey'), G)
+            contexts = augmentContext(contexts, item.get('citekey','unknowncitekey'), G)
             for context in contexts:
                 qi = jp.QItem(a=lst2)
-                qis = jp.QItemSection(a=qi)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True)
+                jp.QIcon(a=qis, name="comment")
+                qis = jp.QItemSection(a=qi)#, classes="q-pl-md")
                 jp.parse_html(context, a=qis)
 
         #
@@ -982,14 +1120,16 @@ def view(request):
         for e in item.outE('e.kind = "Cite"'):
             if 'context' in e:
                 contexts = e.get('context',[])
-                contexts = augmentcontext(contexts, item.get('citekey','unknowncitekey'), G)
+                contexts = augmentContext(contexts, item.get('citekey','unknowncitekey'), G)
                 for txt in contexts:
                     outcitations.add(txt)
         ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"{len(outcitations)} Citations Out")
         lst2 = jp.QList(a=ex, separator=True, classes="col")
         for c in outcitations:
             qi = jp.QItem(a=lst2)
-            qis = jp.QItemSection(a=qi)
+            qis = jp.QItemSection(a=qi, avatar=True, top=True)
+            jp.QIcon(a=qis, name="comment")
+            qis = jp.QItemSection(a=qi, classes="q-pl-md")
             p=jp.parse_html(c, a=qis)
 
         #
@@ -1001,7 +1141,7 @@ def view(request):
 
         for ref in refs:
             qi = jp.QItem(a=lst2)
-            qis = jp.QItemSection(a=qi)
+            qis = jp.QItemSection(a=qi, classes="q-pl-md")
             ql = jp.QItemLabel(a=qis)
             doinode = None
             if 'doi' in ref:
@@ -1010,10 +1150,10 @@ def view(request):
             if doinode is not None:
                 lk = jp.Link(a=ql, href=f"/view/{doinode['uid']}", style="text-decoration:none;")
                 #THEME
-                jp.QIcon(a=lk, name="lens", color="positive", classes="q-mr-sm")
+                jp.QIcon(a=lk, name="lens", color="green", classes="q-mr-sm")
             else:
                 #THEME
-                jp.QIcon(a=ql, name="lens", color="grey-4", classes="q-mr-sm")
+                jp.QIcon(a=ql, name="lens", color="red", classes="q-mr-sm")
             formattedref = jp.Span(a=ql, inner_html=formatCrossrefRef(ref))
 
         #
@@ -1078,6 +1218,21 @@ def view(request):
                 classes="full-width",
                 align="between").on('click', base.openDialog)
 
+        #
+        # Cites dialog
+        #
+        wp.cites_dialog = CitesDialog(a=wp, item=item)
+        jp.QBtn(a=wp.drawer_list,
+                label='Edit Cites',
+                icon='ion-git-network',
+                flat=True,
+                type='a',
+                dialog=wp.cites_dialog,
+                classes="full-width",
+                align="between",
+                click=wp.cites_dialog.openDialog,
+                )
+
     elif kind=='Person':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         name = ' '.join(item['given']) + ' ' + item['family']
@@ -1094,6 +1249,47 @@ def view(request):
         docs = item.inN('e.kind = "Author"')
         row.add(createDocTable(docs))
 
+
+
+    elif kind=='Missing':
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+
+        av=jp.QAvatar(a=row, square=True, size="lg")
+        jp.Img(a=av, src=f"/static/img/{ook.getIcon(item)}")
+
+        name = item.get('citekey','*no citekey*')
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Missing: {name}")
+        wp.page_title.text=name
+        wp.title=name
+
+        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        jp.Div(a=row, classes="text-h6 q-pa-sm col-12", text=f"Reference:")
+        jp.Div(a=row, classes="q-pa-sm col-12", text=item.get('reference','*no reference*'))
+
+        #
+        # Incomming citations
+        #
+        incites = item.inE('e.kind = "Cite"')
+
+        jp.Div(a=row, classes="text-h6 q-pa-sm col-12", text=f"Citations:")
+        lst2 = jp.QList(a=row, bordered=True, classes="col-12")
+        for i,e in enumerate(incites):
+            nn = e.start
+
+            citekey = nn.get('citekey', '')
+            qi = jp.QItem(a=lst2)
+            qis = jp.QItemSection(a=qi)
+            lbl = jp.QItemLabel(a=qis, header=True)
+            jp.Link(a=lbl, href=f'/api?cmd=view&citekey={citekey}', text=citekey)
+
+            contexts = e.get('context',[])
+            contexts = augmentContext(contexts, item.get('citekey','unknowncitekey'), G)
+            for context in contexts:
+                qi = jp.QItem(a=lst2)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True)
+                jp.QIcon(a=qis, name="comment")
+                qis = jp.QItemSection(a=qi)
+                jp.parse_html(context, a=qis)
 
 
     elif kind=='Group':
@@ -1195,16 +1391,17 @@ def view(request):
                 align="between")
 
             b=jp.QBtn(a=wp.drawer_list,
-                    label=f"Copy citekey",
-                    icon="content_copy",
-                    citekey=f"ook:{parent['citekey']}",
-                    click=copyCitekey,
-                    #type='a',
-                    # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
-                    flat=True,
-                    classes="full-width",
-                    #inner_html=base.copyDiv('ook:'+parent['citekey']),
-                    align="between")
+                      label=f"Copy citekey",
+                      icon="content_copy",
+                      citekey=f"ook:{parent['citekey']}",
+                      click=copyCitekey,
+                      after=wp.afterNotify,
+                      #type='a',
+                      # onclick=f'navigator.clipboard.writeText("ook:{item["citekey"]}")',
+                      flat=True,
+                      classes="full-width",
+                      #inner_html=base.copyDiv('ook:'+parent['citekey']),
+                      align="between")
             #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
             # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
             #           src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
@@ -1247,7 +1444,7 @@ def view(request):
                                   )
 
             wp.on('page_ready', filePageReady)
-            wp.pdfview.on('file_save', file_save)
+            wp.pdfview.on('file_save', fileSave)
 
     else:
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
