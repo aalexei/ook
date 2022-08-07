@@ -5,22 +5,25 @@ from ook_core import ook
 import starlette
 import logging
 
-# cmd=view
-# citekey=xxx/uid=xxx
-# cmd=details
-# citekey=xxx/uid=xxx
-
 
 @jp.SetRoute('/api')
 def api(request):
+    '''
+    Implement an API
+
+    cmd=view & citekey=xxx
+    cmd=details & citekey=xxx or uid=xxx
+    '''
 
     cmd = request.query_params.get('cmd','none')
     G = jp.app.state.G
 
+    #
+    # View
+    #
     if cmd=='view':
         citekey = request.query_params.get('citekey','')
         dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
-
         if len(dnodes) == 1:
             dnode = dnodes.one
             wp = base.OokPage(session_id=request.session_id)
@@ -43,18 +46,23 @@ def api(request):
         else:
             # TODO search for Missing with citekey
             mnode = G.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
+            print(mnode)
             if mnode is not None:
-                wp = jp.WebPage()
+                wp = base.OokPage(session_id=request.session_id)
                 wp.redirect = '/view/%s'%mnode['uid']
                 return wp
             else:
                 raise Exception('citekey %s not found'%citekey)
 
+    #
+    # Details
+    #
     elif cmd=='details':
         citekey = request.query_params.get('citekey',None)
         uid = request.query_params.get('uid',None)
         dnode = getDocumentFromCitekey(citekey)
         if dnode is None:
+            # try to get it from uid
             dnode = getDocumentFromFileUID(uid)
 
         data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}

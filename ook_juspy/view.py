@@ -1248,17 +1248,38 @@ def view(request):
     elif kind=='Missing':
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
 
-        av=jp.QAvatar(a=row, square=True, size="md")
+        av=jp.QAvatar(a=row, square=True, size="lg")
         jp.Img(a=av, src=f"/static/img/{ook.getIcon(item)}")
 
         name = item.get('citekey','*no citekey*')
-        jp.Div(a=row, classes="text-h4 q-pa-sm", text=name, dense=True)
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Missing: {name}")
         wp.page_title.text=name
         wp.title=name
 
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        jp.Div(a=row, classes="q-pa-sm", text=item.get('reference','*no reference*'))
+        jp.Div(a=row, classes="text-h6 q-pa-sm col-12", text=f"Reference:")
+        jp.Div(a=row, classes="q-pa-sm col-12", text=item.get('reference','*no reference*'))
 
+        #
+        # Incomming citations
+        #
+        incites = item.inE('e.kind = "Cite"')
+
+        jp.Div(a=row, classes="text-h6 q-pa-sm col-12", text=f"Citations:")
+        lst2 = jp.QList(a=row, bordered=True, classes="col-12")
+        for i,e in enumerate(incites):
+            nn = e.start
+
+            qi = jp.QItem(a=lst2)
+            qis = jp.QItemSection(a=qi)
+            jp.QItemLabel(a=qis, text=nn.get('citekey', ''), header=True)
+
+            contexts = e.get('context',[])
+            contexts = augmentContext(contexts, item.get('citekey','unknowncitekey'), G)
+            for context in contexts:
+                qi = jp.QItem(a=lst2)
+                qis = jp.QItemSection(a=qi)
+                jp.parse_html(context, a=qis)
 
 
     elif kind=='Group':

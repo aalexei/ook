@@ -870,6 +870,7 @@ def relinkCitations(node):
     logging.debug('Added %d Cite links to existing items', len(citations)-len(missing))
 
     # Add missing references
+    newmissing = 0
     for citekey in missing:
         mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
         if mnode is None:
@@ -877,8 +878,10 @@ def relinkCitations(node):
             # TODO what if there are multiple references to same citekey?
             mnode['reference']=citations[citekey]['reference']
             mnode.save()
+            newmissing+=1
 
         g.Edge(node,'Cite',mnode, context=citations[citekey]['context']).save()
+    logging.debug('Added %d Cite links to Missing items, created %d Missing items', len(missing), newmissing)
 
 
     # Remove unlinked missing references
