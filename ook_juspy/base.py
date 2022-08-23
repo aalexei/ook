@@ -266,6 +266,7 @@ class OokPage(jp.QuasarPage):
             .body--dark a:hover {background-color: #A0A0A020; cursor: pointer;}
             //.body--dark a:hover {cursor: pointer; color: inherit; background: currentColor;opacity:0.75; }
             '''%theme,
+            favicon='/img/ook.png',
         ))
 
         self.data = {'drawer':False}

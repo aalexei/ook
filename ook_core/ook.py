@@ -94,10 +94,6 @@ def hashFile(path, blocksize=1024 * 512):
 
     return comp
 
-def stripAccents(s):
-    # from https://stackoverflow.com/questions/517923/what-is-the-best-way-to-remove-accents-normalize-in-a-python-unicode-string
-    return ''.join(c for c in unicodedata.normalize('NFD', s)
-                    if unicodedata.category(c) != 'Mn')
 
 def stripNonAlnum(text):
     '''
@@ -676,6 +672,154 @@ def metaDiscovery(documentnode):
 # Citations
 #
 
+def stripAccents(s):
+    '''
+    Replace accented characters with non-accented ones
+    '''
+    # this one seems weird to deal with, strip it out
+    out = s.replace(' ́','')
+    out = ''.join( [c for c in unicodedata.normalize('NFD', out)
+                  if unicodedata.category(c) != 'Mn'])
+    #out = out.encode('ascii',errors='ignore').decode()
+    return out
+
+def nranges(m):
+    '''
+    Function to use in re.sub to expand numeric ranges
+    Part of citation parsing
+    '''
+    inside = m.group(1)
+    out = []
+    for bit in inside.split(','):
+        bit=bit.strip()
+        so = re.match('^\d+$', bit)
+        if so:
+            out.append(bit)
+            continue
+        so = re.match('^(\d+)[-–](\d+)$', bit)
+        if so:
+            start = int(so.group(1))
+            end = int(so.group(2))
+            for r in range(start,end+1):
+                out.append(str(r))
+            continue
+        out.append(bit)
+    return '[' + ','.join(out) + ']'
+
+def splitCitesRefs(raw):
+    '''
+    Split citation information into cites and refs strings
+    Part of citation parsing
+    '''
+    # if there is a line beginnig with == use that
+    bits = re.split('\n==',raw, 1)
+    if len(bits)>1:
+        # split was successful
+        citess = bits[0]
+        refss = bits[1]
+    else:
+        # look for line begining with [ as the break
+        bits = re.split('\n\[',raw, 1)
+        citess = bits[0]
+        if len(bits)>1:
+            refss = '['+bits[1]
+        else:
+            # there is no break
+            refss = ''
+
+    return citess, refss
+
+def splitCites(text):
+    '''
+    Split up each citation and expand out numeric ranges
+    Part of citation parsing
+    '''
+    # clean up cites
+    cites = []
+    for cite in re.split('--+',text):
+        # collapse multiple spaces
+        cite = re.sub('[\ \t]+',' ', cite.strip())
+        cite = re.sub(r'\[([\d\-–, ]+)\]', nranges, cite)
+        cite = re.sub(r'\n{1}',' ', cite)
+        cites.append(cite)
+
+    return cites
+
+def guessKey(R):
+    '''
+    Guess year, name and page to form citekey
+    Part of citation parsing
+    '''
+    # find year, name, and page
+    year=''
+    name=''
+    page=''
+    ref = R['ref']
+    ref = re.sub(r'\n',' ', ref)
+    so = re.search('arXiv:(\d+\.\d+)', ref)
+    if so:
+        year = '20'+so.group(1)[:2]
+        page = re.sub('\.','',so.group(1))
+
+    so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
+    if so:
+        name = so.group(0).lower()
+
+    so = re.search('(19\d\d|20\d\d)',ref)
+    if len(year)==0 and so:
+        year = so.group(0)
+        if int(year) > 2025:
+            year = ''
+
+    so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    ref = re.sub(r'\n',' ', ref)
+    R['year'] = year
+    R['name'] = name
+    R['page'] = page
+    R['key'] = f'{year}{name}{page}'
+
+def splitRefs(text):
+    '''
+    Split up each ref and guess year, name and page for key
+    Part of citation parsing
+    '''
+    refs = []
+    ck = ''
+    for r in re.split('(?===|\[\d+\])',text):
+        r = r.strip()
+        if len(r)==0:
+            continue
+        if r[:2]=='==':
+            # this is a citekey for the next item
+            ck = r[2:]
+            continue
+        else:
+            so = re.search('\[(\d+)\](.*)',r)
+            if so:
+                ref = {'key':ck.strip(), 'local':int(so.group(1)), 'ref':so.group(2).strip()}
+            # reset citekey for next item
+            ck = ''
+        refs.append(ref)
+
+    refs.sort(key=lambda r:r['local'])
+
+    for ref in refs:
+        guessKey(ref)
+
+    return refs
+
+
 def parseCitations(data):
     '''
     Parse citation data field of the form:
@@ -758,91 +902,14 @@ def cleanCitations(raw):
     - collapse extra spaces
     - guess citation keys
     '''
-    # expand ranges
-    def nranges(m):
-        inside = m.group(1)
-        out = []
-        for bit in inside.split(','):
-            bit=bit.strip()
-            so = re.match('^\d+$', bit)
-            if so:
-                out.append(bit)
-                continue
-            so = re.match('^(\d+)[-–](\d+)$', bit)
-            if so:
-                start = int(so.group(1))
-                end = int(so.group(2))
-                for r in range(start,end+1):
-                    out.append(str(r))
-                continue
-            out.append(bit)
-        return '[' + ','.join(out) + ']'
 
-    # Fist split into cites and refs
-    bits = re.split('\n==',raw, 1)
-    if len(bits)>1:
-        citess = bits[0]
-        refs = []
-        for rs in re.split('==',bits[1]):
-            c,r = re.split('\[', rs, 1)
-            refs.append([c,'['+r.strip()])
-    else:
-        bits = re.split('\n\[',raw, 1)
-        citess = bits[0]
-        if len(bits)>1:
-            refs = [['','['+r.strip()] for r in re.split('\[',bits[1])]
-        else:
-            refs = []
+    citess, refss = splitCitesRefs(raw)
+    cites = splitCites(citess)
+    refs = splitRefs(refss)
 
-    # clean up cites
-    cites = []
-    for cite in re.split('--+',citess):
-        # collapse multiple spaces
-        cite = re.sub('[\ \t]+',' ', cite.strip())
-        cite = re.sub(r'\[([\d\-–, ]+)\]', nranges, cite)
-        cite = re.sub(r'\n{1}',' ', cite)
-        cites.append(cite)
-
-    # clean up refs and guess citekeys
-    cleanrefs = []
-
-    for ck, ref in refs:
-        year=''
-        name=''
-        page=''
-        ref=ref.strip()
-        ref = re.sub(r'\n',' ', ref)
-        so = re.search('arXiv:(\d+\.\d+)', ref)
-        if so:
-            year = '20'+so.group(1)[:2]
-            page = re.sub('\.','',so.group(1))
-
-        so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
-        if so:
-            name = so.group(0).lower()
-
-        so = re.search('(19\d\d|20\d\d)',ref)
-        if len(year)==0 and so:
-            year = so.group(0)
-            if int(year) > 2025:
-                year = ''
-
-        so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
-        if len(page)==0 and so:
-            page = so.group(1)
-
-        so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
-        if len(page)==0 and so:
-            page = so.group(1)
-
-        so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
-        if len(page)==0 and so:
-            page = so.group(1)
-
-        ref = re.sub(r'\n',' ', ref)
-        cleanrefs.append('=={}{}{} {}'.format(year,name,page,ref))
-
-    clean = '\n--\n'.join(cites)+'\n\n'+'\n'.join(cleanrefs)
+    clean = '\n--\n'.join(cites)+'\n\n'
+    for ref in refs:
+        clean+='=={key} [{local}] {ref}\n'.format(**ref)
 
     return clean
 
