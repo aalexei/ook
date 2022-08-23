@@ -1,0 +1,578 @@
+#+title: Miro
+
+Export and sync cards with Miro
+
+* Init
+
+
+Issue command pyvenv-activate and select env
+
+Or run following:
+#+BEGIN_SRC emacs-lisp :session python
+(pyvenv-activate "../env")
+#+END_SRC
+
+#+BEGIN_SRC python :results output :session miro
+import sys
+if '../' not in sys.path:
+    sys.path.append('../')
+print(sys.path)
+#+END_SRC
+
+#+RESULTS:
+: ['', '/usr/local/Cellar/python@3.9/3.9.13_1/Frameworks/Python.framework/Versions/3.9/lib/python39.zip', '/usr/local/Cellar/python@3.9/3.9.13_1/Frameworks/Python.framework/Versions/3.9/lib/python3.9', '/usr/local/Cellar/python@3.9/3.9.13_1/Frameworks/Python.framework/Versions/3.9/lib/python3.9/lib-dynload', '/Users/alexei/projects/ook/ook-justpy/env/lib/python3.9/site-packages', '../']
+
+Get ook db
+
+#+BEGIN_SRC python :results output :session miro
+from ook_core.graphydb import Graph, NSet
+from ook_core import ook
+from pathlib import Path
+
+def getReference(n):
+    names = [a['full'] for a in ook.getAuthorList(n)]
+    ref = ook.formatReference(n)
+    return ', '.join(names)+f", {ref['name']} {ref['ref']}"
+
+G = Graph("../../house_of_wisdom.ook/graph.db")
+#+END_SRC
+
+#+RESULTS:
+
+Set up Miro
+
+#+BEGIN_SRC python :results output :session miro
+import requests
+from urllib import parse
+
+headers = {
+    "Accept": "application/json",
+    "Content-Type": "application/json",
+    "Authorization": "Bearer eyJtaXJvLm9yaWdpbiI6ImV1MDEifQ_gdJTJ3mOj40TZhZDWdu1ig3HiB8"
+}
+
+def getCards(board):
+    url = f"https://api.miro.com/v2/boards/{board}/items?limit=50&type=card"
+
+    cards = []
+
+    while url is not None:
+        response = requests.get(url, headers=headers).json()
+        cards.extend(response['data'])
+        if 'next' in response['links']:
+            url =  response['links']['next']
+        else:
+            url = None
+
+    return cards
+
+def getTags(board):
+    url = f"https://api.miro.com/v2/boards/{board}/tags"
+    response = requests.get(url, headers=headers)
+    tags = response.json()['data']
+    return tags
+
+def createTags(board,tags):
+    url = f"https://api.miro.com/v2/boards/{board}/tags"
+    for tag in tags:
+        response = requests.post(url, json=tag, headers=headers)
+
+def addTags(board_id, item_id, tag_ids):
+    for tag_id in tag_ids:
+        url = f"https://api.miro.com/v2/boards/{board_id}/items/{item_id}?tag_id={tag_id}"
+        response = requests.post(url, headers=headers)
+#+END_SRC
+
+#+RESULTS:
+
+* Collect items and add them
+
+#+BEGIN_SRC python :results output :session miro
+t1 = G.fetch('(n:Group)', WHERE='n.data.name = "Causal"').one
+t2 = G.fetch('(n:Group)', WHERE='n.data.name = "CausalOrder"').one
+t3 = G.fetch('(n:Group)', WHERE='n.data.name = "ProcessMatrix"').one
+d1 = t1.inN('n.kind = "Document"')
+d2 = t2.inN('n.kind = "Document"')
+d3 = t3.inN('n.kind = "Document"')
+docs = d1 | d2 | d3
+#docs.sort(key=lambda x:x['date'][0], reverse=True)
+#+END_SRC
+
+#+RESULTS:
+
+#+BEGIN_SRC python :results output :session miro
+groups = docs.outN('n.kind = "Group"')
+for g in groups:
+    print(g['name'])
+print(len(docs))
+#+END_SRC
+
+#+RESULTS:
+: Causal
+: CausalOrder
+: ProcessMatrix
+: NonMarkovian
+: QBism
+: SuperChannels
+: MRT
+: metaproblem
+: 149
+
+Set location
+
+#+BEGIN_SRC python :results output :session miro
+WIDTH = 260
+HEIGHT = 130
+years = {}
+first_year = 3000
+for n in docs:
+    year = n['date'][0]
+    years[year]=0
+    first_year = min(year, first_year)
+
+print(first_year,years)
+#+END_SRC
+
+#+RESULTS:
+: 1995 {2016: 0, 2022: 0, 2019: 0, 2020: 0, 1995: 0, 2017: 0, 2021: 0, 2014: 0, 2013: 0, 2009: 0, 2007: 0, 2015: 0, 2012: 0, 2011: 0, 2018: 0, 2006: 0, 2008: 0, 2003: 0}
+
+#+BEGIN_SRC python :results output :session miro
+def getLinks(n):
+    links = [{'name':'Ook local', 'url':'http://localhost:9999/api?cmd=view&citekey={citekey}'.format(**n)}]
+    if 'doi' in n:
+        links.append({'name':'DOI', 'url':'https://doi.org/{doi}'.format(**n)})
+    if 'url' in n:
+        if '.doi.' not in n['url']:
+            links.append({'name':'online', 'url':n['url']})
+    return links
+#+END_SRC
+
+#+RESULTS:
+
+#+BEGIN_SRC python :results output :session miro
+for n in docs:
+    print(n.get('url'))
+    print(n.get('urls'))
+    print()
+#+END_SRC
+
+#+RESULTS:
+
+
+Actual board
+https://miro.com/app/board/uXjVPeR-DXs=/?share_link_id=97743823914
+
+
+
+#+BEGIN_SRC python :results output :session miro
+url = "https://api.miro.com/v2/boards/uXjVPdveOFo%3D/cards"
+for i,n in enumerate(docs[:20]):
+    n['_ref']=getReference(n)
+    n['_links'] = ', '.join(['<a href="{url}">{name}</a>'.format(**l) for l in  getLinks(n)])
+    year = n['date'][0]
+
+    payload = {
+        "data": {
+            "title": "#{citekey}<br />{title}".format(**n),
+            "description": "{_ref}<br />Links: {_links}<br />======== Lines above automatically generated ========<br />".format(**n),
+        },
+        "style": {"cardTheme": "#2d9bf0"},
+        "geometry" : {
+            "width" : WIDTH,
+            "height" : HEIGHT,
+        },
+        "position": {
+            "origin": "center",
+            "x": (WIDTH+10)*years[year],
+            "y": -(HEIGHT+10)*(year-first_year),
+        }
+    }
+    years[year]+=1
+    response = requests.post(url, json=payload, headers=headers)
+
+#+END_SRC
+
+#+RESULTS:
+
+#+BEGIN_SRC python :results output :session miro
+def genPayload(n, pos=None, desc="", size=None, theme=None):
+
+    ref = getReference(n)
+    links = ', '.join(['<a href="{url}">{name}</a>'.format(**l) for l in  getLinks(n)])
+    year = n['date'][0]
+
+    payload = {
+        "data": {
+            "title": "#{citekey}<br />{title}".format(**n),
+            "description": "{ref}<br />Links: {links}<br />--- edit below ---".format(ref=ref, links=links)+desc,
+        },
+    }
+
+    if pos is not None:
+        payload['position'] = {
+            'x' : pos[0],
+            'y' : pos[1]
+        }
+    if size is not None:
+        payload['geometry'] = {
+            'width':size[0],
+            'height':size[1]
+        }
+    if theme is not None:
+        payload['style'] = {
+            'cardTheme' : theme,
+        }
+
+    return payload
+#+END_SRC
+
+#+RESULTS:
+
+
+
+
+
+
+
+
+
+https://link.aps.org/article/10.1103/PhysRevA.101.012346
+
+
+
+
+#+BEGIN_SRC python :results output :session miro
+print(response.text)
+#+END_SRC
+
+#+RESULTS:
+#+begin_example
+{
+  "id" : "3458764531663813569",
+  "type" : "card",
+  "links" : {
+    "self" : "https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531663813569"
+  },
+  "createdAt" : "2022-08-22T03:10:45Z",
+  "createdBy" : {
+    "id" : "3074457361902925465",
+    "type" : "user"
+  },
+  "data" : {
+    "description" : "<p>Seid Koudia, Abdelhakim Gharbi, International Journal of Quantum Information <b>17</b>, 1950055 (2019)</p><br /><br /><p>Links: <a href=\"http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2019koudia1950055\">Ook local</a>, <a href=\"https://www.worldscientific.com/doi/pdf/10.1142/S0219749919500552\">similarity-checking</a></p><br /><br /><p>&#61;&#61;&#61;&#61;&#61;&#61;&#61;&#61; Lines above automatically generated &#61;&#61;&#61;&#61;&#61;&#61;&#61;&#61;</p><br />",
+    "title" : "#2019koudia1950055<br />Superposition of causal orders for quantum discrimination of quantum processes"
+  },
+  "geometry" : {
+    "width" : 260.0,
+    "height" : 100.0
+  },
+  "modifiedAt" : "2022-08-22T03:10:45Z",
+  "modifiedBy" : {
+    "id" : "3074457361902925465",
+    "type" : "user"
+  },
+  "position" : {
+    "x" : 0.0,
+    "y" : 1530.0,
+    "origin" : "center",
+    "relativeTo" : "canvas_center"
+  },
+  "style" : {
+    "cardTheme" : "#2d9bf0"
+  }
+}
+#+end_example
+
+
+
+* Read and Modify
+
+#+BEGIN_SRC python :results output :session miro
+t1 = G.fetch('(n:Group)', WHERE='n.data.name = "Causal"').one
+#t2 = G.fetch('(n:Group)', WHERE='n.data.name = "CausalOrder"').one
+#t3 = G.fetch('(n:Group)', WHERE='n.data.name = "ProcessMatrix"').one
+d1 = t1.inN('n.kind = "Document"')
+#d2 = t2.inN('n.kind = "Document"')
+#d3 = t3.inN('n.kind = "Document"')
+docs = {}
+for n in  d1:
+    docs[n['citekey']] = n
+#print(len(d1),len(d2),len(d3))
+print(len(d1))
+#print(len(d2-d1))
+#print(len(d3-d1))
+#print(len(d1|d2|d3))
+#+END_SRC
+
+#+RESULTS:
+: 178
+
+
+
+#+BEGIN_SRC python :results output :session miro
+cards = getCards('uXjVPdveOFo=')
+print(len(cards))
+#+END_SRC
+
+#+RESULTS:
+: 21
+
+#+BEGIN_SRC python :results output :session miro
+import re
+import datetime
+
+current_year = datetime.date.today().year
+
+WIDTH = 260
+HEIGHT = 130
+
+def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
+    '''
+    Synchronise list of documents with Miro board
+
+    layout = None | YearH | YearV
+    '''
+
+
+    board_cards = getCards(board_id)
+
+    # find the cards with citekeys
+    cards = {}
+    for c in board_cards:
+        so=re.search('#(\d+\w+)', c['data']['title'])
+        if so:
+            citekey = so.group(1)
+            cards[citekey] = c
+
+    card_keys = set(cards.keys())
+    doc_keys = set(docs.keys())
+
+
+    to_export = doc_keys-card_keys
+    to_import = card_keys-doc_keys
+    to_update = card_keys & doc_keys
+
+    # years helps track positioning
+    years={}
+
+    #
+    # Update existing
+    #
+    print('Updating', len(to_update))
+    for citekey in to_update:
+        C = cards[citekey]
+        D = docs[citekey]
+        card_id = C['id']
+
+        desc = C['data'].get('description','')
+
+        descbits = re.split(r'\s*--- edit below ---\s*(<br />)?', desc, maxsplit=1)
+        if len(descbits)==1:
+            # old style division
+            descbits = re.split(r'(<p>)?\s*[&#61;]+\s*Lines above automatically generated\s*[&#61;]+\s*(</p>)?', desc, maxsplit=1)
+
+        # Keep material after edit line
+        keep = descbits[-1]
+
+        year = D['date'][0]
+        years.setdefault(year, 0)
+
+        pos = None
+        size = None
+        theme = None
+        if layout == 'YearV':
+            pos = [
+                (current_year-year)*(WIDTH+10),
+                years[year]*(HEIGHT+10)
+            ]
+        elif layout == 'YearH':
+            pos = [
+                years[year]*(WIDTH+10),
+                (current_year-year)*(HEIGHT+10)
+            ]
+
+        if resize:
+            size = [WIDTH,HEIGHT]
+
+        # redo the title and auto info
+        payload = genPayload(D, desc=keep, pos=pos, size=size, theme=theme)
+
+        years[year]+=1
+
+        url = f"https://api.miro.com/v2/boards/{board_id}/cards/{card_id}"
+        response = requests.patch(url, json=payload, headers=headers)
+
+    #
+    # Add new
+    #
+    print('Creating', len(to_export))
+    for citekey in to_export:
+        D = docs[citekey]
+
+        year = D['date'][0]
+        years.setdefault(year, 0)
+
+        pos = None
+        if layout == 'YearV':
+            pos = [
+                (current_year-year)*(WIDTH+10),
+                years[year]*(HEIGHT+10)
+            ]
+        elif layout == 'YearH':
+            pos = [
+                years[year]*(WIDTH+10),
+                (current_year-year)*(HEIGHT+10)
+            ]
+
+        payload = genPayload(D, size=(WIDTH, HEIGHT), pos=pos)
+
+        years[year]+=1
+
+        url = f"https://api.miro.com/v2/boards/{board_id}/cards"
+        response = requests.post(url, json=payload, headers=headers)
+
+
+    #
+    # To import
+    #
+    # print('Import', len(to_import))
+    # for citekey in to_import:
+    #     C = cards[citekey]
+    #     card_id = C['id']
+
+    #     desc = C['data'].get('description','')
+
+    #     descbits = re.split(r'\s*--- edit below ---\s*(<br />)?', desc, maxsplit=1)
+    #     if len(descbits)==1:
+    #         # old style division
+    #         descbits = re.split(r'(<p>)?\s*[&#61;]+\s*Lines above automatically generated\s*[&#61;]+\s*(</p>)?', desc, maxsplit=1)
+
+    #     # Keep material after edit line
+    #     keep = descbits[-1]
+
+    #     year = D['date'][0]
+    #     years.setdefault(year, 0)
+
+    #     pos = None
+    #     size = None
+    #     theme = None
+    #     if layout == 'YearV':
+    #         pos = [
+    #             (current_year-year)*(WIDTH+10),
+    #             years[year]*(HEIGHT+10)
+    #         ]
+    #     elif layout == 'YearH':
+    #         pos = [
+    #             years[year]*(WIDTH+10),
+    #             (current_year-year)*(HEIGHT+10)
+    #         ]
+
+    #     if resize:
+    #         size = [WIDTH,HEIGHT]
+
+    #     # redo the title and auto info
+    #     payload = genPayload(D, desc=keep, pos=pos, size=size, theme=theme)
+
+    #     years[year]+=1
+
+    #     url = f"https://api.miro.com/v2/boards/{board_id}/cards/{card_id}"
+    #     response = requests.patch(url, json=payload, headers=headers)
+
+#+END_SRC
+
+#+RESULTS:
+
+
+
+#+BEGIN_SRC python :results output :session miro
+syncBoard(docs, 'uXjVPdveOFo=', layout='YearH', resize=True)
+#+END_SRC
+
+#+RESULTS:
+: Updating 17
+: Creating 2
+
+
+
+#+BEGIN_SRC python :results output :session miro
+from pprint import pprint
+pprint(cards[0])
+#+END_SRC
+
+#+RESULTS:
+#+begin_example
+{'createdAt': '2022-08-22T06:28:34Z',
+ 'createdBy': {'id': '3074457361902925465', 'type': 'user'},
+ 'data': {'description': 'Robert R Tucci, International Journal of Modern '
+                         'Physics B <b>09</b>, 295 (1995)<br />Links: <a '
+                         'href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;1995tucci295">Ook '
+                         'local</a>, <a '
+                         'href="https://doi.org/10.1142/s0217979295000148">DOI</a><br '
+                         '/>--- edit below ---<br />',
+          'title': '#1995tucci295<br />Quantum Bayesian Nets'},
+ 'geometry': {'height': 130.0, 'width': 260.0},
+ 'id': '3458764531670041925',
+ 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531670041925'},
+ 'modifiedAt': '2022-08-22T12:13:11Z',
+ 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'},
+ 'position': {'origin': 'center',
+              'relativeTo': 'canvas_center',
+              'x': 270.0,
+              'y': 0.0},
+ 'style': {'cardTheme': '#2d9bf0'},
+ 'type': 'card'}
+#+end_example
+
+
+
+#+begin_example
+
+
+<p><br /></p><ol><li data-list="bullet"><span class="ql-ui"><span class="ql-list-ui"></span></span>one</li><li data-list="bullet"><span class="ql-ui"><span class="ql-list-ui"></span></span>two</li><li data-list="bullet"><span class="ql-ui"><span class="ql-list-ui"></span></span>tree</li></ol>
+
+
+<p>Adding some notes</p><p><br /></p><p>blah <strong>blah</strong> blah</p><p><br /></p><p><br /></p>
+
+<p><br /></p><p>Some <em>notes</em> here <strong>too</strong></p><ol><li data-list="ordered"><span class="ql-ui"><span class="ql-list-ui"></span></span>one</li><li data-list="ordered"><span class="ql-ui"><span class="ql-list-ui"></span></span>two</li></ol>
+
+
+
+
+<p>Some more notes here</p><p><br /></p><p>And here</p>
+#+end_example
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Actual board
+https://miro.com/app/board/uXjVPeR-DXs=/?share_link_id=97743823914
+
+#+BEGIN_SRC python :results output :session miro
+cards1 = getCards('uXjVPeR-DXs=')
+print(len(cards1))
+#+END_SRC
+
+#+RESULTS:
+: 164
+
+#+BEGIN_SRC python :results output :session miro
+syncBoard(docs, 'uXjVPeR-DXs=', resize=True, layout="YearH")
+#+END_SRC
+
+#+RESULTS:
+: New citekey: 2014brukner10
+: New citekey: 2014wolf04216

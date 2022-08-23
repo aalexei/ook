@@ -1,0 +1,445 @@
+#+TITLE: Clean
+
+Clean up citation mini-format
+
+#+NAME: raw
+#+BEGIN_EXAMPLE
+value of the measurement outcome [5, 21–24] and [2-4]. Tricky: [2,23 ,22-24, 7]
+--
+And some
+set of notes [5] that
+is split up
+
+[26] P. A. Gu ́erin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.[23] M. Ara ́ujo, F. Costa, and C. Brukner, “Computational advantage from quantum-controlled ordering ofgates,”Physical review letters113no. 25, (2014) 250402. ==2018oreshkov180107594 [31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) . [24] M. Ara ́ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, andˇC. Brukner, “Witnessing causal nonseparability,”New Journal of Physics17no. 10, (2015) 102001.
+[20] O. Oreshkov, F. Costa, and C. Brukner, “Quantum correlations with no causal order,”Nature Commun.3(2012) 1092,arXiv:1105.4464 [quant-ph].[31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .
+#+END_EXAMPLE
+
+#+NAME: raw2
+#+BEGIN_EXAMPLE
+value of the measurement outcome [5,21,22,23,24] and [2,3,4]. Tricky: [2,23,22,23,24,7]
+-----
+And some
+set of notes [5] that
+is split up
+--
+Ref [26]
+is
+
+      good
+
+==2016erin [26] P. A. Gúerin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.
+==2014ara20 [23] M. Ara ́ujo, F. Costa, and C. Brukner, “Computational advantage from quantum-controlled ordering ofgates,”Physical review letters113no. 25, (2014) 250402.
+==2015ara20 [24] M. Ara ́ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, andˇC. Brukner, “Witnessing causal nonseparability,”New Journal of Physics17no. 10, (2015) 102001.
+==2011oreshkov11054464 [20] O. Oreshkov, F. Costa, and C. Brukner, “Quantum correlations with no causal order,”Nature Commun.3(2012) 1092,arXiv:1105.4464 [quant-ph].
+==2018oreshkov180107594 [31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .
+#+END_EXAMPLE
+
+#+BEGIN_SRC python :results output :type verbatim :session clean :var raw=raw
+import re
+import unicodedata
+
+def stripAccents(s):
+    out = s.replace(' ́','')
+    out = ''.join( [c for c in unicodedata.normalize('NFD', out)
+                  if unicodedata.category(c) != 'Mn'])
+    out = out.encode('ascii',errors='ignore').decode()
+    return out
+
+
+# expand ranges
+def nranges(m):
+    inside = m.group(1)
+    out = []
+    for bit in inside.split(','):
+        bit=bit.strip()
+        so = re.match('^\d+$', bit)
+        if so:
+            out.append(bit)
+            continue
+        so = re.match('^(\d+)[-–](\d+)$', bit)
+        if so:
+            start = int(so.group(1))
+            end = int(so.group(2))
+            for r in range(start,end+1):
+                out.append(str(r))
+            continue
+        out.append(bit)
+    return '[' + ','.join(out) + ']'
+
+# Fist split into cites and refs
+# if there is a line beginnig with == use that
+bits = re.split('\n==',raw, 1)
+if len(bits)>1:
+    citess = bits[0]
+    refs = []
+    for rs in re.split('==',bits[1]):
+        c,r = re.split('\[', rs, 1)
+        refs.append([c,'['+r.strip()])
+else:
+    # use line beginning with [ as the break
+    bits = re.split('\n\[',raw, 1)
+    citess = bits[0]
+    if len(bits)>1:
+        refs = [['','['+r.strip()] for r in re.split('\[',bits[1])]
+    else:
+        # there is no break
+        refs = []
+
+# clean up cites
+cites = []
+for cite in re.split('--+',citess):
+    # collapse multiple spaces
+    cite = re.sub('[\ \t]+',' ', cite.strip())
+    cite = re.sub(r'\[([\d\-–, ]+)\]', nranges, cite)
+    cite = re.sub(r'\n{1}',' ', cite)
+    cites.append(cite)
+
+# clean up refs and guess citekeys
+cleanrefs = []
+
+for ck, ref in refs:
+    # find year, name, and page
+    year=''
+    name=''
+    page=''
+    ref=ref.strip()
+    ref = re.sub(r'\n',' ', ref)
+    so = re.search('arXiv:(\d+\.\d+)', ref)
+    if so:
+        year = '20'+so.group(1)[:2]
+        page = re.sub('\.','',so.group(1))
+
+    so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
+    if so:
+        name = so.group(0).lower()
+
+    so = re.search('(19\d\d|20\d\d)',ref)
+    if len(year)==0 and so:
+        year = so.group(0)
+        if int(year) > 2025:
+            year = ''
+
+    so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    ref = re.sub(r'\n',' ', ref)
+    #cleanrefs.append('=={}{}{} {}'.format(year,name,page,stripAccents(ref)))
+    cleanrefs.append('=={}{}{} {}'.format(year,name,page,ref))
+
+clean = '\n--\n'.join(cites)+'\n\n'+'\n'.join(cleanrefs)
+
+
+print(clean)
+
+#+END_SRC
+
+
+Another try
+
+
+#+BEGIN_SRC python :results output :type verbatim :session clean :var raw=raw
+import re
+import unicodedata
+
+def stripAccents(s):
+    '''
+    Replace accented characters with non-accented ones
+    '''
+    # this one seems weird to deal with, strip it out
+    out = s.replace(' ́','')
+    out = ''.join( [c for c in unicodedata.normalize('NFD', out)
+                  if unicodedata.category(c) != 'Mn'])
+    #out = out.encode('ascii',errors='ignore').decode()
+    return out
+
+def nranges(m):
+    '''
+    Function to use in re.sub to expand numeric ranges
+    Part of citation parsing
+    '''
+    inside = m.group(1)
+    out = []
+    for bit in inside.split(','):
+        bit=bit.strip()
+        so = re.match('^\d+$', bit)
+        if so:
+            out.append(bit)
+            continue
+        so = re.match('^(\d+)[-–](\d+)$', bit)
+        if so:
+            start = int(so.group(1))
+            end = int(so.group(2))
+            for r in range(start,end+1):
+                out.append(str(r))
+            continue
+        out.append(bit)
+    return '[' + ','.join(out) + ']'
+
+def splitCitesRefs(raw):
+    '''
+    Split citation information into cites and refs strings
+    Part of citation parsing
+    '''
+    # if there is a line beginnig with == use that
+    bits = re.split('\n==',raw, 1)
+    if len(bits)>1:
+        # split was successful
+        citess = bits[0]
+        refss = bits[1]
+    else:
+        # look for line begining with [ as the break
+        bits = re.split('\n\[',raw, 1)
+        citess = bits[0]
+        if len(bits)>1:
+            refss = '['+bits[1]
+        else:
+            # there is no break
+            refss = ''
+
+    return citess, refss
+
+def splitCites(text):
+    '''
+    Split up each citation and expand out numeric ranges
+    Part of citation parsing
+    '''
+    # clean up cites
+    cites = []
+    for cite in re.split('--+',text):
+        # collapse multiple spaces
+        cite = re.sub('[\ \t]+',' ', cite.strip())
+        cite = re.sub(r'\[([\d\-–, ]+)\]', nranges, cite)
+        cite = re.sub(r'\n{1}',' ', cite)
+        cites.append(cite)
+
+    return cites
+
+def guessKey(R):
+    '''
+    Guess year, name and page to form citekey
+    Part of citation parsing
+    '''
+    # find year, name, and page
+    year=''
+    name=''
+    page=''
+    ref = R['ref']
+    ref = re.sub(r'\n',' ', ref)
+    so = re.search('arXiv:(\d+\.\d+)', ref)
+    if so:
+        year = '20'+so.group(1)[:2]
+        page = re.sub('\.','',so.group(1))
+
+    so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
+    if so:
+        name = so.group(0).lower()
+
+    so = re.search('(19\d\d|20\d\d)',ref)
+    if len(year)==0 and so:
+        year = so.group(0)
+        if int(year) > 2025:
+            year = ''
+
+    so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    so = re.search(r'(\d+)\s*\((20|19)\d\d', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    so = re.search(r'\((20|19)\d\d\)\s*(\d+)\.', ref)
+    if len(page)==0 and so:
+        page = so.group(1)
+
+    ref = re.sub(r'\n',' ', ref)
+    R['year'] = year
+    R['name'] = name
+    R['page'] = page
+    R['key'] = f'{year}{name}{page}'
+
+def splitRefs(text):
+    '''
+    Split up each ref and guess year, name and page for key
+    Part of citation parsing
+    '''
+    refs = []
+    ck = ''
+    for r in re.split('(?===|\[\d+\])',text):
+        r = r.strip()
+        if len(r)==0:
+            continue
+        if r[:2]=='==':
+            # this is a citekey for the next item
+            ck = r[2:]
+            continue
+        else:
+            so = re.search('\[(\d+)\](.*)',r)
+            if so:
+                ref = {'key':ck.strip(), 'local':int(so.group(1)), 'ref':so.group(2).strip()}
+            # reset citekey for next item
+            ck = ''
+        refs.append(ref)
+
+    refs.sort(key=lambda r:r['local'])
+
+    for ref in refs:
+        guessKey(ref)
+
+    return refs
+
+citess, refss = splitCitesRefs(raw)
+cites = splitCites(citess)
+refs = splitRefs(refss)
+
+clean = '\n--\n'.join(cites)+'\n\n'
+for ref in refs:
+    clean+='=={key} [{local}] {ref}\n'.format(**ref)
+
+print(clean)
+#+END_SRC
+
+#+RESULTS:
+#+begin_example
+value of the measurement outcome [5,21,22,23,24] and [2,3,4]. Tricky: [2,23,22,23,24,7]
+--
+And some set of notes [5] that is split up
+
+==2011oreshkov11054464 [20] O. Oreshkov, F. Costa, and C. Brukner, “Quantum correlations with no causal order,”Nature Commun.3(2012) 1092,arXiv:1105.4464 [quant-ph].
+==2014araujo20 [23] M. Ara ́ujo, F. Costa, and C. Brukner, “Computational advantage from quantum-controlled ordering ofgates,”Physical review letters113no. 25, (2014) 250402.
+==2015araujo20 [24] M. Ara ́ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, andˇC. Brukner, “Witnessing causal nonseparability,”New Journal of Physics17no. 10, (2015) 102001.
+==2016guerin [26] P. A. Gu ́erin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.
+==2018oreshkov180107594 [31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .
+==2018oreshkov180107594 [31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .
+#+end_example
+
+
+
+
+
+
+
+
+
+#+BEGIN_SRC python :results output :session clean
+def splitRefs(text):
+    refs = []
+    ck = ''
+    for r in re.split('(?===|\[\d+\])',text):
+        r = r.strip()
+        if len(r)==0:
+            continue
+        if r[:2]=='==':
+            # this is a citekey for the next item
+            ck = r[2:]
+            continue
+        else:
+            so = re.search('\[(\d+)\](.*)',r)
+            if so:
+                ref = {'key':ck.strip(), 'local':int(so.group(1)), 'ref':so.group(2).strip()}
+            # reset citekey for next item
+            ck = ''
+        refs.append(ref)
+    return refs
+
+refs = splitRefs(refss)
+for r in refs:
+    print(r)
+#+END_SRC
+
+#+RESULTS:
+: {'key': '', 'local': 26, 'ref': 'P. A. Gu ́erin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.'}
+: {'key': '', 'local': 23, 'ref': 'M. Ara ́ujo, F. Costa, and C. Brukner, “Computational advantage from quantum-controlled ordering ofgates,”Physical review letters113no. 25, (2014) 250402.'}
+: {'key': '2018oreshkov180107594', 'local': 31, 'ref': 'O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .'}
+: {'key': '', 'local': 24, 'ref': 'M. Ara ́ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, andˇC. Brukner, “Witnessing causal nonseparability,”New Journal of Physics17no. 10, (2015) 102001.'}
+: {'key': '', 'local': 20, 'ref': 'O. Oreshkov, F. Costa, and C. Brukner, “Quantum correlations with no causal order,”Nature Commun.3(2012) 1092,arXiv:1105.4464 [quant-ph].'}
+: {'key': '', 'local': 31, 'ref': 'O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .'}
+
+
+
+
+
+* tricky
+
+#+begin_example
+[26] P. A. Gu ́erin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.
+[23] M. Ara ́ujo, F. Costa, and C. Brukner, “Computational advantage from quantum-controlled ordering ofgates,”Physical review letters113no. 25, (2014) 250402.
+[24] M. Ara ́ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, andˇC. Brukner, “Witnessing causal nonseparability,”New Journal of Physics17no. 10, (2015) 102001.
+[20] O. Oreshkov, F. Costa, and C. Brukner, “Quantum correlations with no causal order,”Nature Commun.3(2012) 1092,arXiv:1105.4464 [quant-ph].
+[31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .
+[32] S. Salek, D. Ebler, and G. Chiribella, “Quantum communication in a superposition of causal orders,”arXivpreprint arXiv:1809.06655(2018) .
+[26] P. A. Gu ́erin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.
+[31] G. Chiribella, G. M. D’Ariano, and P. Perinotti.Theoretical framework for quantum networks.Phys. Rev. A, 80(2):022339, August 2009. DOI:10.1103/PhysRevA.80.022339.
+[32] Felix A. Pollock, César Rodríguez-Rosario,Thomas Frauenheim, Mauro Paternostro, andKavan Modi. Non-markovian quantum pro-cesses: Complete framework and efficientcharacterization.Physical Review A, 97(1):012127–, 01 2018. DOI: 10.1103/Phys-RevA.97.012127. URLhttps://link.aps.org/doi/10.1103/PhysRevA.97.012127.
+[41] F. Costa and S. Shrapnel. Quantum causal mod-elling.New Journal of Physics, 18(6):063032,2016. DOI: 10.1088/1367-2630/18/6/063032.
+[42] Christina Giarmatzi and Fabio Costa. Aquantum causal discovery algorithm.npjQuantum Information, 4(1):17, 2018. DOI:10.1038/s41534-018-0062-6. URLhttps://doi.org/10.1038/s41534-018-0062-6.
+[43] Felix A. Pollock, César Rodríguez-Rosario,Thomas Frauenheim, Mauro Paternostro, andKavan Modi. Operational markov condition forquantum processes.Physical Review Letters, 120(4):040405–, 01 2018. DOI: 10.1103/PhysRev-Lett.120.040405. URLhttps://link.aps.org/doi/10.1103/PhysRevLett.120.040405.
+[6] M. Ara´ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, and ˇC. Brukner, “Witnessing causal nonseparability,” New Journal of Physics 17 no. 10, (2015) 102001.
+[4] G. Chiribella, “Perfect discrimination of no-signalling channels via quantum superposition of causal structures,” Phys. Rev. A 86 (Oct, 2012) 040301. https: //link.aps.org/doi/10.1103/PhysRevA.86.040301.
+[9] C. Branciard, M. Ara´ujo, A. Feix, F. Costa, and ˇ C. Brukner, “The simplest causal inequalities and their violation,” New Journal of Physics 18 no. 1, (2016) 013008.
+[14] R. Silva, Y. Guryanova, A. J. Short, P. Skrzypczyk, N. Brunner, and S. Popescu,“Connecting processes with indefinite causal order and multi-time quantum states,” New Journal of Physics 19 no. 10, (2017) 103022.
+[19] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes with indefinite causal structure in quantum mechanics,” Quantum 3 (Dec., 2019) 206. https://doi.org/10.22331/q-2019-12-02-206.
+[21] E. Castro-Ruiz, F. Giacomini, and ˇC. Brukner, “Dynamics of quantum causal structures,” Physical Review X 8 no. 1, (2018) 011047.
+[24] J. Wechs, A. A. Abbott, and C. Branciard,“On the definition and characterisation of multipartite causal (non)separability,” New Journal of Physics 21 no. 1, (Jan, 2019) 013027. https://doi.org/10.1088%2F1367-2630%2Faaf352.
+[26] A. Feix, M. Ara´ujo, and ˇC. Brukner, “Quantum superposition of the order of parties as a communication resource,” Phys. Rev. A 92 (Nov, 2015) 052326. https: //link.aps.org/doi/10.1103/PhysRevA.92.052326.
+[38] R. R. Tucci, “Factorization of quantum density matrices according to bayesian and markov networks,” arXiv:quant-ph/0701201.
+[70] P. Forr´e and J. M. Mooij,“Markov properties for graphical models with cycles and latent variables,” arXiv preprint arXiv:1710.08775 (2017)
+[71] P. Forr´e and J. M. Mooij,“Causal calculus in the presence of cycles, latent confounders and selection bias,” arXiv preprint arXiv:1901.00433 (2019) .
+#+end_example
+
+
+
+* other
+
+
+Raw screen -> parsed screen (cites, key, local, citation)
+#+BEGIN_SRC python :results output :session clean
+chars = "Gu ́eriˇn£"
+
+#print( [(ord(c),c) for c in chars] )
+
+print( [c for c in chars.replace(' ́','') if ord(c)<128])
+
+print(chars.replace(' ́','').encode('ascii',errors='ignore').decode())
+
+print(stripAccents(chars))
+
+#print(chars.encode('utf8',errors='ignore'))
+#print(chars.replace(' ́',''))
+#print(type(' ́'))
+#+END_SRC
+
+#+RESULTS:
+: ['G', 'u', 'e', 'r', 'i', 'n']
+: Guerin
+: Gu erin
+
+
+
+#+BEGIN_EXAMPLE
+value of the measurement outcome [5,21,22,23,24] and [2,3,4]. Tricky: [2,23,22,23,24,7]
+-----
+And some
+set of notes [5] that
+is split up
+--
+Ref [26]
+is
+
+      good
+
+==2016erin [26] P. A. Gúerin, A. Feix, M. Ara ́ujo, and i. c. v. Brukner, “Exponential communication complexity advantagefrom quantum superposition of the direction of communication,”Phys. Rev. Lett.117(Sep, 2016) 100502.https://link.aps.org/doi/10.1103/PhysRevLett.117.100502.
+==2014ara20 [23] M. Ara ́ujo, F. Costa, and C. Brukner, “Computational advantage from quantum-controlled ordering ofgates,”Physical review letters113no. 25, (2014) 250402.
+==2015ara20 [24] M. Ara ́ujo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, andˇC. Brukner, “Witnessing causal nonseparability,”New Journal of Physics17no. 10, (2015) 102001.
+==2011oreshkov11054464 [20] O. Oreshkov, F. Costa, and C. Brukner, “Quantum correlations with no causal order,”Nature Commun.3(2012) 1092,arXiv:1105.4464 [quant-ph].
+==2018oreshkov180107594 [31] O. Oreshkov, “Time-delocalized quantum subsystems and operations: on the existence of processes within definite causal structure in quantum mechanics,”arXiv preprint arXiv:1801.07594(2018) .
+#+END_EXAMPLE
