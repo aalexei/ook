@@ -394,6 +394,7 @@ for r in refs:
 [38] R. R. Tucci, “Factorization of quantum density matrices according to bayesian and markov networks,” arXiv:quant-ph/0701201.
 [70] P. Forr´e and J. M. Mooij,“Markov properties for graphical models with cycles and latent variables,” arXiv preprint arXiv:1710.08775 (2017)
 [71] P. Forr´e and J. M. Mooij,“Causal calculus in the presence of cycles, latent confounders and selection bias,” arXiv preprint arXiv:1901.00433 (2019) .
+==2014rivas094001 [3] Á. Rivas, S. F. Huelga, and M. B. Plenio, Quantum nonMarkovianity: characterization, quantification and detection, Rep. Prog. Phys. 77, 094001 (2014). https://doi.org/10.1088/0034-4885/77/9/094001
 #+end_example
 
 

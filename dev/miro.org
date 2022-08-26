@@ -12,6 +12,9 @@ Or run following:
 (pyvenv-activate "../env")
 #+END_SRC
 
+#+RESULTS:
+: ""
+
 #+BEGIN_SRC python :results output :session miro
 import sys
 if '../' not in sys.path:
@@ -21,6 +24,7 @@ print(sys.path)
 
 #+RESULTS:
 : ['', '/usr/local/Cellar/python@3.9/3.9.13_1/Frameworks/Python.framework/Versions/3.9/lib/python39.zip', '/usr/local/Cellar/python@3.9/3.9.13_1/Frameworks/Python.framework/Versions/3.9/lib/python3.9', '/usr/local/Cellar/python@3.9/3.9.13_1/Frameworks/Python.framework/Versions/3.9/lib/python3.9/lib-dynload', '/Users/alexei/projects/ook/ook-justpy/env/lib/python3.9/site-packages', '../']
+
 
 Get ook db
 
@@ -39,11 +43,20 @@ G = Graph("../../house_of_wisdom.ook/graph.db")
 
 #+RESULTS:
 
-Set up Miro
+Set up Miro API methods
 
 #+BEGIN_SRC python :results output :session miro
 import requests
 from urllib import parse
+import re
+import datetime
+from collections import Counter
+
+current_year = datetime.date.today().year
+
+# Default card size
+WIDTH = 260
+HEIGHT = 130
 
 headers = {
     "Accept": "application/json",
@@ -81,63 +94,12 @@ def addTags(board_id, item_id, tag_ids):
     for tag_id in tag_ids:
         url = f"https://api.miro.com/v2/boards/{board_id}/items/{item_id}?tag_id={tag_id}"
         response = requests.post(url, headers=headers)
-#+END_SRC
 
-#+RESULTS:
 
-* Collect items and add them
-
-#+BEGIN_SRC python :results output :session miro
-t1 = G.fetch('(n:Group)', WHERE='n.data.name = "Causal"').one
-t2 = G.fetch('(n:Group)', WHERE='n.data.name = "CausalOrder"').one
-t3 = G.fetch('(n:Group)', WHERE='n.data.name = "ProcessMatrix"').one
-d1 = t1.inN('n.kind = "Document"')
-d2 = t2.inN('n.kind = "Document"')
-d3 = t3.inN('n.kind = "Document"')
-docs = d1 | d2 | d3
-#docs.sort(key=lambda x:x['date'][0], reverse=True)
-#+END_SRC
-
-#+RESULTS:
-
-#+BEGIN_SRC python :results output :session miro
-groups = docs.outN('n.kind = "Group"')
-for g in groups:
-    print(g['name'])
-print(len(docs))
-#+END_SRC
-
-#+RESULTS:
-: Causal
-: CausalOrder
-: ProcessMatrix
-: NonMarkovian
-: QBism
-: SuperChannels
-: MRT
-: metaproblem
-: 149
-
-Set location
-
-#+BEGIN_SRC python :results output :session miro
-WIDTH = 260
-HEIGHT = 130
-years = {}
-first_year = 3000
-for n in docs:
-    year = n['date'][0]
-    years[year]=0
-    first_year = min(year, first_year)
-
-print(first_year,years)
-#+END_SRC
-
-#+RESULTS:
-: 1995 {2016: 0, 2022: 0, 2019: 0, 2020: 0, 1995: 0, 2017: 0, 2021: 0, 2014: 0, 2013: 0, 2009: 0, 2007: 0, 2015: 0, 2012: 0, 2011: 0, 2018: 0, 2006: 0, 2008: 0, 2003: 0}
-
-#+BEGIN_SRC python :results output :session miro
 def getLinks(n):
+    '''
+    Get a list of links for the Document node
+    '''
     links = [{'name':'Ook local', 'url':'http://localhost:9999/api?cmd=view&citekey={citekey}'.format(**n)}]
     if 'doi' in n:
         links.append({'name':'DOI', 'url':'https://doi.org/{doi}'.format(**n)})
@@ -145,57 +107,13 @@ def getLinks(n):
         if '.doi.' not in n['url']:
             links.append({'name':'online', 'url':n['url']})
     return links
-#+END_SRC
-
-#+RESULTS:
-
-#+BEGIN_SRC python :results output :session miro
-for n in docs:
-    print(n.get('url'))
-    print(n.get('urls'))
-    print()
-#+END_SRC
-
-#+RESULTS:
 
 
-Actual board
-https://miro.com/app/board/uXjVPeR-DXs=/?share_link_id=97743823914
-
-
-
-#+BEGIN_SRC python :results output :session miro
-url = "https://api.miro.com/v2/boards/uXjVPdveOFo%3D/cards"
-for i,n in enumerate(docs[:20]):
-    n['_ref']=getReference(n)
-    n['_links'] = ', '.join(['<a href="{url}">{name}</a>'.format(**l) for l in  getLinks(n)])
-    year = n['date'][0]
-
-    payload = {
-        "data": {
-            "title": "#{citekey}<br />{title}".format(**n),
-            "description": "{_ref}<br />Links: {_links}<br />======== Lines above automatically generated ========<br />".format(**n),
-        },
-        "style": {"cardTheme": "#2d9bf0"},
-        "geometry" : {
-            "width" : WIDTH,
-            "height" : HEIGHT,
-        },
-        "position": {
-            "origin": "center",
-            "x": (WIDTH+10)*years[year],
-            "y": -(HEIGHT+10)*(year-first_year),
-        }
-    }
-    years[year]+=1
-    response = requests.post(url, json=payload, headers=headers)
-
-#+END_SRC
-
-#+RESULTS:
-
-#+BEGIN_SRC python :results output :session miro
-def genPayload(n, pos=None, desc="", size=None, theme=None):
+def genPayload(n, desc="", pos=None, size=None, theme=None):
+    '''
+    Generate payload for REST API create and update
+    title and part of description is always reset
+    '''
 
     ref = getReference(n)
     links = ', '.join(['<a href="{url}">{name}</a>'.format(**l) for l in  getLinks(n)])
@@ -224,115 +142,18 @@ def genPayload(n, pos=None, desc="", size=None, theme=None):
         }
 
     return payload
-#+END_SRC
-
-#+RESULTS:
 
 
-
-
-
-
-
-
-
-https://link.aps.org/article/10.1103/PhysRevA.101.012346
-
-
-
-
-#+BEGIN_SRC python :results output :session miro
-print(response.text)
-#+END_SRC
-
-#+RESULTS:
-#+begin_example
-{
-  "id" : "3458764531663813569",
-  "type" : "card",
-  "links" : {
-    "self" : "https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531663813569"
-  },
-  "createdAt" : "2022-08-22T03:10:45Z",
-  "createdBy" : {
-    "id" : "3074457361902925465",
-    "type" : "user"
-  },
-  "data" : {
-    "description" : "<p>Seid Koudia, Abdelhakim Gharbi, International Journal of Quantum Information <b>17</b>, 1950055 (2019)</p><br /><br /><p>Links: <a href=\"http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2019koudia1950055\">Ook local</a>, <a href=\"https://www.worldscientific.com/doi/pdf/10.1142/S0219749919500552\">similarity-checking</a></p><br /><br /><p>&#61;&#61;&#61;&#61;&#61;&#61;&#61;&#61; Lines above automatically generated &#61;&#61;&#61;&#61;&#61;&#61;&#61;&#61;</p><br />",
-    "title" : "#2019koudia1950055<br />Superposition of causal orders for quantum discrimination of quantum processes"
-  },
-  "geometry" : {
-    "width" : 260.0,
-    "height" : 100.0
-  },
-  "modifiedAt" : "2022-08-22T03:10:45Z",
-  "modifiedBy" : {
-    "id" : "3074457361902925465",
-    "type" : "user"
-  },
-  "position" : {
-    "x" : 0.0,
-    "y" : 1530.0,
-    "origin" : "center",
-    "relativeTo" : "canvas_center"
-  },
-  "style" : {
-    "cardTheme" : "#2d9bf0"
-  }
-}
-#+end_example
-
-
-
-* Read and Modify
-
-#+BEGIN_SRC python :results output :session miro
-t1 = G.fetch('(n:Group)', WHERE='n.data.name = "Causal"').one
-#t2 = G.fetch('(n:Group)', WHERE='n.data.name = "CausalOrder"').one
-#t3 = G.fetch('(n:Group)', WHERE='n.data.name = "ProcessMatrix"').one
-d1 = t1.inN('n.kind = "Document"')
-#d2 = t2.inN('n.kind = "Document"')
-#d3 = t3.inN('n.kind = "Document"')
-docs = {}
-for n in  d1:
-    docs[n['citekey']] = n
-#print(len(d1),len(d2),len(d3))
-print(len(d1))
-#print(len(d2-d1))
-#print(len(d3-d1))
-#print(len(d1|d2|d3))
-#+END_SRC
-
-#+RESULTS:
-: 178
-
-
-
-#+BEGIN_SRC python :results output :session miro
-cards = getCards('uXjVPdveOFo=')
-print(len(cards))
-#+END_SRC
-
-#+RESULTS:
-: 21
-
-#+BEGIN_SRC python :results output :session miro
-import re
-import datetime
-
-current_year = datetime.date.today().year
-
-WIDTH = 260
-HEIGHT = 130
-
-def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
+def syncBoard(nodes, board_id, layout=None, resize=False, theme=None):
     '''
     Synchronise list of documents with Miro board
 
     layout = None | YearH | YearV
     '''
 
+    docs={}
+    for n in nodes:
+        docs[n['citekey']] = n
 
     board_cards = getCards(board_id)
 
@@ -353,7 +174,7 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
     to_update = card_keys & doc_keys
 
     # years helps track positioning
-    years={}
+    years=Counter()
 
     #
     # Update existing
@@ -375,7 +196,6 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
         keep = descbits[-1]
 
         year = D['date'][0]
-        years.setdefault(year, 0)
 
         pos = None
         size = None
@@ -392,15 +212,17 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
             ]
 
         if resize:
-            size = [WIDTH,HEIGHT]
+            size = (WIDTH,HEIGHT)
 
         # redo the title and auto info
         payload = genPayload(D, desc=keep, pos=pos, size=size, theme=theme)
 
-        years[year]+=1
+        years.update([year])
 
         url = f"https://api.miro.com/v2/boards/{board_id}/cards/{card_id}"
-        response = requests.patch(url, json=payload, headers=headers)
+        response = requests.patch(url, json=payload, headers=headers).json()
+        if response['type'] == 'error':
+            print(response)
 
     #
     # Add new
@@ -410,7 +232,6 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
         D = docs[citekey]
 
         year = D['date'][0]
-        years.setdefault(year, 0)
 
         pos = None
         if layout == 'YearV':
@@ -424,13 +245,14 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
                 (current_year-year)*(HEIGHT+10)
             ]
 
-        payload = genPayload(D, size=(WIDTH, HEIGHT), pos=pos)
+        payload = genPayload(D, size=(WIDTH, HEIGHT), pos=pos, theme=theme)
 
-        years[year]+=1
+        years.update([year])
 
         url = f"https://api.miro.com/v2/boards/{board_id}/cards"
-        response = requests.post(url, json=payload, headers=headers)
-
+        response = requests.post(url, json=payload, headers=headers).json()
+        if response['type'] == 'error':
+            print(response)
 
     #
     # To import
@@ -451,7 +273,6 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
     #     keep = descbits[-1]
 
     #     year = D['date'][0]
-    #     years.setdefault(year, 0)
 
     #     pos = None
     #     size = None
@@ -473,7 +294,7 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
     #     # redo the title and auto info
     #     payload = genPayload(D, desc=keep, pos=pos, size=size, theme=theme)
 
-    #     years[year]+=1
+    #     years.update([year])
 
     #     url = f"https://api.miro.com/v2/boards/{board_id}/cards/{card_id}"
     #     response = requests.patch(url, json=payload, headers=headers)
@@ -482,84 +303,132 @@ def syncBoard(docs, board_id, layout=None, resize=False, theme=None):
 
 #+RESULTS:
 
+* Test board
 
+https://miro.com/app/board/uXjVPdveOFo=/?share_link_id=905184661728
 
 #+BEGIN_SRC python :results output :session miro
-syncBoard(docs, 'uXjVPdveOFo=', layout='YearH', resize=True)
+#t1 = G.fetch('(n:Group)', WHERE='n.data.name = "Causal"').one
+#t2 = G.fetch('(n:Group)', WHERE='n.data.name = "CausalOrder"').one
+t3 = G.fetch('(n:Group)', WHERE='n.data.name = "ProcessMatrix"').one
+#d1 = t1.inN('n.kind = "Document"')
+#d2 = t2.inN('n.kind = "Document"')
+d3 = t3.inN('n.kind = "Document"')
+tdocs = d3
+print(len(tdocs))
+#docs.sort(key=lambda x:x['date'][0], reverse=True)
 #+END_SRC
 
 #+RESULTS:
-: Updating 17
-: Creating 2
+: 19
 
+#+BEGIN_SRC python :results output :session miro
+groups = tdocs.outN('n.kind = "Group"')
+for g in groups:
+    print(g['name'])
+#+END_SRC
+
+#+RESULTS:
+: ProcessMatrix
+: Causal
+: SuperChannels
+: CausalOrder
+: NonMarkovian
+
+Set size and theme not working
 
 
 #+BEGIN_SRC python :results output :session miro
-from pprint import pprint
-pprint(cards[0])
+syncBoard(docs, 'uXjVPdveOFo=', layout='YearH', resize=True, theme="#992211")
 #+END_SRC
 
 #+RESULTS:
 #+begin_example
-{'createdAt': '2022-08-22T06:28:34Z',
- 'createdBy': {'id': '3074457361902925465', 'type': 'user'},
- 'data': {'description': 'Robert R Tucci, International Journal of Modern '
-                         'Physics B <b>09</b>, 295 (1995)<br />Links: <a '
-                         'href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;1995tucci295">Ook '
-                         'local</a>, <a '
-                         'href="https://doi.org/10.1142/s0217979295000148">DOI</a><br '
-                         '/>--- edit below ---<br />',
-          'title': '#1995tucci295<br />Quantum Bayesian Nets'},
- 'geometry': {'height': 130.0, 'width': 260.0},
- 'id': '3458764531670041925',
- 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531670041925'},
- 'modifiedAt': '2022-08-22T12:13:11Z',
- 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'},
- 'position': {'origin': 'center',
-              'relativeTo': 'canvas_center',
-              'x': 270.0,
-              'y': 0.0},
- 'style': {'cardTheme': '#2d9bf0'},
- 'type': 'card'}
+Updating 19
+{'id': '3458764531765310398', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310398'}, 'createdAt': '2022-08-23T09:29:44Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Robert Oeckl, Physics Letters B <b>575</b>, 318 (2003)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2003oeckl318">Ook local</a>, <a href="https://doi.org/10.1016/j.physletb.2003.08.043">DOI</a><br />--- edit below ---', 'title': '#2003oeckl318<br />A “general boundary” formulation for quantum mechanics and quantum gravity'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:31Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 2660.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310383', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310383'}, 'createdAt': '2022-08-23T09:29:39Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Timothée Hoffreumon, Ognyan Oreshkov, arXiv [quant-ph] 2005.04204 (2020)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2020hoffreumon200504204">Ook local</a>, <a href="http://arxiv.org/abs/2005.04204v2">online</a><br />--- edit below ---', 'title': '#2020hoffreumon200504204<br />The Multi-round Process Matrix'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:32Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 280.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310366', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310366'}, 'createdAt': '2022-08-23T09:29:33Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Yakir Aharonov, Sandu Popescu, Jeff Tollaksen, Lev Vaidman, Physical Review A <b>79</b>, 052110 (2009)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2009aharonov052110">Ook local</a>, <a href="https://doi.org/10.1103/physreva.79.052110">DOI</a><br />--- edit below ---', 'title': '#2009aharonov052110<br />Multiple-time states and multiple-time measurements in quantum mechanics'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:34Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 1820.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310421', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310421'}, 'createdAt': '2022-08-23T09:29:49Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Mateus Araújo, Fabio Costa, Časlav Brukner, Physical Review Letters <b>113</b>, 250402 (2014)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2014araujo250402">Ook local</a>, <a href="https://doi.org/10.1103/physrevlett.113.250402">DOI</a><br />--- edit below ---', 'title': '#2014araujo250402<br />Computational Advantage from Quantum-Controlled Ordering of Gates'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:35Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 1120.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531773172712', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531773172712'}, 'createdAt': '2022-08-23T11:18:51Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Fabio Costa, Sally Shrapnel, New Journal of Physics <b>18</b>, 063032 (2016)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2016costa063032">Ook local</a>, <a href="https://doi.org/10.1088/1367-2630/18/6/063032">DOI</a><br />--- edit below ---', 'title': '#2016costa063032<br />Quantum causal modelling'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:36Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 840.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310411', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310411'}, 'createdAt': '2022-08-23T09:29:47Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Felix A Pollock, César Rodríguez-Rosario, Thomas Frauenheim, Mauro Paternostro, Kavan Modi, Physical Review A <b>97</b>, 012127 (2018)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2018pollock012127">Ook local</a>, <a href="https://doi.org/10.1103/physreva.97.012127">DOI</a><br />--- edit below ---', 'title': '#2018pollock012127<br />Non-Markovian quantum processes: Complete framework and efficient characterization'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:37Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 560.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310370', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310370'}, 'createdAt': '2022-08-23T09:29:35Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Giulio Chiribella, Physical Review A <b>86</b>, 040301 (2012)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2012chiribella040301">Ook local</a>, <a href="https://doi.org/10.1103/physreva.86.040301">DOI</a><br />--- edit below ---', 'title': '#2012chiribella040301<br />Perfect discrimination of no-signalling channels via quantum superposition of causal structures'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:38Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 1400.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310392', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310392'}, 'createdAt': '2022-08-23T09:29:42Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Daniele C. Struppa, Jeffrey M. Tollaksen, Springer Milan (2014)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2014struppaQTATSS">Ook local</a>, <a href="https://doi.org/10.1007/978-88-470-5217-8">DOI</a><br />--- edit below ---', 'title': '#2014struppaQTATSS<br />Quantum Theory: A Two-Time Success Story'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:40Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 1120.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310379', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 147.39173256538714'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+{'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310379', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 147.39173256538714'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+{'id': '3458764531765310387', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310387'}, 'createdAt': '2022-08-23T09:29:41Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'G A L White, C D Hill, Felix Alexander Pollock, L C L Hollenberg, Kavan Modi, Nature Communications <b>11</b>, 6301 (2020)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2020white6301">Ook local</a>, <a href="https://doi.org/10.1038/s41467-020-20113-3">DOI</a><br />--- edit below ---', 'title': '#2020white6301<br />Demonstration of non-Markovian process characterisation and control on a quantum processor'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:42Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 280.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310396', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 147.39173256538712'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+{'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310396', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 147.39173256538712'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+{'id': '3458764531765310432', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310432'}, 'createdAt': '2022-08-23T09:29:54Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Felix A Pollock, César Rodríguez-Rosario, Thomas Frauenheim, Mauro Paternostro, Kavan Modi, Physical Review Letters <b>120</b>, 040405 (2018)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2018pollock040405">Ook local</a>, <a href="https://doi.org/10.1103/physrevlett.120.040405">DOI</a><br />--- edit below ---', 'title': '#2018pollock040405<br />Operational Markov Condition for Quantum Processes'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:44Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 560.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310380', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310380'}, 'createdAt': '2022-08-23T09:29:38Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Giulio Chiribella, Giacomo Mauro D’Ariano, Paolo Perinotti, Benoit Valiron, Physical Review A <b>88</b>, 022318 (2013)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2013chiribella022318">Ook local</a>, <a href="https://doi.org/10.1103/physreva.88.022318">DOI</a><br />--- edit below ---', 'title': '#2013chiribella022318<br />Quantum computations without definite causal structure'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:46Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 1260.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310402', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 173.33333333333334'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+{'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310402', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 173.33333333333334'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+{'id': '3458764531765310339', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310339'}, 'createdAt': '2022-08-23T09:29:32Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Ognyan Oreshkov, Nicolas J Cerf, New Journal of Physics <b>18</b>, 073037 (2016)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2016oreshkov073037">Ook local</a>, <a href="https://doi.org/10.1088/1367-2630/18/7/073037">DOI</a><br />--- edit below ---', 'title': '#2016oreshkov073037<br />Operational quantum theory without predefined time'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:48Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 840.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531773172707', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531773172707'}, 'createdAt': '2022-08-23T11:18:50Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Ognyan Oreshkov, Nicolas J Cerf, Nature Physics <b>11</b>, 853 (2015)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2015oreshkov853">Ook local</a>, <a href="https://doi.org/10.1038/nphys3414">DOI</a><br />--- edit below ---', 'title': '#2015oreshkov853<br />Operational formulation of time reversal in\xa0quantum theory'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:49Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 980.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310427', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310427'}, 'createdAt': '2022-08-23T09:29:52Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Ognyan Oreshkov, Fabio Costa, Časlav Brukner, Nature Communications <b>3</b>, 1092 (2012)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2012oreshkov1092">Ook local</a>, <a href="https://doi.org/10.1038/ncomms2076">DOI</a><br />--- edit below ---', 'title': '#2012oreshkov1092<br />Quantum correlations with no causal order'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:51Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 1400.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310375', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310375'}, 'createdAt': '2022-08-23T09:29:36Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Giulio Chiribella, Giacomo Mauro D’Ariano, Paolo Perinotti, Physical Review A <b>80</b>, 022339 (2009)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2009chiribella022339">Ook local</a>, <a href="https://doi.org/10.1103/physreva.80.022339">DOI</a><br />--- edit below ---', 'title': '#2009chiribella022339<br />Theoretical framework for quantum networks'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:52Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 1820.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+{'id': '3458764531765310417', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310417'}, 'createdAt': '2022-08-23T09:29:48Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Gregory A L White, Felix A Pollock, Lloyd C L Hollenberg, Kavan Modi, Charles D Hill, arXiv [quant-ph] 2106.11722 (2021)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2021white210611722">Ook local</a>, <a href="http://arxiv.org/abs/2106.11722v1">online</a><br />--- edit below ---', 'title': '#2021white210611722<br />Non-Markovian Quantum Process Tomography'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-23T23:41:53Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 270.0, 'y': 140.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+Creating 0
 #+end_example
 
+Can't set geometry for some cards:
+
+untouched: 3458764531670371695
+resized: 3458764531765310379
+
+#+BEGIN_SRC python :results output :session miro
+#payload = {'style':{'cardTheme':'#ff2211'}, 'geometry':{'width':260.0, 'height':130.0}}
+c1 = "3458764531670371695" # untouched
+c2 = "3458764531765310379"
+
+payload = {
+    #'geometry':{'height':80},
+    'style':{'cardTheme':'#ff0000'},
+    'position': {'y':600},
+}
+url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/{c2}"
+response = requests.patch(url, json=payload, headers=headers).json()
+print(response)
+#+END_SRC
+
+#+RESULTS:
+: {'id': '3458764531670371695', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531670371695'}, 'createdAt': '2022-08-22T06:34:24Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Chris Heunen, ??? unknown (2016)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2016heunenCAQSOTRAQSAAST">Ook local</a><br />--- edit below ---', 'title': '#2016heunenCAQSOTRAQSAAST<br />Can a quantum state over time resemble a quantum state at a single time?'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-25T00:41:15Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': -609.5845677989009, 'y': 600.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#ff0000'}}
+
+Seems if the card has been manually resized at some point, the API call with either get ignored (response returns the size set, but item on canvas does not change) or it returns a nonsensical error.
 
 
-#+begin_example
+#+BEGIN_SRC python :results output :session miro
+payload = {'style':{'cardTheme':'#ff22ff'}, 'geometry':{'width':260.0, 'height':130.0}}
+#payload = { 'geometry':{'width':260, 'height':130}}
+url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310417"
+response = requests.patch(url, json=payload, headers=headers).json()
+print(response)
+#+END_SRC
 
+#+RESULTS:
+: {'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310417', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 208.33974085480403'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
 
-<p><br /></p><ol><li data-list="bullet"><span class="ql-ui"><span class="ql-list-ui"></span></span>one</li><li data-list="bullet"><span class="ql-ui"><span class="ql-list-ui"></span></span>two</li><li data-list="bullet"><span class="ql-ui"><span class="ql-list-ui"></span></span>tree</li></ol>
+* Causal References board
 
+https://miro.com/app/board/uXjVPeR-DXs=/?share_link_id=691914877286
 
-<p>Adding some notes</p><p><br /></p><p>blah <strong>blah</strong> blah</p><p><br /></p><p><br /></p>
+#+BEGIN_SRC python :results output :session miro
+t1 = G.fetch('(n:Group)', WHERE='n.data.name = "Causal"').one
+#t2 = G.fetch('(n:Group)', WHERE='n.data.name = "CausalOrder"').one
+#t3 = G.fetch('(n:Group)', WHERE='n.data.name = "ProcessMatrix"').one
+d1 = t1.inN('n.kind = "Document"')
+#d2 = t2.inN('n.kind = "Document"')
+#d3 = t3.inN('n.kind = "Document"')
+docs = d1
+#print(len(d1),len(d2),len(d3))
+print(len(docs))
+#print(len(d2-d1))
+#print(len(d3-d1))
+#print(len(d1|d2|d3))
+#+END_SRC
 
-<p><br /></p><p>Some <em>notes</em> here <strong>too</strong></p><ol><li data-list="ordered"><span class="ql-ui"><span class="ql-list-ui"></span></span>one</li><li data-list="ordered"><span class="ql-ui"><span class="ql-list-ui"></span></span>two</li></ol>
+#+RESULTS:
+: 178
 
-
-
-
-<p>Some more notes here</p><p><br /></p><p>And here</p>
-#+end_example
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Actual board
-https://miro.com/app/board/uXjVPeR-DXs=/?share_link_id=97743823914
 
 #+BEGIN_SRC python :results output :session miro
 cards1 = getCards('uXjVPeR-DXs=')
@@ -567,12 +436,10 @@ print(len(cards1))
 #+END_SRC
 
 #+RESULTS:
-: 164
+: 203
 
 #+BEGIN_SRC python :results output :session miro
 syncBoard(docs, 'uXjVPeR-DXs=', resize=True, layout="YearH")
 #+END_SRC
 
 #+RESULTS:
-: New citekey: 2014brukner10
-: New citekey: 2014wolf04216
