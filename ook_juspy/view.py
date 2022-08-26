@@ -870,7 +870,7 @@ def view(request):
         #av=jp.QAvatar(a=row, square=True, size="md")
         #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
         jp.Div(a=row, classes="text-h5 q-pa-sm text-positive", text=title, dense=True)
-        wp.page_title.text=title
+        wp.page_title.text=f"{item.get('citekey','')} {title}"
         wp.title=cleanTitle(title)
 
         #
@@ -1375,7 +1375,7 @@ def view(request):
         else:
             full_path = G.filepath(item)
             title = cleanTitle(parent.get('title','---'))
-            wp.page_title.text=f"F:{title}"
+            wp.page_title.text=f"F:{parent.get('citekey','')} {title}"
             wp.title=f"F:{title}"
 
             #

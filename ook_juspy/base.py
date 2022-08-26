@@ -266,7 +266,7 @@ class OokPage(jp.QuasarPage):
             .body--dark a:hover {background-color: #A0A0A020; cursor: pointer;}
             //.body--dark a:hover {cursor: pointer; color: inherit; background: currentColor;opacity:0.75; }
             '''%theme,
-            favicon='/img/ook.png',
+            favicon='/img/ook.svg',
         ))
 
         self.data = {'drawer':False}
@@ -289,12 +289,13 @@ class OokPage(jp.QuasarPage):
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-dark text-info")
-        jp.QBtn(a=tb,
-                type="a",
-                href="/",
-                text="Ook",
-                no_caps=True,
-                )
+        jp.QImg(a=tb, src="/static/img/ook.svg", style="height:32px;width:32px")
+        # jp.QBtn(a=tb,
+        #         type="a",
+        #         href="/",
+        #         text="Ook",
+        #         no_caps=True,
+        #         )
         self.page_title=jp.QToolbarTitle(a=tb,
                                          classes="text-subtitle1",
                                          text="Ook database")

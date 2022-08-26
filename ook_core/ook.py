@@ -808,9 +808,9 @@ def splitRefs(text):
             so = re.search('\[(\d+)\](.*)',r)
             if so:
                 ref = {'key':ck.strip(), 'local':int(so.group(1)), 'ref':so.group(2).strip()}
+                refs.append(ref)
             # reset citekey for next item
             ck = ''
-        refs.append(ref)
 
     refs.sort(key=lambda r:r['local'])
 
