@@ -612,13 +612,13 @@ def augmentContext(contexts, currentkey, g):
 
     htmlcontexts = []
     for text in contexts:
-        text = re.sub('=='+currentkey, '</span><q-icon name="lens" color="yellow"></q-icon><span>', text)
+        text = re.sub('=='+currentkey, f'</span><q-badge label="{currentkey}" color="yellow"><span>', text)
         for i,ref in enumerate(re.findall('==\w+', text)):
             node = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=ref[2:]).one
             if node is not None:
-                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-icon name="lens" color="green"><q-tooltip>{node["title"]}</q-tooltip></q-icon></a><span>', text)
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/view/{node["uid"]}"><q-badge outline label="{node["citekey"]}" color="green"/><q-tooltip>{node["title"]}</q-tooltip></a><span>', text)
             else:
-                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/api?cmd=view&citekey={ref[2:]}"><q-icon name="lens" color="red"><q-tooltip>{ref[2:]}</q-tooltip></q-icon></a><span>', text)
+                text = re.sub(ref, f'</span><a style="text-decoration:none;" href="/api?cmd=view&citekey={ref[2:]}"><q-badge outline label="{ref[2:]}" color="red"/></a><span>', text)
 
         text = f'<span>{text}</span>'
         htmlcontexts.append(text)
