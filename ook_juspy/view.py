@@ -1393,7 +1393,7 @@ def view(request):
             b=jp.QBtn(a=wp.drawer_list,
                       label=f"Copy citekey",
                       icon="content_copy",
-                      citekey=f"ook:{parent['citekey']}",
+                      citekey=f"ook:{parent.get('citekey','???')}",
                       click=copyCitekey,
                       after=wp.afterNotify,
                       #type='a',
@@ -1414,6 +1414,7 @@ def view(request):
             keys = {
                 'localhost':'31f06deb7bdf42ddb058dfc36613230b',
                 'tardis.aalexei.github.beta.tailscale.net':'a090b57499074340b92453a7a29f1f6a',
+                'tardis.tailnet-6266.ts.net':'13a675f92e0445299ff198c097350605',
             }
 
             u = urlparse(str(request.url))
@@ -1427,9 +1428,11 @@ def view(request):
                 key = keys[host]
 
             wp.head_html = '''
-            <script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
+            <script src="https://documentcloud.adobe.com/view-sdk/viewer.js"></script>
             '''
 
+            # Strip out just the path and add new path to pdf
+            url = f"{request.url.scheme}://{request.url.hostname}:{request.url.port}/file/{item['uid']}"
             wp.pdfview = Pdfembed(a=wp.content,
                                   style='height: 95vh; width: 100%;',
                                   classes='m-2 col',
@@ -1438,7 +1441,7 @@ def view(request):
                                   showLeftHandPanel=True,
                                   showAnnotationTools=True,
                                   client_id=key,
-                                  pdf_url = f"http://{host}:9999/file/{item['uid']}",
+                                  pdf_url = url,
                                   pdf_name = cleanTitle(parent.get('title','---')),
                                   pdf_uid = item['uid'],
                                   )

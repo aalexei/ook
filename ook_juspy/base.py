@@ -1,10 +1,11 @@
 import justpy as jp
 from pathlib import Path
-import shutil, time, asyncio
+import shutil, time, asyncio, os
 import logging
 from urllib.parse import urlparse
 from functools import wraps
 from ook_core import ook, eek
+from requests_oauthlib import OAuth2Session
 
 def defaults(D,**args):
     '''
@@ -37,6 +38,7 @@ def loggedin(request):
     u = urlparse(str(request.url))
     if 'loggedin' in session:
         # User is already logged in
+        logging.debug('Logged in as %s',session['loggedin'])
         return True
     elif u.netloc.split(':')[0] == 'localhost':
         # User on localhost, treat them as logged in
@@ -44,72 +46,129 @@ def loggedin(request):
         return True
     else:
         # User not logged in
+        logging.debug('User not loggedin')
         return False
 
-async def loginUser(self, msg):
-    '''
-    login user
-    '''
-    session = jp.app.state.sessions.get(msg.session_id,{})
 
-    # TODO actual login code
-    # Check credentials
-    if msg.page.name.value == 'alexei' and \
-       msg.page.password.value == 'my refs':
-        session['loggedin'] = msg.page.name.value
-        msg.page.redirect='/'
-    else:
-        # Unathorised, slow down attempts
-        await asyncio.sleep(1)
-        msg.page.password.value = ''
+client_id = '74a24166d071471f12c1'
+client_secret = '82500152eeae61c03b13e0cf00cb24c0bc0445e7'
+# scope = 'user:email'
+#redirect_uri = f'https://tardis.tailnet-6266.ts.net:9999/authcallback'
+authorization_base_url = 'https://github.com/login/oauth/authorize'
+token_url = "https://github.com/login/oauth/access_token"
 
-def cancelLogin(self, msg):
-    msg.page.name.value = ''
-    msg.page.password.value = ''
+# async def loginUser(self, msg):
+#     '''
+#     login user
+#     '''
+#     session = jp.app.state.sessions.get(msg.session_id,{})
+
+#     # TODO actual login code
+#     # Check credentials
+#     if msg.page.name.value == 'alexei' and \
+#        msg.page.password.value == 'my refs':
+#         session['loggedin'] = msg.page.name.value
+#         msg.page.redirect='/'
+#     else:
+#         # Unathorised, slow down attempts
+#         await asyncio.sleep(1)
+#         msg.page.password.value = ''
+
+# @jp.SetRoute('/login')
+# def login(request):
+#     wp = jp.WebPage()
+#     wp.on('page_ready', actualLogin)
+#     return wp
+
 
 @jp.SetRoute('/login')
 async def login(request):
-    wp = OokPage(title="Login", session_id=request.session_id)
-    wp.page_title.text="Login"
+    '''
+    login user
+    '''
+    session = jp.app.state.sessions.setdefault(request.session_id,{})
+    print('SESSION 1', session, request.session_id)
 
-    row = jp.Div(a=wp.content, classes="row items-center justify-center")
-    card = jp.QCard(a=row,
-                  classes="q-mt-lg bg-secondary text-info",
-                  )
-    cas = jp.QCardSection(a=card)
+    #github = OAuth2Session(client_id=client_id, scope=scope, redirect_uri=redirect_uri)
+    github = OAuth2Session(client_id=client_id)
+    authorization_url, state = github.authorization_url(authorization_base_url)
+    session['oauth_state'] = state
+    return jp.redirect(authorization_url)
 
-    wp.name = jp.QInputChange(a=cas,
-                        label="Username",
-                        #hint="email address",
-                        filled=True,
-                        autofocus=True,
 
-                       # on_change=loginUser,
-                        #lazy_rules='ondemand',
-                     )
-    wp.password = jp.QInputChange(a=cas,
-                            label="Password",
-                            type="password",
-                            filled=True,
-                            classes="q-mt-sm",
-                            # oninput=loginUser,
-                   )
-    wp.password.on('change',loginUser)
+@jp.SetRoute('/authcallback')
+def authCallback(request):
+    '''
+    callback from github auth
+    '''
+    session = jp.app.state.sessions.setdefault(request.session_id,{})
+    print('SESSION 2', session, request.session_id)
+    #github = OAuth2Session(client_id, scope=scope, redirect_uri=redirect_uri, state=session.get("oauth_state"))
+    github = OAuth2Session(client_id, state=session.get("oauth_state"))
+    github.fetch_token(token_url, client_secret=client_secret, authorization_response=str(request.url))
+    response = github.get('https://api.github.com/user').json()
 
-    caa = jp.QCardActions(a=card, align="right")
+    #print("R:", response)
 
-    jp.QBtn(a=caa,
-            label='Cancel',
-            type="reset",
-            classes="bg-secondary text-info",
-            flat=True,
-            click=cancelLogin)
-    btn = jp.QBtn(a=caa,
-                  label='Login',
-                  classes='bg-dark text-info',
-                  click=loginUser)
+    username = response.get('login')
+    if username in ['aalexei']:
+        session['loggedin'] = username
+        logging.info('User %s logged in via github', username)
+        print('SESSION 3', session)
+        return jp.redirect('/')
 
-    return wp
+    # xxx error page
+
+    #return jp.redirect("/login")
+
+
+# def cancelLogin(self, msg):
+#     msg.page.name.value = ''
+#     msg.page.password.value = ''
+
+#@jp.SetRoute('/login')
+# async def login2(request):
+#     wp = OokPage(title="Login", session_id=request.session_id)
+#     wp.page_title.text="Login"
+
+#     row = jp.Div(a=wp.content, classes="row items-center justify-center")
+#     card = jp.QCard(a=row,
+#                   classes="q-mt-lg bg-secondary text-info",
+#                   )
+#     cas = jp.QCardSection(a=card)
+
+#     wp.name = jp.QInputChange(a=cas,
+#                         label="Username",
+#                         #hint="email address",
+#                         filled=True,
+#                         autofocus=True,
+
+#                        # on_change=loginUser,
+#                         #lazy_rules='ondemand',
+#                      )
+#     wp.password = jp.QInputChange(a=cas,
+#                             label="Password",
+#                             type="password",
+#                             filled=True,
+#                             classes="q-mt-sm",
+#                             # oninput=loginUser,
+#                    )
+#     wp.password.on('change',loginUser)
+
+#     caa = jp.QCardActions(a=card, align="right")
+
+#     jp.QBtn(a=caa,
+#             label='Cancel',
+#             type="reset",
+#             classes="bg-secondary text-info",
+#             flat=True,
+#             click=cancelLogin)
+#     btn = jp.QBtn(a=caa,
+#                   label='Login',
+#                   classes='bg-dark text-info',
+#                   click=loginUser)
+
+#     return wp
 
 # TODO improve copy hack
 # another approach
