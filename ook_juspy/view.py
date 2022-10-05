@@ -1036,12 +1036,32 @@ def view(request):
         #
         # Abstract
         #
-        row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
-        jp.Div(a=row,
-            classes="text-body1 q-pa-sm col-11 text-justify",
-            text=item.get('abstract',''),
-            )
+        wp.data['abstract']=item.get('abstract')
 
+        row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
+        ab=jp.Div(a=row,
+            classes="text-body1 q-pa-sm col-11 text-justify cursor-pointer",
+            #text=item.get('abstract',''),
+                  model = [wp, 'abstract'],
+            )
+        pop=jp.QPopupEdit(a=ab,
+                          classes="text-body1 q-pa-sm col-11 text-justify",
+                          title="Abstract",
+                          buttons=True,
+                          auto_save=False,
+                          #v_slot="scope",
+                          #v_model="label",
+                      )
+        jp.QInput(a=pop,
+                  type="textarea",
+                  #v_model="scope.value",
+                  dense=True,
+                  #autofocus=True,
+                  #counter=True,
+                  model = [wp, 'abstract'],
+                  #@keyup.enter="scope.set"
+                  #value=item.get('abstract',''),
+                  )
         #
         # Files
         #
