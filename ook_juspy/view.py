@@ -1411,11 +1411,6 @@ def view(request):
             # jp.Div(a=row, id="viewer", classes="col", style="height: 100vh;")
             # wp.item = item
 
-            keys = {
-                'localhost':'31f06deb7bdf42ddb058dfc36613230b',
-                'tardis.aalexei.github.beta.tailscale.net':'a090b57499074340b92453a7a29f1f6a',
-                'tardis.tailnet-6266.ts.net':'13a675f92e0445299ff198c097350605',
-            }
 
             u = urlparse(str(request.url))
             bits = u.netloc.split(':')
@@ -1424,8 +1419,9 @@ def view(request):
             key = ''
             if len(bits)==2:
                 port = bits[1].strip()
-            if host in keys:
-                key = keys[host]
+            # grab Adobe key for domain
+            key = jp.config(host, default='')
+
 
             wp.head_html = '''
             <script src="https://documentcloud.adobe.com/view-sdk/viewer.js"></script>
