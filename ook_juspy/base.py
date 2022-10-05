@@ -90,12 +90,10 @@ def githubLogin(self, msg):
     session = jp.app.state.sessions.setdefault(msg.session_id,{})
     print('SESSION 1', session, msg.session_id)
 
-    #github = OAuth2Session(client_id=client_id, scope=scope, redirect_uri=redirect_uri)
     github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
     authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
     session['oauth_state'] = state
     msg.page.redirect = authorization_url
-    #return jp.redirect(authorization_url)
 
 
 @jp.SetRoute('/authcallback')
