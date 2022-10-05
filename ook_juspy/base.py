@@ -50,13 +50,6 @@ def loggedin(request):
         return False
 
 
-client_id = '74a24166d071471f12c1'
-client_secret = '82500152eeae61c03b13e0cf00cb24c0bc0445e7'
-# scope = 'user:email'
-#redirect_uri = f'https://tardis.tailnet-6266.ts.net:9999/authcallback'
-authorization_base_url = 'https://github.com/login/oauth/authorize'
-token_url = "https://github.com/login/oauth/access_token"
-
 # async def loginUser(self, msg):
 #     '''
 #     login user
@@ -74,26 +67,35 @@ token_url = "https://github.com/login/oauth/access_token"
 #         await asyncio.sleep(1)
 #         msg.page.password.value = ''
 
-# @jp.SetRoute('/login')
-# def login(request):
-#     wp = jp.WebPage()
-#     wp.on('page_ready', actualLogin)
-#     return wp
-
-
 @jp.SetRoute('/login')
-async def login(request):
+def login(request):
+    wp = OokPage(session_id=request.session_id)
+
+    div = jp.Div(a=wp.content, classes="full-width row q-gutter-sm q-py-sm justify-around")
+
+    btn = jp.QBtn(a=div,
+                  icon="ion-log-in",
+                  label="Login with GitHub",
+                  click=githubLogin,
+                  classes="q-pa-sm q-my-lg",
+                  )
+
+    return wp
+
+
+def githubLogin(self, msg):
     '''
-    login user
+    login user using github
     '''
-    session = jp.app.state.sessions.setdefault(request.session_id,{})
-    print('SESSION 1', session, request.session_id)
+    session = jp.app.state.sessions.setdefault(msg.session_id,{})
+    print('SESSION 1', session, msg.session_id)
 
     #github = OAuth2Session(client_id=client_id, scope=scope, redirect_uri=redirect_uri)
-    github = OAuth2Session(client_id=client_id)
-    authorization_url, state = github.authorization_url(authorization_base_url)
+    github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
+    authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
     session['oauth_state'] = state
-    return jp.redirect(authorization_url)
+    msg.page.redirect = authorization_url
+    #return jp.redirect(authorization_url)
 
 
 @jp.SetRoute('/authcallback')
@@ -104,71 +106,39 @@ def authCallback(request):
     session = jp.app.state.sessions.setdefault(request.session_id,{})
     print('SESSION 2', session, request.session_id)
     #github = OAuth2Session(client_id, scope=scope, redirect_uri=redirect_uri, state=session.get("oauth_state"))
-    github = OAuth2Session(client_id, state=session.get("oauth_state"))
-    github.fetch_token(token_url, client_secret=client_secret, authorization_response=str(request.url))
+    github = OAuth2Session(jp.config('CLIENT_ID'), state=session.get("oauth_state"))
+    github.fetch_token(jp.config('TOKEN_URL'), client_secret=jp.config('CLIENT_SECRET'), authorization_response=str(request.url))
     response = github.get('https://api.github.com/user').json()
 
-    #print("R:", response)
+    # clean up temporary state variable
+    if 'oauth_state' in session:
+        del session['oauth_state']
 
     username = response.get('login')
-    if username in ['aalexei']:
+    allowed_users = [u.strip() for u in jp.config('ALLOWED_USERS').split(',')]
+    if username in allowed_users:
         session['loggedin'] = username
         logging.info('User %s logged in via github', username)
         print('SESSION 3', session)
         return jp.redirect('/')
 
-    # xxx error page
+    else:
+        logging.info('User %s authenticated via github is not permitted', username)
+        if 'logggedin' in session:
+            del session['loggedin']
+
+        #wp = OokPage(session_id=request.session_id)
+        #wp.redirect = '/login'
+        # wp.banner.text = "Access not allowed"
+        # wp.banner.show = True
+        # wp.notify("Denied")
+        session['error'] = "Access denied"
+        #return wp
+        return jp.redirect('/login')
+    # xxx give error
 
     #return jp.redirect("/login")
 
-
-# def cancelLogin(self, msg):
-#     msg.page.name.value = ''
-#     msg.page.password.value = ''
-
-#@jp.SetRoute('/login')
-# async def login2(request):
-#     wp = OokPage(title="Login", session_id=request.session_id)
-#     wp.page_title.text="Login"
-
-#     row = jp.Div(a=wp.content, classes="row items-center justify-center")
-#     card = jp.QCard(a=row,
-#                   classes="q-mt-lg bg-secondary text-info",
-#                   )
-#     cas = jp.QCardSection(a=card)
-
-#     wp.name = jp.QInputChange(a=cas,
-#                         label="Username",
-#                         #hint="email address",
-#                         filled=True,
-#                         autofocus=True,
-
-#                        # on_change=loginUser,
-#                         #lazy_rules='ondemand',
-#                      )
-#     wp.password = jp.QInputChange(a=cas,
-#                             label="Password",
-#                             type="password",
-#                             filled=True,
-#                             classes="q-mt-sm",
-#                             # oninput=loginUser,
-#                    )
-#     wp.password.on('change',loginUser)
-
-#     caa = jp.QCardActions(a=card, align="right")
-
-#     jp.QBtn(a=caa,
-#             label='Cancel',
-#             type="reset",
-#             classes="bg-secondary text-info",
-#             flat=True,
-#             click=cancelLogin)
-#     btn = jp.QBtn(a=caa,
-#                   label='Login',
-#                   classes='bg-dark text-info',
-#                   click=loginUser)
-
-#     return wp
 
 # TODO improve copy hack
 # another approach
@@ -282,7 +252,7 @@ theme={
 
     # other
     "accent"    : "#fa7d07",
-    "warning"   : "#ffe59e",
+    "warning"   : "#d0b56a",
 }
 
 
@@ -360,142 +330,146 @@ class OokPage(jp.QuasarPage):
                                          text="Ook database")
         jp.QSpace(a=tb)
 
-        #
-        # User Menu
-        #
-        user=jp.QBtn(a=tb,
+        # User button
+        user_btn=jp.QBtn(a=tb,
                      icon="account_circle",
                      flat=True,
                      round=True,
                      dense=True)
-        menu = jp.QMenu(a=user)
-        lis = jp.QList(a=menu)
 
-        if 'loggedin' in session:
+        # Drawer button
+        drawer_btn = jp.QBtn(a=tb,
+                             flat=True,
+                             round=True,
+                             dense=True,
+                             icon='menu',
+                             click=self.drawerToggle)
+
+        if 'loggedin' not in session:
+            # User not logged in
+            self.page_title.text = ""
+            self.title = "Login"
+            user_btn.disable = True
+            user_btn.show = False
+            drawer_btn.disable = True
+            drawer_btn.show = False
+
+        else:
+            #
+            # User Menu
+            #
+            menu = jp.QMenu(a=user_btn)
+            lis = jp.QList(a=menu)
             jp.QItem(a=lis,
                      clickable=False,
                      text=f"User: {session['loggedin']}",
                      classes="text-positive",
                      )
-        qi = jp.QItem(a=lis,
-                      clickable=True,
-                      v_close_popup=True,
-                      disable = loggedin,
-                      click=lambda s,m:goto(m, '/login'),
-                      )
-        jp.QItemSection(a=qi, text="Login")
-        qi = jp.QItem(a=lis, clickable=True,
-                      v_close_popup=True,
-                      click=lambda s,m:logout(m),
-                      disable= not loggedin,
-                      )
-        jp.QItemSection(a=qi, text="Logout")
+            qi = jp.QItem(a=lis, clickable=True,
+                        v_close_popup=True,
+                        click=lambda s,m:logout(m),
+                        disable= not loggedin,
+                        )
+            jp.QItemSection(a=qi, text="Logout")
 
 
-        #
-        # Drawer
-        #
-        jp.QBtn(a=tb,
-                flat=True,
-                round=True,
-                dense=True,
-                icon='menu',
-                click=self.drawerToggle)
+            #
+            # Drawer
+            #
+            self.drawer=jp.QDrawer(a=lay,
+                                #v_model="drawer",
+                                model=[self, "drawer"],
+                                value=self.data['drawer'],
+                                side='right',
+                                elevated=True,
+                                classes="bg-dark text-info",
+                                #overlay=True,
+                                width=200,
+                                )
+            sa = jp.QScrollArea(a=self.drawer, classes="fit")
 
-        self.drawer=jp.QDrawer(a=lay,
-                               #v_model="drawer",
-                               model=[self, "drawer"],
-                               value=self.data['drawer'],
-                               side='right',
-                               elevated=True,
-                               classes="bg-dark text-info",
-                               #overlay=True,
-                               width=200,
-                               )
-        sa = jp.QScrollArea(a=self.drawer, classes="fit")
+            jp.QItemLabel(a=sa,
+                        text=jp.app.state.G.dbname,
+                        classes="full-width text-center text-positive text-weight-bold",
+                        header=True)
 
-        jp.QItemLabel(a=sa,
-                    text=jp.app.state.G.dbname,
-                    classes="full-width text-center text-positive text-weight-bold",
-                    header=True)
+            pre_list = jp.QList(a=sa)
 
-        pre_list = jp.QList(a=sa)
+            self.search_btn = jp.QBtn(a=pre_list,
+                    text='Search',
+                    icon='search',
+                    href='/',
+                    type='a',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
 
-        self.search_btn = jp.QBtn(a=pre_list,
-                text='Search',
-                icon='search',
-                href='/',
-                type='a',
-                flat=True,
-                classes="full-width",
-                align="between")
+            self.info_btn = jp.QBtn(a=pre_list,
+                    text='DB Info',
+                    icon='info',
+                    href='/info',
+                    type='a',
+                    flat=True,
+                    classes="full-width",
+                    align="between")
 
-        self.info_btn = jp.QBtn(a=pre_list,
-                text='DB Info',
-                icon='info',
-                href='/info',
-                type='a',
-                flat=True,
-                classes="full-width",
-                align="between")
+            jp.QSeparator(a=pre_list)
 
-        jp.QSeparator(a=pre_list)
+            self.add_dialog = OokDialog(a=self,
+                                        #callback=bulkeditSave,
+                                        button_label='Add',
+                                        title="Add Document",
+                                        )
+            jp.Div(a=self.add_dialog.content,
+                    text="Not implemented yet",
+                    classes="q-pa-sm")
 
-        self.add_dialog = OokDialog(a=self,
-                                    #callback=bulkeditSave,
-                                    button_label='Add',
-                                    title="Add Document",
-                                    )
-        jp.Div(a=self.add_dialog.content,
-                text="Not implemented yet",
-                classes="q-pa-sm")
-
-        # TODO QFile not implemented in Justpy
-        # jp.QFile(a=self.add_dialog.content,
-        #          label="Choose files",
-        #          filled=True,
-        #          multiple=True)
-        self.add_btn = jp.QBtn(a=pre_list,
-                               text='Add Document',
-                               icon='ion-add',
-                               type='a',
-                               flat=True,
-                               classes="full-width",
-                               dialog=self.add_dialog,
-                               align="between").on('click', openDialog)
+            # TODO QFile not implemented in Justpy
+            # jp.QFile(a=self.add_dialog.content,
+            #          label="Choose files",
+            #          filled=True,
+            #          multiple=True)
+            self.add_btn = jp.QBtn(a=pre_list,
+                                text='Add Document',
+                                icon='ion-add',
+                                type='a',
+                                flat=True,
+                                classes="full-width",
+                                dialog=self.add_dialog,
+                                align="between").on('click', openDialog)
 
 
-        self.drawer_list = jp.QList(a=sa)
+            self.drawer_list = jp.QList(a=sa)
 
-        post_list = jp.QList(a=sa)
+            post_list = jp.QList(a=sa)
 
 
-        jp.QSeparator(a=post_list)
-        # Dark mode toggle
-        # if 'darkmode' not in session:
-        #     session['darkmode'] = False
-        # self.dark = session['darkmode']
+            jp.QSeparator(a=post_list)
+            # Dark mode toggle
+            # if 'darkmode' not in session:
+            #     session['darkmode'] = False
+            # self.dark = session['darkmode']
 
-        # jp.QBtn(a=post_list,
-        #         text='Dark/Light',
-        #         click=self.dark_mode_toggle,
-        #         icon='ion-contrast',
-        #         flat=True,
-        #         type='a',
-        #         classes="full-width",
-        #         align="between")
+            # jp.QBtn(a=post_list,
+            #         text='Dark/Light',
+            #         click=self.dark_mode_toggle,
+            #         icon='ion-contrast',
+            #         flat=True,
+            #         type='a',
+            #         classes="full-width",
+            #         align="between")
 
-        # Full screen toggle
-        jp.QBtn(a=post_list,
-                text='Fullscreen',
-                v_model="fs_value",
-                value=False,
-                icon='ion-expand',
-                flat=True,
-                type='a',
-                classes="full-width q-ma-sm",
-                align="between",
-                click=self.fullscreenModeToggle)
+            # Full screen toggle
+            jp.QBtn(a=post_list,
+                    text='Fullscreen',
+                    v_model="fs_value",
+                    value=False,
+                    icon='ion-expand',
+                    flat=True,
+                    type='a',
+                    classes="full-width q-ma-sm",
+                    align="between",
+                    click=self.fullscreenModeToggle)
 
 
         #
@@ -503,11 +477,10 @@ class OokPage(jp.QuasarPage):
         #
         pc = jp.QPageContainer(a=lay)
 
-        # Banner for notifications (not used)
+        # Banner for notifications
         self.banner = jp.QBanner(a=pc,
                                  rounded=True,
-                                 #THEME
-                                 classes="bg-warning text-black q-ma-md",
+                                 classes="bg-warning text-black q-ma-lg",
                                  text="",
                                  click=dissmiss,
                                  show=False,
@@ -518,12 +491,19 @@ class OokPage(jp.QuasarPage):
                                 classes="q-px-sm",
                                 )
 
+        # Notifications .. tempremental to use
         self.notification = jp.QNotify(a=self,
                                  icon="info",
                                  color="warning",
                                  position="top-right",
                                  textColor="black",
                                  )
+
+        # catch errors across redirects
+        if 'error' in session:
+            self.banner.text = session['error']
+            self.banner.show = True
+            del session['error']
 
     def run(self, request):
         return self
