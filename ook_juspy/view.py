@@ -30,11 +30,11 @@ def formatError(error):
     #return ' '.join(out)
     return(str(error.json()))
 
-async def attachFile(self, msg):
-    wp = msg.page
-    print('SHOW ', self, '\n', msg)
-    wp.attach_file_dialog.value = False
-    return True
+# async def attachFile(self, msg):
+#     wp = msg.page
+#     print('SHOW ', self, '\n', msg)
+#     wp.attach_file_dialog.value = False
+#     return True
 
 #
 # Annotation dialog controls
@@ -866,27 +866,27 @@ def view(request):
         # Titles
         #
         title = item.get('title','---')
-        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        row = jp.Div(a=wp.content, classes="row fit items-center")
         #av=jp.QAvatar(a=row, square=True, size="md")
         #jp.Img(a=av, src=f"/static/img/{item['var_file']['icon']}")
-        jp.Div(a=row, classes="text-h5 q-pa-sm text-positive", text=title, dense=True)
+        jp.Div(a=row, classes="text-h5 text-positive", text=title, dense=True)
         wp.page_title.text=f"{item.get('citekey','')} {title}"
         wp.title=cleanTitle(title)
 
         #
         # Authors
         #
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        row = jp.Div(a=wp.content, classes="row fit items-start")
         for author in getAuthorList(item):
-            base.PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h5")
+            base.PersonSpan(a=row, node=author, classes="q-pa-none q-mr-sm text-h6")
 
         #
         # Citekey and ref
         #
-        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        row = jp.Div(a=wp.content, classes="row fit items-center")
         fref = formatReference(item)
         ref = f"<i>{fref['name']}</i>, {fref['ref']}"
-        jp.Div(a=row, classes="col-min q-pa-sm", inner_html=ref)
+        jp.Div(a=row, classes="col-min", inner_html=ref)
 
         if 'citekey' in item:
             #THEME
@@ -1036,32 +1036,12 @@ def view(request):
         #
         # Abstract
         #
-        wp.data['abstract']=item.get('abstract')
-
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         ab=jp.Div(a=row,
-            classes="text-body1 q-pa-sm col-11 text-justify cursor-pointer",
-            #text=item.get('abstract',''),
-                  model = [wp, 'abstract'],
+            classes="text-body1 q-pa-sm col-11 text-justify",
+            text=item.get('abstract',''),
             )
-        pop=jp.QPopupEdit(a=ab,
-                          classes="text-body1 q-pa-sm col-11 text-justify",
-                          title="Abstract",
-                          buttons=True,
-                          auto_save=False,
-                          #v_slot="scope",
-                          #v_model="label",
-                      )
-        jp.QInput(a=pop,
-                  type="textarea",
-                  #v_model="scope.value",
-                  dense=True,
-                  #autofocus=True,
-                  #counter=True,
-                  model = [wp, 'abstract'],
-                  #@keyup.enter="scope.set"
-                  #value=item.get('abstract',''),
-                  )
+
         #
         # Files
         #
@@ -1091,12 +1071,15 @@ def view(request):
             jp.QIcon(a=cs, name="ion-document", size="md")
             jp.Div(a=cs, text=f['mime_type'])
             cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
-            jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
-            jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
+            #jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
+            #jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
             if '_annotated' in f:
-                jp.Div(a=cs, text='(Annotated)')
+                #jp.Div(a=cs, text='(Annotated)')
+                tt = '(Annotated)'
             else:
-                jp.Div(a=cs, text='(Original)')
+                #jp.Div(a=cs, text='(Original)')
+                tt = '(Original)'
+            jp.Div(a=cs, text=f"{f.get('role','(Main)')} {f.get('pages',0)} {tt}")
             # jp.QSeparator(a=c)
             cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
             jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
@@ -1213,21 +1196,21 @@ def view(request):
                 align="between").on('click', base.openDialog)
 
 
-        wp.attach_file_dialog = base.OokDialog(a=wp,
-                                               title="Attach files",
-                                               button_label='Attach',
-                                               callback=attachFile)
+        wp.attach_file_dialog = base.OokFileDialog(a=wp,
+                                                   title="Attach files",
+                                                   button_label='Attach',
+                                                   )
 
-        def file_input(self, msg):
-            self.file_div.delete_components()
-            print("-"*10, self, msg)
-            for f in msg.files:
-                print(f)
-                jp.Div(a=self.file_div, text=f'{f.name} | {f.size} | {f.type} | {f.lastModified}', classes='')
+        # def file_input(self, msg):
+        #     self.file_div.delete_components()
+        #     print("-"*10, self, msg)
+        #     for f in msg.files:
+        #         print(f)
+        #         jp.Div(a=self.file_div, text=f'{f.name} | {f.size} | {f.type} | {f.lastModified}', classes='')
 
-        cas = jp.QCardSection(a=wp.attach_file_dialog.content)
-        inf = jp.Input(a=cas, type="file", multiple=True, change=file_input)
-        inf.file_div = jp.Div(a=cas)
+        # cas = jp.QCardSection(a=wp.attach_file_dialog.content)
+        # inf = jp.Input(a=cas, type="file", multiple=True, change=file_input)
+        # inf.file_div = jp.Div(a=cas)
 
         jp.QBtn(a=wp.drawer_list,
                 label='Attach Files',

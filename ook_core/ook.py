@@ -74,6 +74,16 @@ class OokGraph(graphydb.Graph):
         return self.dbdirpath.stem
 
 
+# from https://stackoverflow.com/a/14996816
+suffixes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+def humanSize(nbytes):
+    i = 0
+    while nbytes >= 1024 and i < len(suffixes)-1:
+        nbytes /= 1024.
+        i += 1
+    f = ('%.2f' % nbytes).rstrip('0').rstrip('.')
+    return '%s %s' % (f, suffixes[i])
+
 
 
 def hashFile(path, blocksize=1024 * 512):

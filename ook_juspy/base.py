@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from functools import wraps
 from ook_core import ook, eek
 from requests_oauthlib import OAuth2Session
+import base64
 
 def defaults(D,**args):
     '''
@@ -136,6 +137,7 @@ def authCallback(request):
     # xxx give error
 
     #return jp.redirect("/login")
+
 
 
 # TODO improve copy hack
@@ -940,3 +942,64 @@ class OokDialog(jp.QDialog):
                           label=self.button_label,
                           classes="bg-dark text-info")
             btn.on('click', self.callback)
+
+class OokFileDialog(jp.QDialog):
+    '''
+    Base dialog to get consistent style
+    '''
+    def __init__(self, **kwargs):
+        super().__init__(**defaults(
+            kwargs,
+            transition_show='scale',
+            transition_hide='scale',
+            title="File Dialog",
+        ))
+
+        card = jp.QCard(a=self, classes="bg-secondary text-info")
+        self.card = jp.Form(a=card, enctype='multipart/form-data', submit=self.getFile)
+        bar = jp.QBar(a=self.card, text=self.title, classes="bg-dark")
+
+        self.content = jp.Div(a=self.card)
+
+        cas = jp.QCardSection(a=self.content)
+        inf = jp.Input(a=cas, type="file", multiple=True, change=self.pickFile)
+        self.file_div = jp.Div(a=cas)
+
+
+        self.actions = jp.QCardActions(a=self.card, align="right")
+        jp.QBtn(a=self.actions,
+                flat=True,
+                label="Cancel",
+                v_close_popup=True,
+                classes="bg-secondary text-info")
+
+        btn = jp.QBtn(a=self.actions,
+                      label=self.button_label,
+                      type='submit',
+                      classes="bg-dark text-info")
+
+    def pickFile(self, msg):
+        self.file_div.delete_components()
+        print("-"*10, self, msg)
+        for f in msg.files:
+            print(f)
+            jp.Div(a=self.file_div, text=f'{f.name} ({f.type}) {ook.humanSize(f.size)} | {f.lastModified}', classes='')
+
+    def getFile(self, msg):
+
+        # Find the element in the form data that contains the file information
+        for c in msg.form_data:
+            if c.type == 'file':
+                break
+
+        # Stage files for addition on server
+        dirpath = Path(f'/tmp/{msg.session_id}')
+        if not dirpath.is_dir():
+            dirpath.mkdir()
+
+        # TODO Don't trust name, just grab suffix
+        for i, v in enumerate(c.files):
+            with (dirpath/v.name).open('wb') as f:
+                f.write(base64.b64decode(v.file_content))
+
+        # TODO add file
