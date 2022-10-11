@@ -978,14 +978,14 @@ class OokFileDialog(jp.QDialog):
                       type='submit',
                       classes="bg-dark text-info")
 
-    def pickFile(self, msg):
+    async def pickFile(self, msg):
         self.file_div.delete_components()
         print("-"*10, self, msg)
         for f in msg.files:
             print(f)
             jp.Div(a=self.file_div, text=f'{f.name} ({f.type}) {ook.humanSize(f.size)} | {f.lastModified}', classes='')
 
-    def getFile(self, msg):
+    async def getFile(self, msg):
 
         # Find the element in the form data that contains the file information
         for c in msg.form_data:
@@ -997,9 +997,45 @@ class OokFileDialog(jp.QDialog):
         if not dirpath.is_dir():
             dirpath.mkdir()
 
+        dnode = msg.page.item
+        if dnode is None:
+            raise Exception('uid "{}" does not exist in {}'.format(itemid,dbpath))
+        if dnode['kind'] != "Document":
+            raise Exception('Node is of kind "{}" not "Document"'.format(dnode['kind']))
+
+        G = jp.app.state.G
+
         # TODO Don't trust name, just grab suffix
         for i, v in enumerate(c.files):
-            with (dirpath/v.name).open('wb') as f:
+            apath = dirpath/v.name
+            with (apath).open('wb') as f:
                 f.write(base64.b64decode(v.file_content))
 
-        # TODO add file
+            result = ook.addFile(G, apath)
+
+            if result['status'] == 'error':
+                raise Exception('got error on adding file: %s"'%result['error'])
+            elif result['status'] == 'exists':
+                raise Exception('The file is already in the database')
+            else:
+                fnode = result['node']
+                fnode['role'] = 'Suplemental'
+
+            result = ook.fileInspection(fnode)
+            ook.copyUserKeys(result['data'], fnode)
+            fnode.save()
+
+            order = 0
+            for e in dnode.outE('e.kind = "Attached"'):
+                order = max(order, e.get('order',0))
+
+            G.Edge(dnode,'Attached',fnode, order=order+1).save()
+
+            logging.info("Attached file")
+
+            # close dialog
+            self.value = False
+
+            await msg.page.reload()
+
+            return True
