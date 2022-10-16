@@ -415,20 +415,11 @@ class OokPage(jp.QuasarPage):
 
             jp.QSeparator(a=pre_list)
 
+            # Add new file button and dialog
             self.add_dialog = OokFileAddDialog(a=self,
-                                        #callback=bulkeditSave,
                                         button_label='Add',
                                         title="Add Document",
                                         )
-            # jp.Div(a=self.add_dialog.content,
-            #         text="Not implemented yet",
-            #         classes="q-pa-sm")
-
-            # TODO QFile not implemented in Justpy
-            # jp.QFile(a=self.add_dialog.content,
-            #          label="Choose files",
-            #          filled=True,
-            #          multiple=True)
             self.add_btn = jp.QBtn(a=pre_list,
                                 text='Add Document',
                                 icon='ion-add',
@@ -1016,29 +1007,26 @@ class OokFileDialog(jp.QDialog):
                     f.write(base64.b64decode(v.file_content))
                     files.append(apath)
 
-            # now do something with files
+            # Now do something with those files
             self.action(msg, files)
-
-            #self.value = False
-            #await msg.page.reload()
-            #return True
 
         except Exception as e:
             logging.warn(e)
             session = jp.app.state.sessions.get(msg.session_id,{})
             session['error'] = e
 
-        # close dialog
+        # Close dialog
         self.value = False
         await msg.page.reload()
-        #await msg.page.update()
-        #msg.page.notify(e)
         return True
 
     def action(self, msg, files):
         raise Exception('Must override action() method')
 
 class OokFileAttachDialog(OokFileDialog):
+    '''
+    Attach a file to node (e.g. supplementary material)
+    '''
     def action(self, msg, files):
 
         dnode = msg.page.item
@@ -1068,9 +1056,10 @@ class OokFileAttachDialog(OokFileDialog):
             logging.info("Attached file")
 
 class OokFileAddDialog(OokFileDialog):
+    '''
+    Add new file to DB
+    '''
     def action(self, msg, files):
-
-        #dnode = msg.page.item
         G = jp.app.state.G
 
         for filepath in files:
@@ -1085,11 +1074,9 @@ class OokFileAddDialog(OokFileDialog):
             else:
                 logging.warning('Error occured, skipping %s (%s)',filepath, result['error'] )
                 continue
-                # print(dnode.data)
 
             ook.linkOrCreatePeople(dnode)
             ook.linkOrCreateSource(dnode)
-            #ook.linkOrCreateGroups(dnode, groups)
             ook.updatePostEdit(dnode)
 
             #logging.info("Attached file")
