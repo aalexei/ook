@@ -152,7 +152,7 @@ async def search(request):
     wp = base.OokPage(session_id=request.session_id)
     wp.page_title = f"Search {jp.app.state.G.dbname}"
     wp.title = f"Ook search {jp.app.state.G.dbname}"
-    wp.search_btn.disable=True
+    #wp.search_btn.disable=True
 
     search = NodeSearch(a=wp.content,
                         classes="full-width row q-gutter-sm q-py-sm justify-around")

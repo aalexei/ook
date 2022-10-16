@@ -1196,7 +1196,7 @@ def view(request):
                 align="between").on('click', base.openDialog)
 
 
-        wp.attach_file_dialog = base.OokFileDialog(a=wp,
+        wp.attach_file_dialog = base.OokFileAttachDialog(a=wp,
                                                    title="Attach files",
                                                    button_label='Attach',
                                                    )

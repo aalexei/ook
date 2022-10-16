@@ -415,14 +415,14 @@ class OokPage(jp.QuasarPage):
 
             jp.QSeparator(a=pre_list)
 
-            self.add_dialog = OokDialog(a=self,
+            self.add_dialog = OokFileAddDialog(a=self,
                                         #callback=bulkeditSave,
                                         button_label='Add',
                                         title="Add Document",
                                         )
-            jp.Div(a=self.add_dialog.content,
-                    text="Not implemented yet",
-                    classes="q-pa-sm")
+            # jp.Div(a=self.add_dialog.content,
+            #         text="Not implemented yet",
+            #         classes="q-pa-sm")
 
             # TODO QFile not implemented in Justpy
             # jp.QFile(a=self.add_dialog.content,
@@ -956,61 +956,95 @@ class OokFileDialog(jp.QDialog):
         ))
 
         card = jp.QCard(a=self, classes="bg-secondary text-info")
-        self.card = jp.Form(a=card, enctype='multipart/form-data', submit=self.getFile)
-        bar = jp.QBar(a=self.card, text=self.title, classes="bg-dark")
+        # Need a form in order to upload file
+        base = jp.Form(a=card, enctype='multipart/form-data', submit=self.getFile)
+        bar = jp.QBar(a=base, text=self.title, classes="bg-dark")
 
-        self.content = jp.Div(a=self.card)
+        self.content = jp.Div(a=base)
 
         cas = jp.QCardSection(a=self.content)
         inf = jp.Input(a=cas, type="file", multiple=True, change=self.pickFile)
         self.file_div = jp.Div(a=cas)
 
 
-        self.actions = jp.QCardActions(a=self.card, align="right")
+        self.actions = jp.QCardActions(a=base, align="right")
         jp.QBtn(a=self.actions,
                 flat=True,
                 label="Cancel",
                 v_close_popup=True,
                 classes="bg-secondary text-info")
 
-        btn = jp.QBtn(a=self.actions,
+        self.submit_btn = jp.QBtn(a=self.actions,
                       label=self.button_label,
                       type='submit',
+                      disable=True,
                       classes="bg-dark text-info")
 
     async def pickFile(self, msg):
+        '''
+        Fist step - file file to upload
+        '''
         self.file_div.delete_components()
         print("-"*10, self, msg)
         for f in msg.files:
-            print(f)
             jp.Div(a=self.file_div, text=f'{f.name} ({f.type}) {ook.humanSize(f.size)} | {f.lastModified}', classes='')
+        self.submit_btn.disable = False
 
     async def getFile(self, msg):
+        '''
+        Second step = upload file
+        '''
 
-        # Find the element in the form data that contains the file information
-        for c in msg.form_data:
-            if c.type == 'file':
-                break
+        try:
+            # Find the element in the form data that contains the file information
+            for c in msg.form_data:
+                if c.type == 'file':
+                    break
+            else:
+                raise Exception('Could not find file data in upload form')
 
-        # Stage files for addition on server
-        dirpath = Path(f'/tmp/{msg.session_id}')
-        if not dirpath.is_dir():
-            dirpath.mkdir()
+            # Stage files for addition on server
+            dirpath = Path(f'/tmp/{msg.session_id}')
+            if not dirpath.is_dir():
+                dirpath.mkdir()
+
+            # TODO Don't trust name, just grab suffix
+            files = []
+            for i, v in enumerate(c.files):
+                apath = dirpath/v.name
+                with (apath).open('wb') as f:
+                    f.write(base64.b64decode(v.file_content))
+                    files.append(apath)
+
+            # now do something with files
+            self.action(msg, files)
+
+            #self.value = False
+            #await msg.page.reload()
+            #return True
+
+        except Exception as e:
+            logging.warn(e)
+            session = jp.app.state.sessions.get(msg.session_id,{})
+            session['error'] = e
+
+        # close dialog
+        self.value = False
+        await msg.page.reload()
+        #await msg.page.update()
+        #msg.page.notify(e)
+        return True
+
+    def action(self, msg, files):
+        raise Exception('Must override action() method')
+
+class OokFileAttachDialog(OokFileDialog):
+    def action(self, msg, files):
 
         dnode = msg.page.item
-        if dnode is None:
-            raise Exception('uid "{}" does not exist in {}'.format(itemid,dbpath))
-        if dnode['kind'] != "Document":
-            raise Exception('Node is of kind "{}" not "Document"'.format(dnode['kind']))
-
         G = jp.app.state.G
 
-        # TODO Don't trust name, just grab suffix
-        for i, v in enumerate(c.files):
-            apath = dirpath/v.name
-            with (apath).open('wb') as f:
-                f.write(base64.b64decode(v.file_content))
-
+        for apath in files:
             result = ook.addFile(G, apath)
 
             if result['status'] == 'error':
@@ -1033,9 +1067,29 @@ class OokFileDialog(jp.QDialog):
 
             logging.info("Attached file")
 
-            # close dialog
-            self.value = False
+class OokFileAddDialog(OokFileDialog):
+    def action(self, msg, files):
 
-            await msg.page.reload()
+        #dnode = msg.page.item
+        G = jp.app.state.G
 
-            return True
+        for filepath in files:
+            if not filepath.exists():
+                logging.warning('file {} does not exist, skipping'.format(filepath))
+                continue
+
+            result = ook.addDocumentNodeFromFile(G, filepath)
+
+            if result['status'] != 'error':
+                dnode = result['document']
+            else:
+                logging.warning('Error occured, skipping %s (%s)',filepath, result['error'] )
+                continue
+                # print(dnode.data)
+
+            ook.linkOrCreatePeople(dnode)
+            ook.linkOrCreateSource(dnode)
+            #ook.linkOrCreateGroups(dnode, groups)
+            ook.updatePostEdit(dnode)
+
+            #logging.info("Attached file")
