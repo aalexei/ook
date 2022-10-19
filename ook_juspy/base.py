@@ -303,7 +303,6 @@ class OokPage(jp.QuasarPage):
         # get session data, set empty default if start of session
         session = jp.app.state.sessions.setdefault(self.session_id, {})
 
-        loggedin = 'loggedin' in session
 
         d = jp.Div(a=self)
         lay = jp.QLayout(a=d,
@@ -345,7 +344,9 @@ class OokPage(jp.QuasarPage):
                              icon='menu',
                              click=self.drawerToggle)
 
-        if 'loggedin' not in session:
+        userloggedin = 'loggedin' in session
+
+        if not userloggedin:
             # User not logged in
             self.page_title.text = ""
             self.title = "Login"
@@ -368,7 +369,7 @@ class OokPage(jp.QuasarPage):
             qi = jp.QItem(a=lis, clickable=True,
                         v_close_popup=True,
                         click=lambda s,m:logout(m),
-                        disable= not loggedin,
+                        disable= not userloggedin,
                         )
             jp.QItemSection(a=qi, text="Logout")
 
@@ -1009,6 +1010,8 @@ class OokFileDialog(jp.QDialog):
 
             # Now do something with those files
             self.action(msg, files)
+
+            # TODO clean up files and dir
 
         except Exception as e:
             logging.warn(e)
