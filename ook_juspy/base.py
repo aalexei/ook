@@ -43,7 +43,11 @@ def loggedin(request):
         return True
     elif u.netloc.split(':')[0] == 'localhost':
         # User on localhost, treat them as logged in
+        logging.debug('Logged in as localhost')
         session['loggedin'] = 'localhost'
+        # TODO Clear SSL certificates for this session?
+        #jp.config('SSL_KEYFILE')=''
+
         return True
     else:
         # User not logged in
@@ -89,7 +93,7 @@ def githubLogin(self, msg):
     login user using github
     '''
     session = jp.app.state.sessions.setdefault(msg.session_id,{})
-    print('SESSION 1', session, msg.session_id)
+    # print('SESSION 1', session, msg.session_id)
 
     github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
     authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
@@ -103,10 +107,12 @@ def authCallback(request):
     callback from github auth
     '''
     session = jp.app.state.sessions.setdefault(request.session_id,{})
-    print('SESSION 2', session, request.session_id)
+    # print('SESSION 2', session, request.session_id)
     #github = OAuth2Session(client_id, scope=scope, redirect_uri=redirect_uri, state=session.get("oauth_state"))
     github = OAuth2Session(jp.config('CLIENT_ID'), state=session.get("oauth_state"))
-    github.fetch_token(jp.config('TOKEN_URL'), client_secret=jp.config('CLIENT_SECRET'), authorization_response=str(request.url))
+    # Ensure we are using https even behind a webserver like nginx
+    url = request.url.replace(scheme='https')
+    github.fetch_token(jp.config('TOKEN_URL'), client_secret=jp.config('CLIENT_SECRET'), authorization_response=str(url))
     response = github.get('https://api.github.com/user').json()
 
     # clean up temporary state variable
@@ -118,7 +124,7 @@ def authCallback(request):
     if username in allowed_users:
         session['loggedin'] = username
         logging.info('User %s logged in via github', username)
-        print('SESSION 3', session)
+        # print('SESSION 3', session)
         return jp.redirect('/')
 
     else:
