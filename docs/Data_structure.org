@@ -3,7 +3,7 @@
 Detailed documentation of the graph data structures and file-store in /Ook/.
 
 * Overview
-The underlying database is /SQLite/ together with a file-store. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. Any pair of nodes can have multiple edges connecting them (so technically it's a hyper-graph.
+The underlying database is /SQLite/ together with a file-store. The nodes of the graph are in one table the edges are in another. Both nodes and edges can have arbitrary attributes (as long at the data can be converted to json) and full-text search is provided by SQLite's FTS5 module. Any pair of nodes can have multiple edges connecting them (so technically it's a hyper-graph).
 
 Changes can be recorded so the database has a primitive undo mechanism.
 
@@ -116,11 +116,12 @@ The source for the Document
 **** TODO Is this used anywhere?
 ** Group
 
-    | Field   | Type   | e.g.          |
-    |---------+--------+---------------|
-    | name    | string | "QThermoLaws" |
-    | fgcolor | string | "black"       |
-    | bgcolor | string | "#aaaaaa"     |
+    | Field       | Type   | e.g.            |
+    |-------------+--------+-----------------|
+    | name        | string | "QThermoLaws"   |
+    | fgcolor     | string | "black"         |
+    | bgcolor     | string | "#aaaaaa"       |
+    | description | string | "Project group" |
 
 ** Person
 

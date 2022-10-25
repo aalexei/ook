@@ -361,7 +361,7 @@ def mergeNewer(g1,g2):
 
     # keep track of node equivalences so we can check edges
     # All the nodes in 2 end up in this dict (unless error)
-    # pointing at xisting or new unsaved nodes in g1
+    # pointing at existing or new unsaved nodes in g1
     node2to1 = {}
     skipped = set()
 

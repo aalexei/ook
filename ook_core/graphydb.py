@@ -484,6 +484,10 @@ class Graph:
     '''
     A graph composed of nodes and edges, both stored in SQLite database.
     '''
+
+    FTSnodefields=None
+    FTSedgefields=None
+
     def __init__(self, path=':memory:'):
         '''
         Instantiating it without argument creates an in-memory database, 
@@ -501,7 +505,7 @@ class Graph:
             ## create new database and set up tables
             self.connection = apsw.Connection(self.path)
             self.reset() 
-            self.resetfts()
+            self.resetfts(nodefields=self.FTSnodefields, edgefields=self.FTSedgefields)
         
     def reset(self):
         '''

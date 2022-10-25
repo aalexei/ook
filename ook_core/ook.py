@@ -25,6 +25,8 @@ class OokGraph(graphydb.Graph):
         if path==':memory:':
             raise Exception('graph cannot be in memory only!')
 
+        if path.endswith('.ook'):
+            path+='/graph.db'
         super().__init__(path)
 
         if sys.platform in ['darwin']:
@@ -234,10 +236,12 @@ def getAuthorList(n):
     author_list = []
     authors = n.outN('e.kind=="Author"', ORDER='e.data.order')
     for author in authors:
+        family =  author.get('family','')
+        given = author.get('given',[])
         author_summary = {
-            'family': author.get('family',''),
-            'given': author.get('given',[]),
-            'full': ' '.join(author['given'])+' '+author['family'],
+            'family': family,
+            'given': given,
+            'full': ' '.join(given)+' '+family,
             'count': author.inE('e.kind="Author"', COUNT=True),
             'uid': author['uid'],
         }
@@ -356,6 +360,13 @@ def getAnnotatedOrSelf(fnode):
     else:
         return fnode
 
+def matchGroup(graph, group):
+    '''
+    Find a matching Group node or return None
+    '''
+    match = graph.fetch('(n:Group)', WHERE='n.data.name = :name', name=group['name']).one
+    return match
+
 def matchSource(graph, source):
     '''
     Find a matching Source node to a source dict {type:str, name:str}
@@ -429,6 +440,17 @@ def copyUserKeys(source, target, overwrite=False):
     for k in source.keys():
         if k not in ['kind','uid','ctime','mtime','startuid','enduid'] and not (overwrite and k in target):
             target[k] = source[k]
+
+def copyNode(G, node):
+    '''
+    Create new node in G and copy all fields except uid
+    Return without saving so adjustments can be made.
+    '''
+    target = G.Node(kind=node['kind'])
+    for k in node.keys():
+        if k not in ['kind','uid']:
+            target[k] = node[k]
+    return target
 
 
 def fetchMeta(dnode, save=True):

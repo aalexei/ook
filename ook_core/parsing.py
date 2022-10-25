@@ -152,6 +152,7 @@ class Group(NODEBASE):
     name: str = None
     fgcolor: str = None
     bgcolor: str = None
+    description: str = None
 
     # cache
     var_doc_count: int = None

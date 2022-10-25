@@ -375,23 +375,27 @@ Can't set geometry for some cards:
 untouched: 3458764531670371695
 resized: 3458764531765310379
 
+3458764532059821131
+
+
 #+BEGIN_SRC python :results output :session miro
 #payload = {'style':{'cardTheme':'#ff2211'}, 'geometry':{'width':260.0, 'height':130.0}}
 c1 = "3458764531670371695" # untouched
 c2 = "3458764531765310379"
+c3 = "3458764532059821131"
 
 payload = {
     #'geometry':{'height':80},
     'style':{'cardTheme':'#ff0000'},
     'position': {'y':600},
 }
-url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/{c2}"
+url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/{c3}"
 response = requests.patch(url, json=payload, headers=headers).json()
 print(response)
 #+END_SRC
 
 #+RESULTS:
-: {'id': '3458764531670371695', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531670371695'}, 'createdAt': '2022-08-22T06:34:24Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'description': 'Chris Heunen, ??? unknown (2016)<br />Links: <a href="http://localhost:9999/api?cmd&#61;view&amp;citekey&#61;2016heunenCAQSOTRAQSAAST">Ook local</a><br />--- edit below ---', 'title': '#2016heunenCAQSOTRAQSAAST<br />Can a quantum state over time resemble a quantum state at a single time?'}, 'geometry': {'width': 260.0, 'height': 130.0}, 'modifiedAt': '2022-08-25T00:41:15Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': -609.5845677989009, 'y': 600.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#ff0000'}}
+: {'id': '3458764532059821131', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764532059821131'}, 'createdAt': '2022-08-26T23:48:32Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'title': '<p>Sample card</p>'}, 'geometry': {'width': 458.6417353497798, 'height': 105.8404004653338}, 'modifiedAt': '2022-08-26T23:50:11Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': -553.3425951473818, 'y': 600.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#ff0000'}}
 
 Seems if the card has been manually resized at some point, the API call with either get ignored (response returns the size set, but item on canvas does not change) or it returns a nonsensical error.
 
@@ -399,13 +403,48 @@ Seems if the card has been manually resized at some point, the API call with eit
 #+BEGIN_SRC python :results output :session miro
 payload = {'style':{'cardTheme':'#ff22ff'}, 'geometry':{'width':260.0, 'height':130.0}}
 #payload = { 'geometry':{'width':260, 'height':130}}
-url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764531765310417"
+url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/{c3}"
 response = requests.patch(url, json=payload, headers=headers).json()
 print(response)
 #+END_SRC
 
 #+RESULTS:
-: {'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764531765310417', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 208.33974085480403'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+: {'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764532059821131', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 242.12796040898255'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+
+* Resizing issue
+
+First create a card
+
+#+BEGIN_SRC python :results output :session miro
+payload = {
+    'data':{'title':'Sample card'},
+    'geometry':{'width':300}
+}
+url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards"
+response = requests.post(url, json=payload, headers=headers).json()
+print(response)
+#+END_SRC
+
+#+RESULTS:
+: {'id': '3458764532060721253', 'type': 'card', 'links': {'self': 'https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/3458764532060721253'}, 'createdAt': '2022-08-27T00:49:01Z', 'createdBy': {'id': '3074457361902925465', 'type': 'user'}, 'data': {'title': 'Sample card'}, 'geometry': {'width': 300.0, 'height': 60.0}, 'modifiedAt': '2022-08-27T00:49:01Z', 'modifiedBy': {'id': '3074457361902925465', 'type': 'user'}, 'position': {'x': 0.0, 'y': 0.0, 'origin': 'center', 'relativeTo': 'canvas_center'}, 'style': {'cardTheme': '#2d9bf0'}}
+
+Now reshape it
+
+#+BEGIN_SRC python :results output :session miro
+card_id = response['id']
+payload = {
+    'geometry':{'width':300}
+}
+url = f"https://api.miro.com/v2/boards/uXjVPdveOFo=/cards/{card_id}"
+response2 = requests.patch(url, json=payload, headers=headers).json()
+print(response2)
+#+END_SRC
+
+#+RESULTS:
+: {'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPdveOFo=', 'itemId': '3458764532060721253', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 100.71525688814353'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+
+
+
 
 * Causal References board
 
@@ -427,7 +466,7 @@ print(len(docs))
 #+END_SRC
 
 #+RESULTS:
-: 178
+: 180
 
 
 #+BEGIN_SRC python :results output :session miro
@@ -436,10 +475,13 @@ print(len(cards1))
 #+END_SRC
 
 #+RESULTS:
-: 203
+: 172
 
 #+BEGIN_SRC python :results output :session miro
 syncBoard(docs, 'uXjVPeR-DXs=', resize=True, layout="YearH")
 #+END_SRC
 
 #+RESULTS:
+: Updating 169
+: {'type': 'error', 'code': '3.0215', 'context': {'boardId': 'uXjVPeR-DXs=', 'itemId': '3458764531775431197', 'validationErrors': [{'code': '3.0211', 'message': 'Value for width should be greater than or equal to 256.0, found: 244.9275362318844'}]}, 'message': 'Unable to complete operation because of the validation errors.', 'status': 400}
+: Creating 4

@@ -994,6 +994,9 @@ class OokFileDialog(jp.QDialog):
         '''
 
         try:
+            self.submit_btn.disable = False
+            jp.QSpinner(a=self.file_div)
+            await msg.page.update()
             # Find the element in the form data that contains the file information
             for c in msg.form_data:
                 if c.type == 'file':
@@ -1074,7 +1077,7 @@ class OokFileAddDialog(OokFileDialog):
         for filepath in files:
             if not filepath.exists():
                 logging.warning('file {} does not exist, skipping'.format(filepath))
-                continue
+                raise Exception('file {} does not exist, skipping'.format(filepath))
 
             result = ook.addDocumentNodeFromFile(G, filepath)
 
@@ -1082,7 +1085,7 @@ class OokFileAddDialog(OokFileDialog):
                 dnode = result['document']
             else:
                 logging.warning('Error occured, skipping %s (%s)',filepath, result['error'] )
-                continue
+                raise Exception('Error occured, skipping %s (%s)',filepath, result['error'] )
 
             ook.linkOrCreatePeople(dnode)
             ook.linkOrCreateSource(dnode)
