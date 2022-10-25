@@ -27,6 +27,7 @@ class OokGraph(graphydb.Graph):
 
         if path.endswith('.ook'):
             path+='/graph.db'
+        path = Path(path).expanduser().as_posix()
         super().__init__(path)
 
         if sys.platform in ['darwin']:
