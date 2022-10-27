@@ -74,74 +74,132 @@ async def annotateClicked(self, msg):
 
     wp.annotate_dialog.value = True
 
-async def annotateDialogChange(self, msg):
-    '''
-    Annotate dialog changed
-    '''
-    etype = msg.event_type
-    wp = msg.page
-    folders = wp.annotate_folders
-    suggestions = set(folders)
-    if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
-        # set annotate
-        wp.annotate = msg.value
-        # clear input
-        wp.annotate_input.value=''
+class AnnotateDialog(base.OokDialog):
+    def __init__(self, **kwargs):
+        super().__init__(**base.defaults(
+            kwargs,
+            callback=self.setAnnotate,
+            button_label='OK',
+            title="Item Annotation",
+            persistent=True,
+            item=None,
+        ))
 
-    elif etype == 'input':
-        # value = msg.value
-        # print(msg.value, wp.annotate_input.value)
-        if msg.value!='':
-            # update the suggestions table
-            suggestions = set(f for f in folders if re.search(msg.value,f,re.I))
+        sec = jp.QCardSection(a=self.content)
+        div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
+        jp.Span(a=div, text="Folder: ", classes="text-info q-pa-sm")
+        #self.annotate_folder_div = jp.Span(a=div, text=self.item.get('annotate', ''))
+        self.annotate_folder_div = jp.Span(a=div)
+
+        self.annotate_input = jp.QInput(a=sec, filled=True, value="")
+        self.annotate_input.on('keypress', self.annotateDialogChange)
+        self.annotate_input.on('input', self.annotateDialogChange)
+        # wp.annotate_input.on('change', annotateDialogChange)
+
+        self.annotate_suggestions_div = jp.Div(a=sec)
+
+        # collect annotation folders currently in use
+        # G = jp.app.state.G
+
+        # annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
+        # self.folders = set()
+        # for an in annots:
+        #     self.folders.add(an['annotate'])
+
+        # SuggestionsTable(a=self.annotate_suggestions_div,
+        #                  suggestions=list(self.folders),
+        #                  callback=self.annotateDialogChange)
+
+
+    async def openDialog(self, msg):
+        G = jp.app.state.G
+
+        self.annotate = self.item.get('annotate', '')
+        #self.annotate_folder_div = jp.Span(a=div, text=self.item.get('annotate', ''))
+
+        annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+        folders = set()
+        for an in annots:
+            folders.add(an['annotate'])
+        self.annotate_folders = folders
+
+        self.value = True
+
+    async def annotateDialogChange(self, msg):
+        '''
+        Annotate dialog changed
+        '''
+        etype = msg.event_type
+        #wp = msg.page
+        folders = self.folders
+        suggestions = set(folders)
+        if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
+            # set annotate
+            self.annotate = msg.value
+            # clear input
+            self.annotate_input.value=''
+
+        elif etype == 'input':
+            # value = msg.value
+            # print(msg.value, wp.annotate_input.value)
+            if msg.value!='':
+                # update the suggestions table
+                suggestions = set(f for f in folders if re.search(msg.value,f,re.I))
+            else:
+                suggestions = set(folders)
+
+        elif etype == 'update:selected':
+            # add folder from suggested
+            value = msg.value[0]['name']
+            self.annotate = value
+            self.annotate_input.value=''
+
+        #print(wp.annotate_folders,set([wp.annotate]))
+        #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
+
+        # self.annotate_folder_div.text = self.annotate
+        self.displayFolder(self.annotate)
+
+
+    def displayFolder(self, folder):
+        self.annotate_folder_div.text = folder
+
+
+    def displaySuggestions(self, suggestions):
+        self.annotate_suggestions_div.delete_components()
+        SuggestionsTable(a=self.annotate_suggestions_div,
+                        suggestions=suggestions,
+                        callback=self.annotateDialogChange)
+
+    async def setAnnotate(self, msg):
+        '''
+        Set new annotate state
+        '''
+        annotate = self.annotate
+        if annotate == '':
+            annotate = None
+        item = self.item
+        item_annotate = item.get('annotate', None)
+        if annotate == item_annotate:
+            logging.info(f'annotation unchnaged')
+        elif annotate is not None and item_annotate is None:
+            logging.info(f'new annotate to "{annotate}"')
+            item['annotate'] = annotate
+            item.save()
+            base.pushAnnotated(item)
+        elif annotate is None and item_annotate is not None:
+            logging.info(f'remove annotate from "{item_annotate}"')
+            del item['annotate']
+            item.save()
+            base.pullAnnotated(item)
         else:
-            suggestions = set(folders)
+            logging.info(f'annotate changed from "{item_annotate}" to "{annotate}"')
+            item['annotate'] = annotate
+            item.save()
+            base.pullAnnotated(item)
+            base.pushAnnotated(item)
 
-    elif etype == 'update:selected':
-        # add folder from suggested
-        value = msg.value[0]['name']
-        wp.annotate = value
-        wp.annotate_input.value=''
-
-    #print(wp.annotate_folders,set([wp.annotate]))
-    #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
-
-    wp.annotate_folder_div.text = wp.annotate
-
-    wp.annotate_suggestions_div.delete_components()
-    SuggestionsTable(a=wp.annotate_suggestions_div,
-                     suggestions=suggestions,
-                     callback=annotateDialogChange)
-
-async def annotateSet(self, msg):
-    '''
-    Set new annotate state
-    '''
-    annotate = msg.page.annotate
-    if annotate == '':
-        annotate = None
-    item = msg.page.item
-    item_annotate = item.get('annotate', None)
-    if annotate == item_annotate:
-        logging.info(f'annotation unchnaged')
-    elif annotate is not None and item_annotate is None:
-        logging.info(f'new annotate to "{annotate}"')
-        item['annotate'] = annotate
-        item.save()
-        base.pushAnnotated(item)
-    elif annotate is None and item_annotate is not None:
-        logging.info(f'remove annotate from "{item_annotate}"')
-        del item['annotate']
-        item.save()
-        base.pullAnnotated(item)
-    else:
-        logging.info(f'annotate changed from "{item_annotate}" to "{annotate}"')
-        item['annotate'] = annotate
-        item.save()
-        base.pullAnnotated(item)
-        base.pushAnnotated(item)
-
-    await msg.page.reload()
+        await msg.page.reload()
 
 
 class GroupDialog(base.OokDialog):
@@ -1042,6 +1100,8 @@ def view(request):
         #
         # Annotation
         #
+        ad=AnnotateDialog(a=wp, item=item)
+
         if 'annotate' in item:
             aname = item['annotate']
         else:
@@ -1052,40 +1112,40 @@ def view(request):
                 classes="q-mx-sm text-caption",
                 no_caps=True,
                 color="secondary",
-                ).on('click', annotateClicked)
+                ).on('click', ad.openDialog)
 
         #
         # Annotate dialog
         #
-        wp.annotate_dialog = jp.QDialog(a=wp, persistent=True)
-        card = jp.QCard(a=wp.annotate_dialog)
-        sec = jp.QCardSection(a=card)
+        # wp.annotate_dialog = jp.QDialog(a=wp, persistent=True)
+        # card = jp.QCard(a=wp.annotate_dialog)
+        # sec = jp.QCardSection(a=card)
 
-        div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
-        jp.Span(a=div, text="Folder: ")
-        wp.annotate_folder_div = jp.Span(a=div, text=item.get('annotate', ''))
+        # div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
+        # jp.Span(a=div, text="Folder: ")
+        # wp.annotate_folder_div = jp.Span(a=div, text=item.get('annotate', ''))
 
-        wp.annotate_input = jp.QInput(a=sec, filled=True, value="")
-        wp.annotate_input.on('keypress', annotateDialogChange)
-        wp.annotate_input.on('input', annotateDialogChange)
-        # wp.annotate_input.on('change', annotateDialogChange)
+        # wp.annotate_input = jp.QInput(a=sec, filled=True, value="")
+        # wp.annotate_input.on('keypress', annotateDialogChange)
+        # wp.annotate_input.on('input', annotateDialogChange)
+        # # wp.annotate_input.on('change', annotateDialogChange)
 
-        wp.annotate_suggestions_div = jp.Div(a=sec)
+        # wp.annotate_suggestions_div = jp.Div(a=sec)
 
-        # collect annotation folders currently in use
-        annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
-        folders = set()
-        for an in annots:
-            folders.add(an['annotate'])
+        # # collect annotation folders currently in use
+        # annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
+        # folders = set()
+        # for an in annots:
+        #     folders.add(an['annotate'])
 
-        SuggestionsTable(a=wp.annotate_suggestions_div,
-                         suggestions=list(folders),
-                         callback=annotateDialogChange)
+        # SuggestionsTable(a=wp.annotate_suggestions_div,
+        #                  suggestions=list(folders),
+        #                  callback=annotateDialogChange)
 
-        #THEME
-        ac = jp.QCardActions(a=card, align="right", classes="text-primary")
-        jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
-        jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
+        # #THEME
+        # ac = jp.QCardActions(a=card, align="right", classes="text-primary")
+        # jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
+        # jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
 
         #
         # Groups
