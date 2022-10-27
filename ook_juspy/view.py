@@ -30,11 +30,6 @@ def formatError(error):
     #return ' '.join(out)
     return(str(error.json()))
 
-# async def attachFile(self, msg):
-#     wp = msg.page
-#     print('SHOW ', self, '\n', msg)
-#     wp.attach_file_dialog.value = False
-#     return True
 
 #
 # Annotation dialog controls
@@ -149,32 +144,6 @@ async def annotateSet(self, msg):
     await msg.page.reload()
 
 
-
-#
-# Group dialog controls
-#
-# class GroupDialogGroups(jp.Div):
-#     '''
-#     Represent the current groups as a list of chips
-#     '''
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-
-#         for g in self.groups:
-#             jp.QChip(a=self,
-#                      label=g,
-#                      removable=True
-#                      ).on('remove', groupDialogChange)
-
-async def openGroupDialog(self, msg):
-    wp = msg.page
-    wp.group_dialog.delete_components()
-
-    gd=GroupDialog(a=wp.group_dialog, item=wp.item)
-    gd.value = True
-    # TODO figure out how to show/hide dialog without reconstruction
-
-
 class GroupDialog(base.OokDialog):
     def __init__(self, **kwargs):
         super().__init__(**base.defaults(
@@ -187,11 +156,11 @@ class GroupDialog(base.OokDialog):
         ))
 
         sec = jp.QCardSection(a=self.content)
-        jp.QItemLabel(a=sec, overline=True, text="Groups")
+        jp.QItemLabel(a=sec, overline=True, text="Link item to groups:", classes="text-info q-pa-sm")
         self.groups_div = jp.Div(a=sec)
 
         sec = jp.QCardSection(a=self.content)
-        jp.QItemLabel(a=sec, overline=True, text="Add")
+        jp.QItemLabel(a=sec, overline=True, text="Select or add (return):", classes="text-info q-pa-sm")
         self.group_input = jp.QInput(a=sec, filled=True, value="")
         self.group_input.on('keypress', self.groupDialogChange)
         self.group_input.on('input', self.groupDialogChange)
@@ -199,8 +168,6 @@ class GroupDialog(base.OokDialog):
         self.group_suggestions_div = jp.Div(a=sec)
         self.groupnames = set()
         self.allgroupnames = set()
-
-        #self.openDialog(None)
 
     async def openDialog(self, msg):
         G = jp.app.state.G
@@ -216,8 +183,6 @@ class GroupDialog(base.OokDialog):
         self.displayGroups(self.groupnames)
         self.displaySuggestions(self.allgroupnames-self.groupnames)
         self.value = True
-        #await msg.page.reload()
-        #return True
 
     def displayGroups(self, groups):
         self.groups_div.delete_components()
@@ -1138,41 +1103,6 @@ def view(request):
         for g in groups:
             base.GroupChip(a=row, node=g)
 
-        #
-        # Groups dialog
-        #
-        # wp.group_dialog = jp.QDialog(a=wp,
-        #                              persistent=True,
-        #                              )
-
-
-        # card = jp.QCard(a=wp.group_dialog)
-
-        # wp.groupnames=set(g['name'] for g in groups)
-        # allgroups = G.fetch('(n:Group)')
-        # wp.allgroupnames = set(n['name'] for n in allgroups)
-
-        # sec = jp.QCardSection(a=card)
-        # jp.QItemLabel(a=sec, overline=True, text="Groups")
-        # wp.groups_div = jp.Div(a=sec)
-        # GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
-
-        # sec = jp.QCardSection(a=card)
-        # jp.QItemLabel(a=sec, overline=True, text="Add")
-        # wp.group_input = jp.QInput(a=sec, filled=True, value="")
-        # wp.group_input.on('keypress', groupDialogChange)
-        # wp.group_input.on('input', groupDialogChange)
-
-        # wp.group_suggestions_div = jp.Div(a=sec)
-        # suggestions = wp.allgroupnames - wp.groupnames
-        # SuggestionsTable(a=wp.group_suggestions_div,
-        #                  suggestions=suggestions,
-        #                  callback=groupDialogChange)
-
-        #THEME
-        # ac = jp.QCardActions(a=card, align="right", classes="text-primary")
-        # jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
-        # jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
 
         #
         # Abstract
