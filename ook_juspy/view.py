@@ -57,22 +57,6 @@ class SuggestionsTable(jp.QTable):
 
         self.on('update:selected', self.callback)
 
-# async def annotateClicked(self, msg):
-#     '''
-#     Open annotate dialog
-#     '''
-#     wp = msg.page
-#     G = jp.app.state.G
-
-#     wp.annotate = wp.item.get('annotate', '')
-
-#     annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
-#     folders = set()
-#     for an in annots:
-#         folders.add(an['annotate'])
-#     wp.annotate_folders = folders
-
-#     wp.annotate_dialog.value = True
 
 class AnnotateDialog(base.OokDialog):
     def __init__(self, **kwargs):
@@ -81,14 +65,14 @@ class AnnotateDialog(base.OokDialog):
             callback=self.setAnnotate,
             button_label='OK',
             title="Item Annotation",
-            persistent=True,
+            style="width: 700px; max-width: 80vw;",
+            #persistent=True,
             item=None,
         ))
 
-        sec = jp.QCardSection(a=self.content)
+        sec = jp.QCardSection(a=self.content, style="width: 700px; max-width: 80vw;")
         div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
         jp.Span(a=div, text="Copy to folder: ", classes="text-info q-pa-sm")
-        #self.annotate_folder_div = jp.Span(a=div, text=self.item.get('annotate', ''))
         self.annotate_folder_name = jp.Span(a=div)
 
         sec = jp.QCardSection(a=self.content)
@@ -99,25 +83,13 @@ class AnnotateDialog(base.OokDialog):
 
         self.annotate_suggestions_div = jp.Div(a=sec)
 
-        # collect annotation folders currently in use
-        # G = jp.app.state.G
-
-        # annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
-        # self.folders = set()
-        # for an in annots:
-        #     self.folders.add(an['annotate'])
-
-        # SuggestionsTable(a=self.annotate_suggestions_div,
-        #                  suggestions=list(self.folders),
-        #                  callback=self.annotateDialogChange)
 
 
     async def openDialog(self, msg):
         G = jp.app.state.G
 
         # Current folder
-        self.annotate = self.item.get('annotate', '')
-        #self.annotate_folder_div = jp.Span(a=div, text=self.item.get('annotate', ''))
+        self.displayFolder(self.item.get('annotate', ''))
 
         # Get list of all current annotation folders
         annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
@@ -126,7 +98,6 @@ class AnnotateDialog(base.OokDialog):
             folders.add(an['annotate'])
         self.annotate_folders = folders
 
-        self.displayFolder(self.annotate)
         self.displaySuggestions(folders)
         self.value = True
 
@@ -135,39 +106,28 @@ class AnnotateDialog(base.OokDialog):
         Annotate dialog changed
         '''
         etype = msg.event_type
-        #wp = msg.page
-        # folders = self.folders
         suggestions = set(self.annotate_folders)
         if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
-            # set annotate
-            #self.annotate = msg.value
-            self.displayFolder(msg.value)
+            # set annotate strip out non-alphanumeric
+            value = sent = "".join(e for e in msg.value if e.isalnum())
+            self.displayFolder(value)
             # clear input
             self.annotate_input.value=''
 
         elif etype == 'input':
-            # value = msg.value
-            # print(msg.value, wp.annotate_input.value)
             if msg.value!='':
                 # update the suggestions table
                 suggestions = set(f for f in self.annotate_folders if re.search(msg.value,f,re.I))
             else:
+                # Full list of suggestions
                 suggestions = set(self.annotate_folders)
-            # self.displaySuggestions(suggestions)
 
         elif etype == 'update:selected':
             # add folder from suggested
             value = msg.value[0]['name']
-            # TODO strip out noncharacters
-            #self.annotate = value
             self.displayFolder(value)
             self.annotate_input.value=''
 
-        #print(wp.annotate_folders,set([wp.annotate]))
-        #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
-
-        # self.annotate_folder_div.text = self.annotate
-        #self.displayFolder()
         self.displaySuggestions(suggestions)
 
     def displayFolder(self, name):
@@ -219,11 +179,11 @@ class GroupDialog(base.OokDialog):
             callback=self.setGroups,
             button_label='OK',
             title="Item Groups",
-            persistent=True,
+            #persistent=True,
             item=None,
         ))
 
-        sec = jp.QCardSection(a=self.content)
+        sec = jp.QCardSection(a=self.content, style="width: 700px; max-width: 80vw;")
         jp.QItemLabel(a=sec, overline=True, text="Link item to groups:", classes="text-info q-pa-sm")
         self.groups_div = jp.Div(a=sec)
 
@@ -1124,43 +1084,10 @@ def view(request):
                 color="secondary",
                 ).on('click', ad.openDialog)
 
-        #
-        # Annotate dialog
-        #
-        # wp.annotate_dialog = jp.QDialog(a=wp, persistent=True)
-        # card = jp.QCard(a=wp.annotate_dialog)
-        # sec = jp.QCardSection(a=card)
-
-        # div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
-        # jp.Span(a=div, text="Folder: ")
-        # wp.annotate_folder_div = jp.Span(a=div, text=item.get('annotate', ''))
-
-        # wp.annotate_input = jp.QInput(a=sec, filled=True, value="")
-        # wp.annotate_input.on('keypress', annotateDialogChange)
-        # wp.annotate_input.on('input', annotateDialogChange)
-        # # wp.annotate_input.on('change', annotateDialogChange)
-
-        # wp.annotate_suggestions_div = jp.Div(a=sec)
-
-        # # collect annotation folders currently in use
-        # annots = G.fetch('[n:Document]',WHERE='n.data.annotate IS NOT NULL')
-        # folders = set()
-        # for an in annots:
-        #     folders.add(an['annotate'])
-
-        # SuggestionsTable(a=wp.annotate_suggestions_div,
-        #                  suggestions=list(folders),
-        #                  callback=annotateDialogChange)
-
-        # #THEME
-        # ac = jp.QCardActions(a=card, align="right", classes="text-primary")
-        # jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
-        # jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', annotateSet)
 
         #
         # Groups
         #
-        #wp.group_dialog = jp.Div(a=wp)
         wp.group_dialog = GroupDialog(a=wp, item=item)
         jp.QBtn(a=row,
                 icon="ion-pricetag",
