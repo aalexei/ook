@@ -149,21 +149,159 @@ async def annotateSet(self, msg):
     await msg.page.reload()
 
 
+
 #
 # Group dialog controls
 #
-class GroupDialogGroups(jp.Div):
-    '''
-    Represent the current groups as a list of chips
-    '''
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+# class GroupDialogGroups(jp.Div):
+#     '''
+#     Represent the current groups as a list of chips
+#     '''
+#     def __init__(self, *args, **kwargs):
+#         super().__init__(*args, **kwargs)
 
-        for g in self.groups:
-            jp.QChip(a=self,
+#         for g in self.groups:
+#             jp.QChip(a=self,
+#                      label=g,
+#                      removable=True
+#                      ).on('remove', groupDialogChange)
+
+async def openGroupDialog(self, msg):
+    wp = msg.page
+    wp.group_dialog.delete_components()
+
+    gd=GroupDialog(a=wp.group_dialog, item=wp.item)
+    gd.value = True
+    # TODO figure out how to show/hide dialog without reconstruction
+
+
+class GroupDialog(base.OokDialog):
+    def __init__(self, **kwargs):
+        super().__init__(**base.defaults(
+            kwargs,
+            callback=self.setGroups,
+            button_label='OK',
+            title="Item Groups",
+            persistent=True,
+            item=None,
+        ))
+
+        sec = jp.QCardSection(a=self.content)
+        jp.QItemLabel(a=sec, overline=True, text="Groups")
+        self.groups_div = jp.Div(a=sec)
+
+        sec = jp.QCardSection(a=self.content)
+        jp.QItemLabel(a=sec, overline=True, text="Add")
+        self.group_input = jp.QInput(a=sec, filled=True, value="")
+        self.group_input.on('keypress', self.groupDialogChange)
+        self.group_input.on('input', self.groupDialogChange)
+
+        self.group_suggestions_div = jp.Div(a=sec)
+        self.groupnames = set()
+        self.allgroupnames = set()
+
+        #self.openDialog(None)
+
+    async def openDialog(self, msg):
+        G = jp.app.state.G
+        groups = self.item.outN('n.kind = "Group"')
+        self.groupnames=set(n['name'] for n in groups)
+        allgroups = G.fetch('(n:Group)')
+        self.allgroupnames = set(n['name'] for n in allgroups)
+
+        print(self.item)
+        print(self.groupnames)
+        print(self.allgroupnames)
+
+        self.displayGroups(self.groupnames)
+        self.displaySuggestions(self.allgroupnames-self.groupnames)
+        self.value = True
+        #await msg.page.reload()
+        #return True
+
+    def displayGroups(self, groups):
+        self.groups_div.delete_components()
+        for g in groups:
+            jp.QChip(a=self.groups_div,
                      label=g,
-                     removable=True
-                     ).on('remove', groupDialogChange)
+                     removable=True,
+                     ).on('remove', self.groupDialogChange)
+
+    def displaySuggestions(self, suggestions):
+        self.group_suggestions_div.delete_components()
+        SuggestionsTable(a=self.group_suggestions_div,
+                        suggestions=suggestions,
+                        callback=self.groupDialogChange)
+
+    async def groupDialogChange(self, msg):
+        '''
+        Changes in the group editing dialog
+        '''
+        etype = msg.event_type
+
+        suggestions = self.allgroupnames-self.groupnames
+
+        #if etype == 'change':
+        if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
+            value = msg.value
+            # Add a new group
+            if value not in self.groupnames:
+                self.groupnames.add(value)
+                if value in suggestions:
+                    suggestions.remove(value)
+            # clear input
+            self.group_input.value=''
+
+        elif etype == 'input':
+            if msg.value!='':
+                # update the suggestions table
+                suggestions = set(g for g in suggestions if re.search(msg.value,g,re.I))
+        elif etype == 'remove':
+            # remove one of the groups
+            value = msg.target.label
+
+            if value in self.groupnames:
+                self.groupnames.remove(value)
+                suggestions.add(value)
+
+        elif etype == 'update:selected':
+            # add group from suggested
+            value = msg.value[0]['name']
+
+            if value not in self.groupnames:
+                self.groupnames.add(value)
+                if value in suggestions:
+                    suggestions.remove(value)
+
+            # clear input
+            self.group_input.value=''
+
+        # update the UI elements
+        self.displayGroups(self.groupnames)
+        self.displaySuggestions(suggestions)
+
+
+    async def setGroups(self, msg):
+        '''
+        Set the new groups
+        '''
+        new_group_names = self.groupnames
+        item = self.item
+        current_groups = item.outN('n.kind = "Group"')
+        current_group_names = set([g['name'] for g in current_groups])
+        groups_to_add = new_group_names-current_group_names
+        groups_to_remove = current_group_names-new_group_names
+
+        ook.linkOrCreateGroups(item, groups_to_add)
+        ook.delinkGroups(item, groups_to_remove)
+        ook.updatePostEdit(item)
+
+        logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
+        self.value = False
+        await msg.page.reload()
+        # await msg.page.update()
+
+
 
 async def groupsClicked(self, msg):
     '''
@@ -190,78 +328,78 @@ async def groupsClicked(self, msg):
     wp.group_dialog.value = True
 
 
-async def groupDialogChange(self, msg):
-    '''
-    Changes in the group editing dialog
-    '''
-    etype = msg.event_type
-    wp=msg.page
+# async def groupDialogChange(self, msg):
+#     '''
+#     Changes in the group editing dialog
+#     '''
+#     etype = msg.event_type
+#     wp=msg.page
 
-    suggestions = wp.allgroupnames-wp.groupnames
+#     suggestions = wp.allgroupnames-wp.groupnames
 
-    #if etype == 'change':
-    if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
-        value = msg.value
-        # Add a new group
-        if value not in wp.groupnames:
-            wp.groupnames.add(value)
-            if value in suggestions:
-                suggestions.remove(value)
-        # clear input
-        wp.group_input.value=''
+#     #if etype == 'change':
+#     if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
+#         value = msg.value
+#         # Add a new group
+#         if value not in wp.groupnames:
+#             wp.groupnames.add(value)
+#             if value in suggestions:
+#                 suggestions.remove(value)
+#         # clear input
+#         wp.group_input.value=''
 
-    elif etype == 'input':
-        if msg.value!='':
-            # update the suggestions table
-            suggestions = set(g for g in suggestions if re.search(msg.value,g,re.I))
-    elif etype == 'remove':
-        # remove one of the groups
-        value = msg.target.label
+#     elif etype == 'input':
+#         if msg.value!='':
+#             # update the suggestions table
+#             suggestions = set(g for g in suggestions if re.search(msg.value,g,re.I))
+#     elif etype == 'remove':
+#         # remove one of the groups
+#         value = msg.target.label
 
-        if value in wp.groupnames:
-            wp.groupnames.remove(value)
-            suggestions.add(value)
+#         if value in wp.groupnames:
+#             wp.groupnames.remove(value)
+#             suggestions.add(value)
 
-    elif etype == 'update:selected':
-        # add group from suggested
-        value = msg.value[0]['name']
+#     elif etype == 'update:selected':
+#         # add group from suggested
+#         value = msg.value[0]['name']
 
-        if value not in wp.groupnames:
-            wp.groupnames.add(value)
-            if value in suggestions:
-                suggestions.remove(value)
+#         if value not in wp.groupnames:
+#             wp.groupnames.add(value)
+#             if value in suggestions:
+#                 suggestions.remove(value)
 
-        # clear input
-        wp.group_input.value=''
+#         # clear input
+#         wp.group_input.value=''
 
-    # update the UI elements
-    wp.groups_div.delete_components()
-    GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
-    await wp.groups_div.update()
+#     # update the UI elements
+#     wp.groups_div.delete_components()
+#     GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
+#     await wp.groups_div.update()
 
-    wp.group_suggestions_div.delete_components()
-    SuggestionsTable(a=wp.group_suggestions_div,
-                     suggestions=suggestions,
-                     callback=groupDialogChange)
+#     wp.group_suggestions_div.delete_components()
+#     SuggestionsTable(a=wp.group_suggestions_div,
+#                      suggestions=suggestions,
+#                      callback=groupDialogChange)
 
-async def groupsSet(self, msg):
-    '''
-    Set the new groups
-    '''
-    wp = msg.page
-    new_group_names = wp.groupnames
-    item = msg.page.item
-    current_groups = item.outN('n.kind = "Group"')
-    current_group_names = set([g['name'] for g in current_groups])
-    groups_to_add = new_group_names-current_group_names
-    groups_to_remove = current_group_names-new_group_names
+# async def groupsSet(self, msg):
+#     '''
+#     Set the new groups
+#     '''
+#     wp = msg.page
+#     new_group_names = wp.groupnames
+#     item = msg.page.item
+#     current_groups = item.outN('n.kind = "Group"')
+#     current_group_names = set([g['name'] for g in current_groups])
+#     groups_to_add = new_group_names-current_group_names
+#     groups_to_remove = current_group_names-new_group_names
 
-    linkOrCreateGroups(item, groups_to_add)
-    delinkGroups(item, groups_to_remove)
-    updatePostEdit(item)
+#     linkOrCreateGroups(item, groups_to_add)
+#     delinkGroups(item, groups_to_remove)
+#     updatePostEdit(item)
 
-    logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
-    await msg.page.reload()
+#     logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
+#     await msg.page.reload()
 
 
 async def doActions(self, msg):
@@ -987,12 +1125,14 @@ def view(request):
         #
         # Groups
         #
+        #wp.group_dialog = jp.Div(a=wp)
+        wp.group_dialog = GroupDialog(a=wp, item=item)
         jp.QBtn(a=row,
                 icon="ion-pricetag",
                 padding="xs",
                 classes="q-mx-sm text-caption",
                 color="secondary",
-                ).on('click',groupsClicked)
+                ).on('click', wp.group_dialog.openDialog)
 
         groups = item.outN('n.kind = "Group"')
         for g in groups:
@@ -1001,37 +1141,38 @@ def view(request):
         #
         # Groups dialog
         #
-        wp.group_dialog = jp.QDialog(a=wp,
-                                     persistent=True,
-                                     )
+        # wp.group_dialog = jp.QDialog(a=wp,
+        #                              persistent=True,
+        #                              )
 
-        card = jp.QCard(a=wp.group_dialog)
 
-        wp.groupnames=set(g['name'] for g in groups)
-        allgroups = G.fetch('(n:Group)')
-        wp.allgroupnames = set(n['name'] for n in allgroups)
+        # card = jp.QCard(a=wp.group_dialog)
 
-        sec = jp.QCardSection(a=card)
-        jp.QItemLabel(a=sec, overline=True, text="Groups")
-        wp.groups_div = jp.Div(a=sec)
-        GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
+        # wp.groupnames=set(g['name'] for g in groups)
+        # allgroups = G.fetch('(n:Group)')
+        # wp.allgroupnames = set(n['name'] for n in allgroups)
 
-        sec = jp.QCardSection(a=card)
-        jp.QItemLabel(a=sec, overline=True, text="Add")
-        wp.group_input = jp.QInput(a=sec, filled=True, value="")
-        wp.group_input.on('keypress', groupDialogChange)
-        wp.group_input.on('input', groupDialogChange)
+        # sec = jp.QCardSection(a=card)
+        # jp.QItemLabel(a=sec, overline=True, text="Groups")
+        # wp.groups_div = jp.Div(a=sec)
+        # GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
 
-        wp.group_suggestions_div = jp.Div(a=sec)
-        suggestions = wp.allgroupnames - wp.groupnames
-        SuggestionsTable(a=wp.group_suggestions_div,
-                         suggestions=suggestions,
-                         callback=groupDialogChange)
+        # sec = jp.QCardSection(a=card)
+        # jp.QItemLabel(a=sec, overline=True, text="Add")
+        # wp.group_input = jp.QInput(a=sec, filled=True, value="")
+        # wp.group_input.on('keypress', groupDialogChange)
+        # wp.group_input.on('input', groupDialogChange)
+
+        # wp.group_suggestions_div = jp.Div(a=sec)
+        # suggestions = wp.allgroupnames - wp.groupnames
+        # SuggestionsTable(a=wp.group_suggestions_div,
+        #                  suggestions=suggestions,
+        #                  callback=groupDialogChange)
 
         #THEME
-        ac = jp.QCardActions(a=card, align="right", classes="text-primary")
-        jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
-        jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
+        # ac = jp.QCardActions(a=card, align="right", classes="text-primary")
+        # jp.QBtn(a=ac, flat=True, label="Cancel", v_close_popup=True, color="primary")
+        # jp.QBtn(a=ac, label="OK", v_close_popup=True, color="primary").on('click', groupsSet)
 
         #
         # Abstract

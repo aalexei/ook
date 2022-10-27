@@ -941,6 +941,9 @@ class OokDialog(jp.QDialog):
                           classes="bg-dark text-info")
             btn.on('click', self.callback)
 
+    # def showDialog(self, *args):
+    #     self.value=True
+
 class OokFileDialog(jp.QDialog):
     '''
     Base dialog to get consistent style
