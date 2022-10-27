@@ -57,22 +57,22 @@ class SuggestionsTable(jp.QTable):
 
         self.on('update:selected', self.callback)
 
-async def annotateClicked(self, msg):
-    '''
-    Open annotate dialog
-    '''
-    wp = msg.page
-    G = jp.app.state.G
+# async def annotateClicked(self, msg):
+#     '''
+#     Open annotate dialog
+#     '''
+#     wp = msg.page
+#     G = jp.app.state.G
 
-    wp.annotate = wp.item.get('annotate', '')
+#     wp.annotate = wp.item.get('annotate', '')
 
-    annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
-    folders = set()
-    for an in annots:
-        folders.add(an['annotate'])
-    wp.annotate_folders = folders
+#     annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+#     folders = set()
+#     for an in annots:
+#         folders.add(an['annotate'])
+#     wp.annotate_folders = folders
 
-    wp.annotate_dialog.value = True
+#     wp.annotate_dialog.value = True
 
 class AnnotateDialog(base.OokDialog):
     def __init__(self, **kwargs):
@@ -87,10 +87,11 @@ class AnnotateDialog(base.OokDialog):
 
         sec = jp.QCardSection(a=self.content)
         div = jp.Div(a=sec, classes="text-h6 q-mb-sm")
-        jp.Span(a=div, text="Folder: ", classes="text-info q-pa-sm")
+        jp.Span(a=div, text="Copy to folder: ", classes="text-info q-pa-sm")
         #self.annotate_folder_div = jp.Span(a=div, text=self.item.get('annotate', ''))
-        self.annotate_folder_div = jp.Span(a=div)
+        self.annotate_folder_name = jp.Span(a=div)
 
+        sec = jp.QCardSection(a=self.content)
         self.annotate_input = jp.QInput(a=sec, filled=True, value="")
         self.annotate_input.on('keypress', self.annotateDialogChange)
         self.annotate_input.on('input', self.annotateDialogChange)
@@ -114,15 +115,19 @@ class AnnotateDialog(base.OokDialog):
     async def openDialog(self, msg):
         G = jp.app.state.G
 
+        # Current folder
         self.annotate = self.item.get('annotate', '')
         #self.annotate_folder_div = jp.Span(a=div, text=self.item.get('annotate', ''))
 
+        # Get list of all current annotation folders
         annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
         folders = set()
         for an in annots:
             folders.add(an['annotate'])
         self.annotate_folders = folders
 
+        self.displayFolder(self.annotate)
+        self.displaySuggestions(folders)
         self.value = True
 
     async def annotateDialogChange(self, msg):
@@ -131,11 +136,12 @@ class AnnotateDialog(base.OokDialog):
         '''
         etype = msg.event_type
         #wp = msg.page
-        folders = self.folders
-        suggestions = set(folders)
+        # folders = self.folders
+        suggestions = set(self.annotate_folders)
         if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
             # set annotate
-            self.annotate = msg.value
+            #self.annotate = msg.value
+            self.displayFolder(msg.value)
             # clear input
             self.annotate_input.value=''
 
@@ -144,25 +150,29 @@ class AnnotateDialog(base.OokDialog):
             # print(msg.value, wp.annotate_input.value)
             if msg.value!='':
                 # update the suggestions table
-                suggestions = set(f for f in folders if re.search(msg.value,f,re.I))
+                suggestions = set(f for f in self.annotate_folders if re.search(msg.value,f,re.I))
             else:
-                suggestions = set(folders)
+                suggestions = set(self.annotate_folders)
+            # self.displaySuggestions(suggestions)
 
         elif etype == 'update:selected':
             # add folder from suggested
             value = msg.value[0]['name']
-            self.annotate = value
+            # TODO strip out noncharacters
+            #self.annotate = value
+            self.displayFolder(value)
             self.annotate_input.value=''
 
         #print(wp.annotate_folders,set([wp.annotate]))
         #newsuggestions = wp.annotate_folders-set([wp.annotate])-suggestions
 
         # self.annotate_folder_div.text = self.annotate
-        self.displayFolder(self.annotate)
+        #self.displayFolder()
+        self.displaySuggestions(suggestions)
 
-
-    def displayFolder(self, folder):
-        self.annotate_folder_div.text = folder
+    def displayFolder(self, name):
+        self.annotate = name
+        self.annotate_folder_name.text = name
 
 
     def displaySuggestions(self, suggestions):
