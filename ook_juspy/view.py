@@ -922,8 +922,9 @@ async def fileSave(self, msg):
 # });
 #     """%wp.item['uid']
 
-@jp.SetRoute('/file/{uid}')
+#@jp.SetRoute('/file/{uid}')
 async def servePdf(request):
+    base.setSessionId(request)
     if not base.loggedin(request):
        return jp.redirect('/login')
 
@@ -933,15 +934,27 @@ async def servePdf(request):
     item=G.getuid(uid)
     full_path = G.filepath(item)
 
-    with full_path.open('rb') as fp:
-        data = fp.read()
+    doc = ook.getDocumentParent(item)
+    name = 'Document.pdf'
+    if doc is not None:
+        name = doc.get('citekey', 'Document.pdf')
+    # with full_path.open('rb') as fp:
+    #     data = fp.read()
 
     # TODO allow for serving non-pdf files
-    return starlette.responses.Response(
-        content=data,
-        #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
+    # return starlette.responses.Response(
+    #     content=data,
+    #     #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
+    #     media_type='application/pdf'
+    # )
+    return starlette.responses.FileResponse(
+        #content=data,
+        path=full_path,
+        headers={'Content-Disposition':'filename="%s"'%name},
         media_type='application/pdf'
     )
+
+jp.app.routes.insert(0, starlette.routing.Route('/file/{uid}', endpoint=servePdf))
 
 async def copyCitekey(self, msg):
     #await msg.page.run_javascript(f'navigator.clipboard.writeText("{msg.target.href}")')
@@ -1432,14 +1445,15 @@ def view(request):
         # wp.head_html = '<script src="https://mozilla.github.io/pdf.js/build/pdf.js"></script>'
 
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
-        parent = None
-        tmp = item
-        for i in range(10):
-            # if it's more than 10 deep something is wrong!
-            parent = tmp.inN().one
-            if parent is None or parent['kind']=='Document':
-                break
-            tmp=parent
+        parent = ook.getDocumentParent(item)
+        # parent = None
+        # tmp = item
+        # for i in range(10):
+        #     # if it's more than 10 deep something is wrong!
+        #     parent = tmp.inN().one
+        #     if parent is None or parent['kind']=='Document':
+        #         break
+        #     tmp=parent
 
         if parent is None:
             jp.Div(a=row, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
@@ -1496,7 +1510,9 @@ def view(request):
 
             wp.head_html = '''
             <script src="https://documentcloud.adobe.com/view-sdk/viewer.js"></script>
-            '''
+              '''
+            # <script src="/static/components/justpy-pdfembed/justpy-pdfembed/components/pdfembed.js"></script>
+
 
             # Strip out just the path and add new path to pdf
             url = f"{request.url.scheme}://{request.url.hostname}:{request.url.port}/file/{item['uid']}"

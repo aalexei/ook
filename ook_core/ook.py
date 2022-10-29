@@ -254,7 +254,7 @@ def getDocumentParent(node):
     Get a parent node which is a Document
     '''
     parent = None
-    tmp = item
+    tmp = node
     for i in range(10):
         # if it's more than 10 deep something is wrong!
         parent = tmp.inN().one

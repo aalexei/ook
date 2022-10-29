@@ -7,6 +7,8 @@ from functools import wraps
 from ook_core import ook, eek
 from requests_oauthlib import OAuth2Session
 import base64
+from jpcore.justpy_config import SECRET_KEY, SESSION_COOKIE_NAME
+from itsdangerous import Signer
 
 def defaults(D,**args):
     '''
@@ -17,6 +19,16 @@ def defaults(D,**args):
 
 def goto(msg, url):
     msg.page.redirect=url
+
+def setSessionId(request):
+    '''
+    Set session_id when bypassing JP routing
+    '''
+    cookie_signer = Signer(str(SECRET_KEY))
+    session_cookie = request.cookies.get(SESSION_COOKIE_NAME)
+    session_id = cookie_signer.unsign(session_cookie).decode("utf-8")
+    request.session_id = session_id
+
 
 #
 # User management

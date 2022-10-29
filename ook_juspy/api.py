@@ -5,8 +5,11 @@ from ook_core import ook
 import starlette
 import logging
 
+# TODO cannot handle mixed return types
+# TODO should lock down API
+# TODO have consisten return type in API (not web/ JSON / redirect etc) - split these into two points
 
-@jp.SetRoute('/api')
+#@jp.SetRoute('/api')
 def api(request):
     '''
     Implement an API
@@ -14,6 +17,8 @@ def api(request):
     cmd=view & citekey=xxx
     cmd=details & citekey=xxx or uid=xxx
     '''
+
+    base.setSessionId(request)
 
     cmd = request.query_params.get('cmd','none')
     G = jp.app.state.G
@@ -95,6 +100,7 @@ def api(request):
     wp.html = json.dumps(data)
     return wp
 
+jp.app.routes.insert(0, starlette.routing.Route('/api', endpoint=api))
 
 def getDocumentFromCitekey(citekey):
     '''
