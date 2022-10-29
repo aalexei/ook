@@ -249,6 +249,20 @@ def getAuthorList(n):
         author_list.append(author_summary)
     return author_list
 
+def getDocumentParent(node):
+    '''
+    Get a parent node which is a Document
+    '''
+    parent = None
+    tmp = item
+    for i in range(10):
+        # if it's more than 10 deep something is wrong!
+        parent = tmp.inN().one
+        if parent is None or parent['kind']=='Document':
+            break
+        tmp=parent
+    return parent
+
 def linkOrCreatePeople(dnode):
     '''
     Either link or create Person nodes based on "author" or "editor" data
