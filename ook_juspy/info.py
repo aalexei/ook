@@ -10,45 +10,45 @@ async def info_page_ready(self, msg):
 async def info(request):
     if not base.loggedin(request):
         return jp.redirect('/login')
-    wp = base.OokPage(title="DB Info", session_id=request.session_id)
+    wp = base.OokPage(title="DB Info", session_id=request.session_id, highcharts_theme='high-contrast-dark')
     wp.info_btn.disable=True
     wp.page_title.text="DB Info"
 
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # doesn't even have to be reachable
-        s.connect(('10.255.255.255', 1))
-        IP = s.getsockname()[0]
-    except:
-        IP = '127.0.0.1'
-    finally:
-        s.close()
+    # s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    # try:
+    #     # doesn't even have to be reachable
+    #     s.connect(('10.255.255.255', 1))
+    #     IP = s.getsockname()[0]
+    # except:
+    #     IP = '127.0.0.1'
+    # finally:
+    #     s.close()
 
-    # TODO read in port
-    iplocation = "http://{}:8888".format(IP)
+    # # TODO read in port
+    # iplocation = "http://{}:8888".format(IP)
 
-    row = jp.Div(a=wp.content, classes="row items-start justify-around")
+    # row = jp.Div(a=wp.content, classes="row items-start justify-around")
 
-    card = jp.QCard(a=row, classes="col-shrink")
-    csec = jp.QCardSection(a=card)
-    jp.Div(a=csec, text="Location", classes="text-h6")
-    jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
-    div1 = jp.Div(a=card)
-    jp.Img(a=div1, id="qrcode")
+    # card = jp.QCard(a=row, classes="col-shrink")
+    # csec = jp.QCardSection(a=card)
+    # jp.Div(a=csec, text="Location", classes="text-h6")
+    # jp.Div(a=csec, text=iplocation, classes="text-subtitle2")
+    # div1 = jp.Div(a=card)
+    # jp.Img(a=div1, id="qrcode")
 
-    wp.head_html =""" <script src="/static/js/qrious.min.js"></script>
-    <script>
-    function doqr() {
-    var qr = new QRious({
-        element: document.getElementById('qrcode'),
-        size: 200,
-        value: '%s'
-    })
-    };
-    </script>
-    """%(iplocation)
+    # wp.head_html =""" <script src="/static/js/qrious.min.js"></script>
+    # <script>
+    # function doqr() {
+    # var qr = new QRious({
+    #     element: document.getElementById('qrcode'),
+    #     size: 200,
+    #     value: '%s'
+    # })
+    # };
+    # </script>
+    # """%(iplocation)
 
-    wp.on('page_ready', info_page_ready)
+    # wp.on('page_ready', info_page_ready)
 
     row = jp.Div(a=wp.content, classes="row items-center justify-around")
     G = jp.app.state.G
@@ -59,6 +59,10 @@ async def info(request):
                    labels=nl,
                    classes="col")
     chart.options.title.text = "Nodes"
+    #chart.options.tooltip.pointFormat = "{point.percentage:.1f}%"
+    chart.options.tooltip.pointFormat = "{point.y}"
+    chart.options.plotOptions.pie.dataLabels.format = "<b>{point.name}</b>"
+    chart.options.chart.backgroundColor = '#00000000'
 
     el, ev = zip(*(stats['Edge kinds'].items()))
     chart = jp.Pie(a=row,
@@ -66,6 +70,10 @@ async def info(request):
                    labels=el,
                    classes="col")
     chart.options.title.text = "Edges"
+    # chart.options.tooltip.pointFormat = "{point.percentage:.1f}%"
+    chart.options.tooltip.pointFormat = "{point.y}"
+    chart.options.plotOptions.pie.dataLabels.format = "<b>{point.name}</b>"
+    chart.options.chart.backgroundColor = '#00000000'
 
     row = jp.Div(a=wp.content, classes="row items-center justify-around")
 
