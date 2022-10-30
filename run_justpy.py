@@ -49,20 +49,24 @@ if __name__ == "__main__":
     #
     # Where to store files for annotaion (usually a shared drive)
     #
-    annotatebasepath = Path(jp.config('ANNOTATEBASEPATH')).expanduser().resolve()
-    annotatepath = annotatebasepath/G.dbname
+    # annotatebasepath = Path(jp.config('ANNOTATEBASEPATH')).expanduser().resolve()
+    # annotatepath = annotatebasepath/G.dbname
+    annotatepath = dbdirpath/'ANNOTATE'
     jp.app.state.annotatepath = annotatepath
     if not annotatepath.exists():
-        annotatepath.mkdir(parents=True)
+        raise Exception('Missing ANNOTATE dir in database')
+        # annotatepath.mkdir(parents=True)
 
     #
     # Which folder to scan for incomming files
     #
-    inboxpath = Path(jp.config('INBOXPATH')).expanduser().resolve()
-    inboxpath = inboxpath/G.dbname
+    # inboxpath = Path(jp.config('INBOXPATH')).expanduser().resolve()
+    # inboxpath = inboxpath/G.dbname
+    inboxpath = dbdirpath/'INBOX'
     jp.app.state.inboxpath = inboxpath
     if not inboxpath.exists():
-        inboxpath.mkdir(parents=True)
+        raise Exception('Missing INBOX dir in database')
+        # inboxpath.mkdir(parents=True)
 
     #
     # Path of Trash (where to put files after importing)
