@@ -16,7 +16,7 @@ from ook_juspy.info import info
 from ook_juspy.search import search
 from ook_juspy.view import view, servePdf
 from ook_juspy.graph import graph
-from ook_juspy.api import api
+from ook_juspy.api import citekey, detail
 from ook_juspy.base import syncAnnotations, login, scanInbox
 
 async def backgroundTasks():

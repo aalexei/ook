@@ -5,12 +5,47 @@ from ook_core import ook
 import starlette
 import logging
 
-# TODO cannot handle mixed return types
 # TODO should lock down API
-# TODO have consisten return type in API (not web/ JSON / redirect etc) - split these into two points
+
+@jp.SetRoute('/citekey/{citekey}')
+def citekey(request):
+    '''
+    Find reference by citekey
+    - redirect to proper view if found
+    - Display list of possible matches when duplicates
+    - Display error if nothing matches
+    '''
+
+    G = jp.app.state.G
+    citekey = request.path_params.get('citekey', '')
+    wp = base.OokPage(title="Ook API", session_id=request.session_id)
+    row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+
+    dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+    if len(dnodes) == 1:
+        dnode = dnodes.one
+        wp.redirect = '/view/%s'%dnode['uid']
+
+    elif len(dnodes) > 1:
+        jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Multiple '{citekey}' matches", dense=True)
+        wp.page_title.text=f"Multiple '{citekey}' matches"
+        wp.title=f"{citekey} matches"
+
+        row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+        nl = base.NodeList(a=row, nodes=dnodes)
+
+    else:
+        # TODO search for Missing with citekey
+        mnode = G.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
+        if mnode is not None:
+            wp.redirect = '/view/%s'%mnode['uid']
+        else:
+            jp.Div(a=row, classes="text-h4 q-pa-sm", text=f'Citekey "{citekey}" not found.', dense=True)
+
+    return wp
 
 #@jp.SetRoute('/api')
-def api(request):
+def detail(request):
     '''
     Implement an API
 
@@ -20,87 +55,40 @@ def api(request):
 
     base.setSessionId(request)
 
-    cmd = request.query_params.get('cmd','none')
     G = jp.app.state.G
 
-    #
-    # View
-    #
-    if cmd=='view':
-        citekey = request.query_params.get('citekey','')
-        dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
-        if len(dnodes) == 1:
-            dnode = dnodes.one
-            wp = base.OokPage(session_id=request.session_id)
-            wp.redirect = '/view/%s'%dnode['uid']
-            return wp
+    citekey = request.path_params.get('citekey', None)
+    print(citekey)
+    dnode = getDocumentFromCitekey(citekey)
 
-        elif len(dnodes) > 1:
-            wp = base.OokPage(title="Ook API", session_id=request.session_id)
-            row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
+    if dnode is None:
+        # try to get it from uid
+        dnode = getDocumentFromFileUID(citekey)
+    data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
 
-            jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"Multiple '{citekey}' matches", dense=True)
-            wp.page_title.text=f"Multiple '{citekey}' matches"
-            wp.title=f"{citekey} matches"
-
-            row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
-            nl = base.NodeList(a=row, nodes=dnodes)
-
-            return wp
-
+    if dnode is not None:
+        data['title'] = dnode.get('title','')
+        ref = ook.formatReference(dnode)
+        data['ref']=ref.get('plain','')
+        if 'author' in dnode:
+            names = dnode['author']
+        elif 'editor' in dnode:
+            names = dnode['editor']
         else:
-            # TODO search for Missing with citekey
-            mnode = G.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
-            print(mnode)
-            if mnode is not None:
-                wp = base.OokPage(session_id=request.session_id)
-                wp.redirect = '/view/%s'%mnode['uid']
-                return wp
-            else:
-                raise Exception('citekey %s not found'%citekey)
+            names = []
 
-    #
-    # Details
-    #
-    elif cmd=='details':
-        citekey = request.query_params.get('citekey',None)
-        uid = request.query_params.get('uid',None)
-        dnode = getDocumentFromCitekey(citekey)
-        if dnode is None:
-            # try to get it from uid
-            dnode = getDocumentFromFileUID(uid)
+        names2 = []
+        for name in names:
+            given = ' '.join([f[0] for f in name.get('given',[])])
+            names2.append(f"{given} {name.get('family','')}")
+        data['names'] = ', '.join(names2)
 
-        data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
+        data['year'] = dnode.get('date',[0])[0]
+        data['citekey'] = dnode.get('citekey','???')
 
-        if dnode is not None:
-            data['title'] = dnode.get('title','')
-            ref = ook.formatReference(dnode)
-            data['ref']=ref.get('plain','')
-            if 'author' in dnode:
-                names = dnode['author']
-            elif 'editor' in dnode:
-                names = dnode['editor']
-            else:
-                names = []
+    return starlette.responses.JSONResponse(data)
 
-            names2 = []
-            for name in names:
-                given = ' '.join([f[0] for f in name.get('given',[])])
-                names2.append(f"{given} {name.get('family','')}")
-            data['names'] = ', '.join(names2)
-
-            data['year'] = dnode.get('date',[0])[0]
-            data['citekey'] = dnode.get('citekey','???')
-
-        return starlette.responses.JSONResponse(data)
-
-    data = {'cmd':cmd, 'error':'Unknown command'}
-
-    wp = base.OokPage(title="Ook API", session_id=request.session_id)
-    wp.html = json.dumps(data)
-    return wp
-
-jp.app.routes.insert(0, starlette.routing.Route('/api', endpoint=api))
+jp.app.routes.insert(0, starlette.routing.Route('/detail/{citekey}', endpoint=detail))
 
 def getDocumentFromCitekey(citekey):
     '''
