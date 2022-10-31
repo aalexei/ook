@@ -852,11 +852,11 @@ class NodeList(jp.QList):
                         GroupChip(a=div, node=g)
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QCheckbox(a=qis,
-                             v_model="toggle_value",
-                             dense=True,
-                             size="xs",
-                             keep_color=True)
+                # jp.QCheckbox(a=qis,
+                #              v_model="toggle_value",
+                #              dense=True,
+                #              size="xs",
+                #              keep_color=True)
                 rat = jp.QRating(a=qis,
                            size="1em",
                            value=n.get('rating',0),
