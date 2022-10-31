@@ -1059,6 +1059,17 @@ def view(request):
                     classes="col-min text-body2",
                     #color="gray",
                     )
+        elif 'url' in item:
+            chip = jp.QChip(a=row, square=True)
+            #THEME
+            jp.QAvatar(a=chip, text="url", color="black", style="color:white;")
+            jp.Link(a=chip,
+                    href=f"{item['url']}",
+                    text=item['url'],
+                    style="text-decoration:none;",
+                    classes="col-min text-body2",
+                    #color="gray",
+                    )
 
         #
         # Symbols
