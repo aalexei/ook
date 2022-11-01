@@ -1141,79 +1141,33 @@ def view(request):
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         files = []
         for f in item.outN('n.kind=="File"', ORDER='e.data.order'):
-            data = {
-                'uid': f['uid'],
-                'mime': f['mime_type'],
-                'pages': f.get('pages','?'),
-            }
-            if 'role' in f:
-                data['role'] = f['role']
-            annotated = f.outN('e.kind=="Annotated"')
-            if len(annotated)==1:
-                data['annotated'] = annotated[0]['uid']
-            elif len(annotated)>1:
-                data['annotated'] = annotated[0]['uid']
+            uid = f['uid']
+            mime = f['mime_type']
+            pages = f.get('pages','?')
+            role = f.get('role', None)
+            allannotated = f.outN('e.kind=="Annotated"')
+            annotated = allannotated.one
+            if len(allannotated)>1:
                 logging.warning('File %s has multiple annotated files attached', f['uid'])
-            # files.append(f)
-            # for af in f.outN('e.kind=="Annotated"'):
-            #     af['_annotated'] = True
-            #     if 'role' in f and 'role' not in af:
-            #         # TODO this should be fixed elsewhere
-            #         af['role'] = f['role']
-            #     if 'pages' in f and 'pages' not in af:
-            #         # TODO this should be fixed elsewhere
-            #         af['pages'] = f['pages']
-            #     files.append(af)
-            files.append(data)
 
-        for f in files:
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
             csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
-            lnk = jp.Link(a=cs, href=f"/file/{f['uid']}", type="a")
+            lnk = jp.Link(a=cs, href=f"/file/{uid}", type="a")
             jp.QIcon(a=lnk, name="ion-document", size="md")
-            jp.Div(a=cs, text=f['mime'])
+            jp.Div(a=cs, text=mime)
             cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
-            if 'role' in f:
-                role = f['role']
-            else:
-                role = ''
-            jp.Div(a=cs, text=f"{role} ({f['pages']} pgs)")
-            # jp.QSeparator(a=c)
+            roletext = ''
+            if role is not None:
+                roletext = f['role']
+            jp.Div(a=cs, text=f"{roletext} ({pages} pgs)")
             cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around vertical-top q-px-sm")
-            if 'annotated' in f:
-                jp.QBtn(a=cs, type="a", href=f"/view/{f['annotated']}", icon="visibility", flat=True)
-                jp.QBtn(a=cs, type="a", href=f"/file/{f['annotated']}", icon="file_download", flat=True)
+            if annotated is not None:
+                jp.QBtn(a=cs, type="a", href=f"/view/{annotated['uid']}", icon="visibility", flat=True)
+                jp.QBtn(a=cs, type="a", href=f"/file/{annotated['uid']}", icon="file_download", flat=True)
             else:
-                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="visibility", flat=True)
-            #jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="arrow_downward", flat=True)
-
-        # for f in files:
-        #     c = jp.QCard(a=row, classes="q-ma-sm")
-        #     csh = jp.QCardSection(a=c, horizontal=True)
-        #     if '_annotated' in f:
-        #         #THEME
-        #         csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
-        #     else:
-        #         csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
-        #     cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
-        #     jp.QIcon(a=cs, name="ion-document", size="md")
-        #     jp.Div(a=cs, text=f['mime_type'])
-        #     cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
-        #     #jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
-        #     #jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
-        #     if '_annotated' in f:
-        #         #jp.Div(a=cs, text='(Annotated)')
-        #         tt = '(Annotated)'
-        #     else:
-        #         #jp.Div(a=cs, text='(Original)')
-        #         tt = '(Original)'
-        #     jp.Div(a=cs, text=f"{f.get('role','(Main)')} {f.get('pages',0)} {tt}")
-        #     # jp.QSeparator(a=c)
-        #     cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
-        #     jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
-        #     jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
+                jp.QBtn(a=cs, type="a", href=f"/view/{uid}", icon="visibility", flat=True)
 
 
         #
