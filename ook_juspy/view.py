@@ -1137,45 +1137,83 @@ def view(request):
         #
         # Files
         #
+        # First collect nodes of attached files
         row = jp.Div(a=wp.content, classes="row fit justify-center q-px-sm")
         files = []
         for f in item.outN('n.kind=="File"', ORDER='e.data.order'):
-            files.append(f)
-            for af in f.outN('e.kind=="Annotated"'):
-                af['_annotated'] = True
-                if 'role' in f and 'role' not in af:
-                    # TODO this should be fixed elsewhere
-                    af['role'] = f['role']
-                if 'pages' in f and 'pages' not in af:
-                    # TODO this should be fixed elsewhere
-                    af['pages'] = f['pages']
-                files.append(af)
+            data = {
+                'uid': f['uid'],
+                'mime': f['mime_type'],
+                'pages': f.get('pages','?'),
+            }
+            if 'role' in f:
+                data['role'] = f['role']
+            annotated = f.outN('e.kind=="Annotated"')
+            if len(annotated)==1:
+                data['annotated'] = annotated[0]['uid']
+            elif len(annotated)>1:
+                data['annotated'] = annotated[0]['uid']
+                logging.warning('File %s has multiple annotated files attached', f['uid'])
+            # files.append(f)
+            # for af in f.outN('e.kind=="Annotated"'):
+            #     af['_annotated'] = True
+            #     if 'role' in f and 'role' not in af:
+            #         # TODO this should be fixed elsewhere
+            #         af['role'] = f['role']
+            #     if 'pages' in f and 'pages' not in af:
+            #         # TODO this should be fixed elsewhere
+            #         af['pages'] = f['pages']
+            #     files.append(af)
+            files.append(data)
 
         for f in files:
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
-            if '_annotated' in f:
-                #THEME
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
-            else:
-                csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
+            csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
-            jp.QIcon(a=cs, name="ion-document", size="md")
-            jp.Div(a=cs, text=f['mime_type'])
+            lnk = jp.Link(a=cs, href=f"/file/{f['uid']}", type="a")
+            jp.QIcon(a=lnk, name="ion-document", size="md")
+            jp.Div(a=cs, text=f['mime'])
             cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
-            #jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
-            #jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
-            if '_annotated' in f:
-                #jp.Div(a=cs, text='(Annotated)')
-                tt = '(Annotated)'
+            if 'role' in f:
+                role = f['role']
             else:
-                #jp.Div(a=cs, text='(Original)')
-                tt = '(Original)'
-            jp.Div(a=cs, text=f"{f.get('role','(Main)')} {f.get('pages',0)} {tt}")
+                role = ''
+            jp.Div(a=cs, text=f"{role} ({f['pages']} pgs)")
             # jp.QSeparator(a=c)
-            cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
-            jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
-            jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
+            cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around vertical-top q-px-sm")
+            if 'annotated' in f:
+                jp.QBtn(a=cs, type="a", href=f"/view/{f['annotated']}", icon="visibility", flat=True)
+                jp.QBtn(a=cs, type="a", href=f"/file/{f['annotated']}", icon="file_download", flat=True)
+            else:
+                jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="visibility", flat=True)
+            #jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="arrow_downward", flat=True)
+
+        # for f in files:
+        #     c = jp.QCard(a=row, classes="q-ma-sm")
+        #     csh = jp.QCardSection(a=c, horizontal=True)
+        #     if '_annotated' in f:
+        #         #THEME
+        #         csv = jp.QCardSection(a=csh, vertical=True, classes="bg-teal-4 text-info")
+        #     else:
+        #         csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
+        #     cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
+        #     jp.QIcon(a=cs, name="ion-document", size="md")
+        #     jp.Div(a=cs, text=f['mime_type'])
+        #     cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
+        #     #jp.Div(a=cs, text=f"{f.get('role','(Main)')} ")
+        #     #jp.Div(a=cs, text=f"{f.get('pages',0)} pages")
+        #     if '_annotated' in f:
+        #         #jp.Div(a=cs, text='(Annotated)')
+        #         tt = '(Annotated)'
+        #     else:
+        #         #jp.Div(a=cs, text='(Original)')
+        #         tt = '(Original)'
+        #     jp.Div(a=cs, text=f"{f.get('role','(Main)')} {f.get('pages',0)} {tt}")
+        #     # jp.QSeparator(a=c)
+        #     cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around q-px-md")
+        #     jp.QBtn(a=cs, type="a", href=f"/file/{f['uid']}", icon="ion-download", flat=True)
+        #     jp.QBtn(a=cs, type="a", href=f"/view/{f['uid']}", icon="ion-eye", flat=True)
 
 
         #
@@ -1521,12 +1559,14 @@ def view(request):
 
             wp.head_html = '''
             <script src="https://documentcloud.adobe.com/view-sdk/viewer.js"></script>
-              '''
+            '''
             # <script src="/static/components/justpy-pdfembed/justpy-pdfembed/components/pdfembed.js"></script>
 
 
             # Strip out just the path and add new path to pdf
             url = f"{request.url.scheme}://{request.url.hostname}:{request.url.port}/file/{item['uid']}"
+            # url = f"https://refs.entropy.energy/file/{item['uid']}"
+            # key = jp.config('refs.entropy.energy')
             wp.pdfview = Pdfembed(a=wp.content,
                                   style='height: 95vh; width: 100%;',
                                   classes='m-2 col',
