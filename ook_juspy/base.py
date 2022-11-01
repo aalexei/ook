@@ -58,33 +58,17 @@ def loggedin(request):
         logging.debug('Logged in as localhost')
         session['loggedin'] = 'localhost'
         # TODO Clear SSL certificates for this session?
+        #print(jp.config, dir(jp.config), list(jp.config.environ.keys()) )
+
         #jp.config('SSL_KEYFILE')=''
 
         return True
     else:
         # User not logged in
-        # print('LOGIN 0', request.session_id, request.url.path)
         session['targetpath'] = request.url.path
         logging.debug('User not loggedin')
         return False
 
-
-# async def loginUser(self, msg):
-#     '''
-#     login user
-#     '''
-#     session = jp.app.state.sessions.get(msg.session_id,{})
-
-#     # TODO actual login code
-#     # Check credentials
-#     if msg.page.name.value == 'alexei' and \
-#        msg.page.password.value == 'my refs':
-#         session['loggedin'] = msg.page.name.value
-#         msg.page.redirect='/'
-#     else:
-#         # Unathorised, slow down attempts
-#         await asyncio.sleep(1)
-#         msg.page.password.value = ''
 
 @jp.SetRoute('/login')
 def login(request):
@@ -99,8 +83,6 @@ def login(request):
                   classes="q-pa-sm q-my-lg",
                   )
 
-    # print('LOGIN 1', request.session_id, request.url.path)
-
     return wp
 
 
@@ -109,12 +91,10 @@ def githubLogin(self, msg):
     login user using github
     '''
     session = jp.app.state.sessions.setdefault(msg.session_id,{})
-    # print('SESSION 1', session, msg.session_id)
 
     github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
     authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
     session['oauth_state'] = state
-    # print('LOGIN 2', msg.session_id)
     msg.page.redirect = authorization_url
 
 
@@ -124,8 +104,6 @@ def authCallback(request):
     callback from github auth
     '''
     session = jp.app.state.sessions.setdefault(request.session_id,{})
-    # print('LOGIN 3', request.session_id)
-    # print('SESSION 2', session, request.session_id)
     #github = OAuth2Session(client_id, scope=scope, redirect_uri=redirect_uri, state=session.get("oauth_state"))
     github = OAuth2Session(jp.config('CLIENT_ID'), state=session.get("oauth_state"))
     # Ensure we are using https even behind a webserver like nginx
@@ -142,7 +120,6 @@ def authCallback(request):
     if username in allowed_users:
         session['loggedin'] = username
         logging.info('User %s logged in via github', username)
-        # print('SESSION 3', session)
         targetpath = session.get('targetpath','/')
         if 'targetpath' in session:
             del session['targetpath']
@@ -155,17 +132,8 @@ def authCallback(request):
         if 'targetpath' in session:
             del session['targetpath']
 
-        #wp = OokPage(session_id=request.session_id)
-        #wp.redirect = '/login'
-        # wp.banner.text = "Access not allowed"
-        # wp.banner.show = True
-        # wp.notify("Denied")
         session['error'] = "Access denied"
-        #return wp
         return jp.redirect('/login')
-    # xxx give error
-
-    #return jp.redirect("/login")
 
 
 
@@ -192,68 +160,11 @@ async def openDialog(self, msg):
     self.dialog.value = True
 
 
-# class Link2(jp.Span):
-#     def __init__(self, **kwargs):
-#         super().__init__(**kwargs)
-#         self.classes="q-pa-xs"
-#         self.style="hover:bg-blue-700;"
-#         self.ripple=True
-
-#         def default_click(self, msg):
-#             print('click on ', self.href)
-#             return True
-
-#         self.on('click', default_click)
-
-# class Link2(jp.QBtn):
-#     def __init__(self, **kwargs):
-
-#         super().__init__(**kwargs)
-#         self.flat = True
-#         self.dense = True
-#         self.no_caps = True
-#         self.align = 'left'
-#         self.padding = "none"
-#         #self.stretch = False
-#         #self.classes = "text-left"
-#         self.type = 'a'
-
-
 class Link(jp.Link):
     def __init__(self, **kwargs):
-        # keys = {
-        #     #'style':'text-decoration:none;color:gray;',
-        #     #'classes':'q-hoverable',
-        #     #'color':'dark',
-        # }
-        #keys.update(kwargs)
         super().__init__(**defaults(
             kwargs,
         ))
-        #self.tex_color = 'text-black'
-        # self.on('mouseenter', self.mouseenter)
-        # self.on('mouseleave', self.mouseleave)
-
-    # def mouseenter(self, msg):
-    #     self.style = "text-decoration:none;color:black;background-color:lightsteelblue;"
-    #     #print('mouseenter')
-    #     pass
-    # def mouseleave(self, msg):
-    #     self.style = "text-decoration:none;color:gray;"
-    #     #print('mouseleave')
-    #     pass
-
-# class Link4(jp.QDiv):
-#     def __init__(self, **kwargs):
-#         super().__init__(**defaults(
-#             kwargs,
-#             style='text-decoration:none;',
-#             color='dark',
-#             clickable=True,
-#             ripple=True,
-#         ))
-
-
 
 async def dissmiss(self, msg):
     msg.target.show=False
