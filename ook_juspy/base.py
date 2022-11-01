@@ -63,6 +63,8 @@ def loggedin(request):
         return True
     else:
         # User not logged in
+        # print('LOGIN 0', request.session_id, request.url.path)
+        session['targetpath'] = request.url.path
         logging.debug('User not loggedin')
         return False
 
@@ -97,6 +99,8 @@ def login(request):
                   classes="q-pa-sm q-my-lg",
                   )
 
+    # print('LOGIN 1', request.session_id, request.url.path)
+
     return wp
 
 
@@ -110,6 +114,7 @@ def githubLogin(self, msg):
     github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
     authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
     session['oauth_state'] = state
+    # print('LOGIN 2', msg.session_id)
     msg.page.redirect = authorization_url
 
 
@@ -119,6 +124,7 @@ def authCallback(request):
     callback from github auth
     '''
     session = jp.app.state.sessions.setdefault(request.session_id,{})
+    # print('LOGIN 3', request.session_id)
     # print('SESSION 2', session, request.session_id)
     #github = OAuth2Session(client_id, scope=scope, redirect_uri=redirect_uri, state=session.get("oauth_state"))
     github = OAuth2Session(jp.config('CLIENT_ID'), state=session.get("oauth_state"))
@@ -137,12 +143,17 @@ def authCallback(request):
         session['loggedin'] = username
         logging.info('User %s logged in via github', username)
         # print('SESSION 3', session)
-        return jp.redirect('/')
+        targetpath = session.get('targetpath','/')
+        if 'targetpath' in session:
+            del session['targetpath']
+        return jp.redirect(targetpath)
 
     else:
         logging.info('User %s authenticated via github is not permitted', username)
         if 'logggedin' in session:
             del session['loggedin']
+        if 'targetpath' in session:
+            del session['targetpath']
 
         #wp = OokPage(session_id=request.session_id)
         #wp.redirect = '/login'
