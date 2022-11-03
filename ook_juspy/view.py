@@ -1521,6 +1521,13 @@ def view(request):
             url = f"{request.url.scheme}://{request.url.hostname}:{request.url.port}/file/{item['uid']}"
             # url = f"https://refs.entropy.energy/file/{item['uid']}"
             # key = jp.config('refs.entropy.energy')
+
+            # Get username for PDF annotations
+            session = jp.app.state.sessions.setdefault(request.session_id, {})
+            username = session['loggedin']
+            if username == "localhost":
+                username = "Guest"
+
             wp.pdfview = Pdfembed(a=wp.content,
                                   style='height: 95vh; width: 100%;',
                                   classes='m-2 col',
@@ -1532,6 +1539,7 @@ def view(request):
                                   pdf_url = url,
                                   pdf_name = cleanTitle(parent.get('title','---')),
                                   pdf_uid = item['uid'],
+                                  username = username,
                                   )
 
             wp.on('page_ready', filePageReady)

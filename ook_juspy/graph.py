@@ -210,3 +210,29 @@ def neighbouthooddata(basenodes):
     elements = {"nodes":nodedata, "edges":edgedata}
 
     return elements
+
+# class NnHandler(util.BaseHandler):
+#     '''
+#     Generate a starting graph from nearest neighbours of given node/edge
+#     '''
+
+#     def get(self, uid):
+#         g=self.settings['g']
+#         item = g.getuid(uid)
+#         if item is None:
+#             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
+
+#         if isinstance(item, Node):
+#             nodes = NSet([item])
+#             edges = ESet()
+#         else:
+#             nodes = NSet()
+#             edges = ESet([item])
+
+
+#         elements = neighbouthooddata(nodes, edges)
+#         elements = json.dumps(elements)
+
+#         self.render("graph.html", title="graph",
+#                     elements = elements, graph_stylesheet=util.graph_stylesheet,
+#                     )
