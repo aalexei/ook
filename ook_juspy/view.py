@@ -13,7 +13,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           )
 
 from ook_core import parsing, ook, bibtex
-from .jppdfembed import Pdfembed
+from .pdfembed import Pdfembed
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
