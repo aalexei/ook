@@ -1524,9 +1524,7 @@ def view(request):
 
             # Get username for PDF annotations
             session = jp.app.state.sessions.setdefault(request.session_id, {})
-            username = session['loggedin']
-            if username == "localhost":
-                username = "Guest"
+            username = session['name']
 
             wp.pdfview = Pdfembed(a=wp.content,
                                   style='height: 95vh; width: 100%;',

@@ -57,6 +57,7 @@ def loggedin(request):
         # User on localhost, treat them as logged in
         logging.debug('Logged in as localhost')
         session['loggedin'] = 'localhost'
+        session['name'] = 'Local'
         # TODO Clear SSL certificates for this session?
         #print(jp.config, dir(jp.config), list(jp.config.environ.keys()) )
 
@@ -119,6 +120,7 @@ def authCallback(request):
     allowed_users = [u.strip() for u in jp.config('ALLOWED_USERS').split(',')]
     if username in allowed_users:
         session['loggedin'] = username
+        session['name'] = response.get('name', username)
         logging.info('User %s logged in via github', username)
         targetpath = session.get('targetpath','/')
         if 'targetpath' in session:
