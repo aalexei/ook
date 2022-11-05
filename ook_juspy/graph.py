@@ -169,8 +169,8 @@ async def graph(request):
     layout = {'name': 'cose', 'animate': False}
 
     cyto = Cytoscape(a=wp.content,
-                     style = 'background-color: #fefefe; border: 1px solid; float:left; left:0; top:0; width: 100%; height: 100vh;',
-                     classes='m-2',
+                     style = 'float:left; left:0; top:0; width: 100%; height: 100vh;',
+                     classes='bg-primary',
                      elements = elements,
                      graphstyle = graph_stylesheet,
                      layout = layout,
