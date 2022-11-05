@@ -240,7 +240,7 @@ class OokPage(jp.QuasarPage):
             favicon='/img/ook.svg',
         ))
 
-        self.data = {'drawer':False}
+        self.data = {'drawer':True}
 
         # get session data, set empty default if start of session
         session = jp.app.state.sessions.setdefault(self.session_id, {})
@@ -259,6 +259,13 @@ class OokPage(jp.QuasarPage):
         #
         h=jp.QHeader(a=lay, elevated=True)
         tb = jp.QToolbar(a=h, classes="bg-dark text-info")
+        # Drawer button
+        drawer_btn = jp.QBtn(a=tb,
+                             flat=True,
+                             round=True,
+                             dense=True,
+                             icon='menu',
+                             click=self.drawerToggle)
         jp.QImg(a=tb, src="/static/img/ook.svg", style="height:32px;width:32px")
         # jp.QBtn(a=tb,
         #         type="a",
@@ -278,13 +285,6 @@ class OokPage(jp.QuasarPage):
                      round=True,
                      dense=True)
 
-        # Drawer button
-        drawer_btn = jp.QBtn(a=tb,
-                             flat=True,
-                             round=True,
-                             dense=True,
-                             icon='menu',
-                             click=self.drawerToggle)
 
         userloggedin = 'loggedin' in session
 
@@ -323,8 +323,9 @@ class OokPage(jp.QuasarPage):
                                 #v_model="drawer",
                                 model=[self, "drawer"],
                                 value=self.data['drawer'],
-                                side='right',
-                                elevated=True,
+                                #side='right',
+                                side='left',
+                                elevated=False,
                                 classes="bg-dark text-info",
                                 #overlay=True,
                                 width=200,
@@ -703,6 +704,17 @@ def moveToTrash(path):
 
     shutil.move(path.as_posix(), tpath.as_posix())
 
+# TODO complete refactoring of node item
+class NodeItem(jp.QItem):
+    def __init__(self, **args):
+        super().__init__(**defaults(
+            args,
+            classes="text-body1",
+            dense=False,
+            node=None,
+
+        ))
+        icon = f"/static/img/{ook.getIcon(self.node)}"
 
 class NodeList(jp.QList):
     '''
@@ -719,6 +731,7 @@ class NodeList(jp.QList):
         ))
 
         self.setNodes(self.nodes)
+        qis = jp.QItemSection(a=self, avatar=True, top=True, classes="q-mt-ms")
 
     def setNodes(self, nodes):
 
