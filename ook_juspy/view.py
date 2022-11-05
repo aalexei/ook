@@ -1311,7 +1311,7 @@ def view(request):
         wp.cites_dialog = CitesDialog(a=wp, item=item)
         jp.QBtn(a=wp.drawer_list,
                 label='Edit Cites',
-                icon='ion-git-network',
+                icon='ion-git-compare',
                 flat=True,
                 type='a',
                 dialog=wp.cites_dialog,
@@ -1624,6 +1624,16 @@ def view(request):
             classes="full-width",
             label="Bulk Edit",
             align="between").on('click', bulkeditOpen)
+
+    jp.QBtn(a=wp.drawer_list,
+            icon='ion-git-network',
+            flat=True,
+            type='a',
+            classes="full-width",
+            label="Neibourhood",
+            href=f"/graph/nn/{item['uid']}",
+            align="between")
+
 
     #
     # Delete
