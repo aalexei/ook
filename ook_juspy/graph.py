@@ -1,6 +1,8 @@
 import justpy as jp
 import json
 from . import base
+from .cytoscape import Cytoscape
+from ook_core import ook, graphydb
 
 graph_stylesheet=[
     {'selector': 'edge',
@@ -74,106 +76,110 @@ graph_stylesheet=[
 ]
 
 
-async def page_ready(self, msg):
-    wp = msg.page
-    await wp.run_javascript("""
-    cyto = cytoscape({
-        container: document.getElementById('cy'), // container to render in
-        elements: %s,
-        style: %s,
-        layout: {name: 'cose', animate: false},
-    });
-
-        cyto.cxtmenu({
-    selector: 'node, edge',
-    commands: [
-        { content: '<i class="eye icon"></i>View Page',
-        select: function(ele){
-            window.open("/view/"+ele.id());
-        }},
-
-        { content: '<i class="eye icon"></i>Nearest Neighbours',
-        select: function(ele){
-            window.open('/graph/nn/'+ele.id());
-        }},
-
-        { content: '<i class="edit icon"></i>Edit',
-        select: function(ele){
-            window.open("/edit/"+ele.id());
-        }},
-
-        { content: '<i class="circle icon"></i>Select',
-        select: function(ele){
-            ele.select();
-        }},
-]});
-
+ctxmenuconfig = """
 cyto.cxtmenu({
     selector: 'core',
 
     commands: [
-        { content: '<i class="expand arrows alternate icon"></i>Fit',
+        { content: 'Fit',
         select: function(){
-            cy.fit();
+            cyto.fit();
         }},
 
-        { content: 'bg2',
+        { content: 'bg',
         select: function(){
-            console.log( 'bg2' );
+            console.log( 'bg' );
+            const edata = {
+                'event_type': 'ctxmenu',
+                'data': 'bg',
+                'id': props.jp_props.id,
+                'page_id': page_id,
+                'websocket_id': websocket_id
+            };
+            send_to_server(edata, 'event');
         }}
 ]});
+cyto.cxtmenu({
+    selector: 'node, edge',
+    commands: [
+        { content: 'View Page',
+        select: function(ele){
+            window.open("/view/"+ele.id());
+        }},
+        { content: 'Nearest Neighbours',
+        select: function(ele){
+            window.open('/graph/nn/'+ele.id());
+        }},
+        { content: 'Select',
+        select: function(ele){
+            ele.select();
+        }},
+]});
+"""
 
-cyto.compoundDragAndDrop({
+def defaultNodeLabel(n):
+    if n['kind']=='Document':
+        label = n.get('title','???')
+    elif n['kind']=='Person':
+        label = n.get('family', '???')
+    elif n['kind']=='Source':
+        label = n.get('name', '???')
+    elif n['kind']=='Group':
+        label = n.get('name', '???')
+    elif n['kind']=='File':
+        label = n.get('mime_type', '???')
+    else:
+        label = '???'
+    return label
 
-});
+def defaultEdgeLabel(e):
 
-    """%(json.dumps(wp.graph_elements), json.dumps(graph_stylesheet)))
+    if e['kind'] == "Author" and 'order' in e:
+        label = "{kind} {order}".format(**e)
+    else:
+        label = e['kind']
+
+    return label
 
 
-
-
-@jp.SetRoute('/graph')
+@jp.SetRoute('/graph/nn/{uid}')
 async def graph(request):
     if not base.loggedin(request):
         return jp.redirect('/login')
 
-    wp = base.OokPage(title="Ook graph", session_id=request.session_id)
-
-    wp.on('page_ready', page_ready)
-
-    wp.head_html ="""
-    <style>
-    #cy {
-        width: 100%;
-        height: 100vh;
-        position: absolute;
-        left: 0;
-        top: 0;
-        float: left;
-        /* display: block; */
-        border: 1px solid #cccccc;
-    }
-    </style>
-    <script src="/static/js/cytoscape.min.js"></script>
-    <script src="/static/js/cytoscape-cxtmenu.js"></script>
-    <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
-    """
-
-    cydiv = jp.Div(a=wp.content,id="cy")
-
-    wp.graph_elements = {'nodes':[], 'edges':[]}
 
     G = jp.app.state.G
+    uid = request.path_params.get('uid')
 
-    nodes = G.fetch('(n:Document)')
-    for n in nodes[:30]:
-        node = {'data':{'id':n['uid'], 'label':n.get('title','???'), 'kind':n['kind']}}
-        wp.graph_elements['nodes'].append(node)
+    items = graphydb.NSet()
+    item=G.getuid(uid.strip())
+    if item is not None:
+        items.add(item)
+
+    wp = base.OokPage(title="Ook graph", session_id=request.session_id)
+
+    wp.head_html = '''
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.21.1/cytoscape.min.js"></script>
+    <script src="/static/js/cytoscape-cxtmenu.js"></script>
+    <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+    '''
+
+    elements = neighbouthooddata(items)
+
+    layout = {'name': 'cose', 'animate': False}
+
+    cyto = Cytoscape(a=wp.content,
+                     style = 'background-color: #fefefe; border: 1px solid; float:left; left:0; top:0; width: 100%; height: 100vh;',
+                     classes='m-2',
+                     elements = elements,
+                     graphstyle = graph_stylesheet,
+                     layout = layout,
+                     allowed_events = ['ctxmenu','free','tap'],
+                     plugins = [ctxmenuconfig],
+                     )
 
     return wp
 
-
-# old functions to canibalise:
 
 def neighbouthooddata(basenodes):
     '''
@@ -210,29 +216,3 @@ def neighbouthooddata(basenodes):
     elements = {"nodes":nodedata, "edges":edgedata}
 
     return elements
-
-# class NnHandler(util.BaseHandler):
-#     '''
-#     Generate a starting graph from nearest neighbours of given node/edge
-#     '''
-
-#     def get(self, uid):
-#         g=self.settings['g']
-#         item = g.getuid(uid)
-#         if item is None:
-#             raise tornado.web.HTTPError(status_code=404, log_message="uid %s not found"%uid)
-
-#         if isinstance(item, Node):
-#             nodes = NSet([item])
-#             edges = ESet()
-#         else:
-#             nodes = NSet()
-#             edges = ESet([item])
-
-
-#         elements = neighbouthooddata(nodes, edges)
-#         elements = json.dumps(elements)
-
-#         self.render("graph.html", title="graph",
-#                     elements = elements, graph_stylesheet=util.graph_stylesheet,
-#                     )

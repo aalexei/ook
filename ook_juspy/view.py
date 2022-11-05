@@ -1334,7 +1334,8 @@ def view(request):
         # Collect documents by person
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         docs = item.inN('e.kind = "Author"')
-        row.add(createDocTable(docs))
+        base.NodeList(a=row, nodes=docs)
+        #row.add(createDocTable(docs))
 
 
 
@@ -1426,7 +1427,8 @@ def view(request):
         # Documents
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         docs = item.inN('e.kind = "In"')
-        row.add(createDocTable(docs))
+        base.NodeList(a=row, nodes=docs)
+        #row.add(createDocTable(docs))
 
     elif kind=='Source':
         wp.page_title.text=f"S:{item['name']}"
