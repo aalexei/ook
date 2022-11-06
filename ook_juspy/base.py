@@ -239,7 +239,7 @@ class OokPage(jp.QuasarPage):
             .body--dark a:hover {background-color: #A0A0A020; cursor: pointer;}
             //.body--dark a:hover {cursor: pointer; color: inherit; background: currentColor;opacity:0.75; }
             '''%theme,
-            favicon='/img/ook.svg',
+            favicon='/img/ook.png',
         ))
 
         self.data = {'drawer':True}
@@ -268,7 +268,8 @@ class OokPage(jp.QuasarPage):
                              dense=True,
                              icon='menu',
                              click=self.drawerToggle)
-        jp.QImg(a=tb,
+        lnk = jp.Link(a=tb, href='/')
+        jp.QImg(a=lnk,
                 src="/static/img/ook.svg",
                 style="height:32px;width:32px")
         # jp.QBtn(a=tb,
@@ -430,7 +431,7 @@ class OokPage(jp.QuasarPage):
         self.banner.action_slot = jp.QBtn(label="Dissmiss", color="dark")
 
         self.content = jp.QPage(a=pc,
-                                classes="q-px-sm",
+                                classes="q-pa-sm",
                                 )
 
         # Notifications .. tempremental to use
@@ -805,7 +806,7 @@ class NodeList(jp.Div):
                                      dense=True)
 
         self.item_list = jp.QList(a=self,
-                                  bordered=True,
+                                  #bordered=True,
                                   separator=True,
                                   classes="col-12",
                                   )
