@@ -268,7 +268,9 @@ class OokPage(jp.QuasarPage):
                              dense=True,
                              icon='menu',
                              click=self.drawerToggle)
-        jp.QImg(a=tb, src="/static/img/ook.svg", style="height:32px;width:32px")
+        jp.QImg(a=tb,
+                src="/static/img/ook.svg",
+                style="height:32px;width:32px")
         # jp.QBtn(a=tb,
         #         type="a",
         #         href="/",
@@ -341,14 +343,17 @@ class OokPage(jp.QuasarPage):
 
             pre_list = jp.QList(a=sa)
 
+            self.search_dialog = SearchDialog(a=self)
             self.search_btn = jp.QBtn(a=pre_list,
-                    text='Search',
-                    icon='search',
-                    href='/',
-                    type='a',
-                    flat=True,
-                    classes="full-width",
-                    align="between")
+                                      text='Search',
+                                      icon='search',
+                                      #href='/',
+                                      type='a',
+                                      flat=True,
+                                      classes="full-width",
+                                      click=openDialog,
+                                      dialog=self.search_dialog,
+                                      align="between")
 
             self.info_btn = jp.QBtn(a=pre_list,
                     text='DB Info',
@@ -367,13 +372,13 @@ class OokPage(jp.QuasarPage):
                                         title="Add Document",
                                         )
             self.add_btn = jp.QBtn(a=pre_list,
-                                text='Add Document',
-                                icon='ion-add',
-                                type='a',
-                                flat=True,
-                                classes="full-width",
-                                dialog=self.add_dialog,
-                                align="between").on('click', openDialog)
+                                   text='Add Document',
+                                   icon='ion-add',
+                                   type='a',
+                                   flat=True,
+                                   classes="full-width",
+                                   dialog=self.add_dialog,
+                                   align="between").on('click', openDialog)
 
 
             self.drawer_list = jp.QList(a=sa)
@@ -990,6 +995,34 @@ class OokDialog(jp.QDialog):
 
     # def showDialog(self, *args):
     #     self.value=True
+
+class SearchDialog(OokDialog):
+    def __init__(self, **kwargs):
+        super().__init__(**defaults(
+            kwargs,
+            transition_show='scale',
+            transition_hide='scale',
+            callback = self.search,
+            title="Search",
+            style="width: 700px; max-width: 80vw;",
+            button_label='Search',
+        ))
+
+        self.query = jp.QInputChange(a=self.content,
+                                     outlined=True,
+                                     clearable=True,
+                                     classes="col-6 q-ma-sm",
+                                     autofocus=True,
+                                     )
+        self.query.on('change', self.search)
+
+
+    async def search(self, msg):
+
+        query = self.query.value
+        jp.redirect(f'/?query={query}')
+        self.value = False
+        msg.page.redirect =f'/?query={query}'
 
 class OokFileDialog(jp.QDialog):
     '''

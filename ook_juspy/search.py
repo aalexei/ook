@@ -162,12 +162,18 @@ async def search(request):
     query = request.query_params.get('query', None)
 
     if query is None:
-        nodes = G.fetch("(n:Document)", ORDER='json_extract(n.data.date, "$[0]") DESC')
+        #
+        # Be default show recent documents
+        #
+        nodes = G.fetch("(n:Document)", ORDER='json_extract(n.data.date, "$[0]") DESC', LIMIT=40)
         base.NodeList(a=wp.content,
                       nodes=nodes,
                       title="Recent Documents")
     else:
-        nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC')
+        #
+        # Perform search
+        #
+        nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
         base.NodeList(a=wp.content,
                       nodes=nodes,
                       title=f'Query: "{query}"')
