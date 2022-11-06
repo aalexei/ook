@@ -9,6 +9,8 @@ from requests_oauthlib import OAuth2Session
 import base64
 from jpcore.justpy_config import SECRET_KEY, SESSION_COOKIE_NAME
 from itsdangerous import Signer
+from math import ceil
+from dataclasses import dataclass
 
 def defaults(D,**args):
     '''
@@ -716,30 +718,126 @@ class NodeItem(jp.QItem):
         ))
         icon = f"/static/img/{ook.getIcon(self.node)}"
 
-class NodeList(jp.QList):
+class SortOrder:
+    def __init__(self, key, reverse=True):
+        if type(key)==str:
+            self.key = lambda n:n[key]
+        else:
+            self.key = key
+        self.reverse = reverse
+
+
+class NodeList(jp.Div):
     '''
     Widget for displaying list of nodes
+    Handles pagination and sort order
     '''
+
+    nodes_per_page = 10
+    sort_orders = {
+        "Document":{"Modified":SortOrder('mtime'),
+                    "Created":SortOrder('ctime'),
+                    "Title":SortOrder('title', False),
+                    "Rating":SortOrder('rating'),
+                    "Year":SortOrder(lambda n:n['date'][0])},
+        "Person":{"Modified":SortOrder('mtime'),
+                  "Created":SortOrder('ctime'),
+                  "Family":SortOrder('family', False),
+                  "Publications":SortOrder('var_doc_count')},
+        "Group":{"Modified":SortOrder('mtime'),
+                 "Created":SortOrder('ctime'),
+                 "Name":SortOrder('name', False),
+                 "Items":SortOrder('var_doc_count')},
+        "Source":{"Modified":SortOrder('mtime'),
+                  "Created":SortOrder('ctime'),
+                  "Name":SortOrder('name', False),
+                  "Items":SortOrder('var_doc_count')},
+        "Missing":{"Modified":SortOrder('mtime'),
+                   "Created":SortOrder('ctime'),
+                   "Citekey":SortOrder('citekey'),
+                   "Cites":SortOrder('var_cite_count')},
+        "Any":{"Modified":SortOrder('mtime'),
+               "Created":SortOrder('ctime')},
+    }
+
     def __init__(self, **args):
+
+        self.page = 0
 
         super().__init__(**defaults(
             args,
-            bordered=True,
-            separator=True,
-            classes="col-12",
+            classes="full-width row  justify-between items-start content-start",
             nodes=[],
+            kind='Any',
+            title="Nodes",
         ))
 
-        self.setNodes(self.nodes)
-        qis = jp.QItemSection(a=self, avatar=True, top=True, classes="q-mt-ms")
+        maxpgs = ceil(len(self.nodes)/self.nodes_per_page)
+        self.titlediv = jp.Div(a=self,
+                               text=self.title,
+                               classes="text-h5")
+
+        self.pager = jp.QPagination(a=self,
+                                    max=maxpgs,
+                                    max_pages=6,
+                                    boundary_numbers=True,
+                                    color="secondary",
+                                    text_color="info",
+                                    active_color="negative",
+                                    #classes="col-12"
+                                    classes="q-mb-sm q-mr-sm",
+                                    )
+
+        self.pager.on('input', self.pagerChange)
+
+        self.sort_order = jp.QSelect(a=self,
+                                     options=list(self.sort_orders[self.kind].keys()),
+                                     value="Modified",
+                                     input=self.sortOrderChange,
+                                     outlined=True,
+                                     classes="q-mb-sm",
+                                     #label="Sort",
+                                     dense=True)
+
+        self.item_list = jp.QList(a=self,
+                                  bordered=True,
+                                  separator=True,
+                                  classes="col-12",
+                                  )
+
+        self.updateNodeList()
+        #qis = jp.QItemSection(a=self, avatar=True, top=True, classes="q-mt-ms")
+
+    async def pagerChange(self, msg):
+
+        self.page = self.pager.value-1
+        self.updateNodeList()
+
+    async def sortOrderChange(self, msg):
+
+        sortorder = self.sort_orders[self.kind][self.sort_order.value]
+        self.nodes.sort(key=sortorder.key, reverse=sortorder.reverse)
+
+        self.page = 0
+        self.pager.value = 1
+        self.updateNodeList()
 
     def setNodes(self, nodes):
 
-        # clear current nodes
-        self.delete_components()
+        self.nodes = nodes
+        self.page = 0
+        self.pager.value = 1
+        self.pager.max = ceil(len(nodes)/self.nodes_per_page)
+        self.updateNodeList()
 
-        for n in nodes:
-            qi = jp.QItem(a=self, classes="text-body1", dense=False)
+    def updateNodeList(self):
+
+        # clear current nodes
+        self.item_list.delete_components()
+
+        start = self.page*self.nodes_per_page
+        for n in self.nodes[start:start+self.nodes_per_page+1]:
+            qi = jp.QItem(a=self.item_list, classes="text-body1", dense=False)
             icon = f"/static/img/{ook.getIcon(n)}"
 
 

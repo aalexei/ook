@@ -32,7 +32,7 @@ def citekey(request):
         wp.title=f"{citekey} matches"
 
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
-        nl = base.NodeList(a=row, nodes=dnodes)
+        nl = base.NodeList(a=row, nodes=dnodes, kind="Document")
 
     else:
         # TODO search for Missing with citekey
