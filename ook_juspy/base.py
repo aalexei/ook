@@ -823,6 +823,13 @@ class NodeList(jp.Div):
 
         self.pager.on('input', self.pagerChange)
 
+        if self.kind == "Any":
+            # See if kinds are homogeneous and we can refine sorting
+            kinds = set(self.nodes.get('kind'))
+            if len(kinds)==1:
+                # Set the sort orders for kind
+                self.kind=kinds.pop()
+
         self.sort_order = jp.QSelect(a=self,
                                      options=list(self.sort_orders[self.kind].keys()),
                                      value="Modified",
@@ -855,28 +862,18 @@ class NodeList(jp.Div):
         self.pager.value = 1
         self.updateNodeList()
 
-    def setNodes(self, nodes):
+    # def setNodes(self, nodes):
 
-        self.nodes = nodes
-        self.page = 0
-        self.pager.value = 1
-        self.pager.max = ceil(len(nodes)/self.nodes_per_page)
-        self.updateNodeList()
+    #     self.nodes = nodes
+    #     self.page = 0
+    #     self.pager.value = 1
+    #     self.pager.max = ceil(len(nodes)/self.nodes_per_page)
+    #     self.updateNodeList()
 
     def updateNodeList(self):
 
         # clear current nodes
         self.item_list.delete_components()
-
-        # TODO complete
-        # Only change if set to Any?
-        kinds = set(self.nodes.get('kind'))
-        if len(kinds)==1:
-            # set the sort orders for kind
-            pass
-        else:
-            # set sort order for Any
-            pass
 
         start = self.page*self.nodes_per_page
         for n in self.nodes[start:start+self.nodes_per_page+1]:

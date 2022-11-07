@@ -1205,6 +1205,9 @@ def updatePostEdit(node):
 
 def getIcon(n):
 
+    # default icon if unknown
+    icon = "Unknown.svg"
+
     if 'kind' not in n:
         icon="None.svg"
     elif n['kind'] == 'Person':
@@ -1217,8 +1220,6 @@ def getIcon(n):
         icon = "Source.svg"
     if n['kind'] == 'Document':
 
-        # default icon if unknown
-        icon = "Unknown.svg"
         f = n.outN('n.kind=="File"', ORDER='e.data.order').one
 
         if f is not None and 'type' in n:
