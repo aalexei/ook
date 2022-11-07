@@ -76,7 +76,7 @@ class AnnotateDialog(base.OokDialog):
         self.annotate_folder_name = jp.Span(a=div)
 
         sec = jp.QCardSection(a=self.content)
-        self.annotate_input = jp.QInput(a=sec, filled=True, value="")
+        self.annotate_input = jp.QInput(a=sec, filled=True, value="", autofocus=True)
         self.annotate_input.on('keypress', self.annotateDialogChange)
         self.annotate_input.on('input', self.annotateDialogChange)
         # wp.annotate_input.on('change', annotateDialogChange)
@@ -189,7 +189,7 @@ class GroupDialog(base.OokDialog):
 
         sec = jp.QCardSection(a=self.content)
         jp.QItemLabel(a=sec, overline=True, text="Select or add (return):", classes="text-info q-pa-sm")
-        self.group_input = jp.QInput(a=sec, filled=True, value="")
+        self.group_input = jp.QInput(a=sec, filled=True, value="", autofocus=True)
         self.group_input.on('keypress', self.groupDialogChange)
         self.group_input.on('input', self.groupDialogChange)
 
@@ -611,10 +611,11 @@ class CitesDialog(base.OokDialog):
 
         cas = jp.QCardSection(a=self.content)
         self.cites_input = jp.QInput(a=cas,
-              type="textarea",
-              input_style="width:100%;height:80vh;resize: none;",
-              input_class="items-stretch",
-              outlined=True,
+                                     type="textarea",
+                                     input_style="width:100%;height:80vh;resize: none;",
+                                     input_class="items-stretch",
+                                     outlined=True,
+                                     autofocus=True,
               )
 
         self.versions = [self.item.get('citations','')]
@@ -1609,11 +1610,12 @@ def view(request):
 
     cas = jp.QCardSection(a=wp.bulkedit_dialog.content)
     wp.bulkedit_input = jp.QInput(a=cas,
-              type="textarea",
-              input_style="width:100%;height:80vh;resize: none;",
-              input_class="items-stretch",
-              outlined=True,
-              )
+                                  type="textarea",
+                                  input_style="width:100%;height:80vh;resize: none;",
+                                  input_class="items-stretch",
+                                  outlined=True,
+                                  autofocus=True,
+                                  )
     # btn.on('after', wp.afterNotify)
     # TODO fix notify
 
