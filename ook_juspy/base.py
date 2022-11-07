@@ -868,6 +868,16 @@ class NodeList(jp.Div):
         # clear current nodes
         self.item_list.delete_components()
 
+        # TODO complete
+        # Only change if set to Any?
+        kinds = set(self.nodes.get('kind'))
+        if len(kinds)==1:
+            # set the sort orders for kind
+            pass
+        else:
+            # set sort order for Any
+            pass
+
         start = self.page*self.nodes_per_page
         for n in self.nodes[start:start+self.nodes_per_page+1]:
             qi = jp.QItem(a=self.item_list, classes="text-body1", dense=False)
@@ -938,7 +948,7 @@ class NodeList(jp.Div):
 
 
             elif n['kind'] == 'Person':
-                qis = jp.QItemSection(a=qi, avatar=True)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
                 jp.Img(a=av, src=icon)
 
@@ -952,7 +962,7 @@ class NodeList(jp.Div):
 
 
             elif n['kind'] == 'Group':
-                qis = jp.QItemSection(a=qi, avatar=True)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
                 jp.Img(a=av, src=icon)
 
@@ -966,7 +976,7 @@ class NodeList(jp.Div):
 
 
             elif n['kind'] == 'Missing':
-                qis = jp.QItemSection(a=qi, avatar=True)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
                 jp.Img(a=av, src=icon)
 
@@ -981,7 +991,7 @@ class NodeList(jp.Div):
 
 
             elif n['kind'] == 'Source':
-                qis = jp.QItemSection(a=qi, avatar=True)
+                qis = jp.QItemSection(a=qi, avatar=True, top=True)
                 av = jp.QAvatar(a=qis, size="xl", square=True)
                 jp.Img(a=av, src=icon)
 

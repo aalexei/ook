@@ -173,6 +173,7 @@ async def search(request):
         #
         # Perform search
         #
+        wp.data['query'] = query
         nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
         base.NodeList(a=wp.content,
                       nodes=nodes,
