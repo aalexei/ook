@@ -210,6 +210,17 @@ theme={
 #      background-color: %(primary)s;
 #  }
 
+async def page_ready(self, msg):
+    jp.run_task(
+        self.run_javascript(
+            '''$(document).keydown(function() {
+  if(event.keyCode == 191) {
+     $('[name="nodesearch"]').focus();
+     return false;
+  }
+});'''))
+
+
 class OokPage(jp.QuasarPage):
     '''
     Base page to return
@@ -287,6 +298,7 @@ class OokPage(jp.QuasarPage):
 
         self.query = jp.QInputChange(a=tb,
                                      #outlined=True,
+                                     name="nodesearch",
                                      filled=True,
                                      #standout=True,
                                      #borderless=True,
@@ -467,6 +479,8 @@ class OokPage(jp.QuasarPage):
             self.banner.text = session['error']
             self.banner.show = True
             del session['error']
+
+        #self.on('page_ready', page_ready)
 
     async def search(self, msg):
 
