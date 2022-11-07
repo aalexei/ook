@@ -242,7 +242,7 @@ class OokPage(jp.QuasarPage):
             favicon='/img/ook.png',
         ))
 
-        self.data = {'drawer':True}
+        self.data = {'drawer':True, 'query':''}
 
         # get session data, set empty default if start of session
         session = jp.app.state.sessions.setdefault(self.session_id, {})
@@ -271,7 +271,8 @@ class OokPage(jp.QuasarPage):
         lnk = jp.Link(a=tb, href='/')
         jp.QImg(a=lnk,
                 src="/static/img/ook.svg",
-                style="height:32px;width:32px")
+                style="height:32px;width:32px",
+                classes="q-mx-sm")
         # jp.QBtn(a=tb,
         #         type="a",
         #         href="/",
@@ -282,6 +283,25 @@ class OokPage(jp.QuasarPage):
                                          classes="text-subtitle1",
                                          text="Ook database")
         jp.QSpace(a=tb)
+
+
+        self.query = jp.QInputChange(a=tb,
+                                     #outlined=True,
+                                     filled=True,
+                                     #standout=True,
+                                     #borderless=True,
+                                     clearable=True,
+                                     model=[self, 'query'],
+                                     #v_model="query",
+                                     #label="Seach",
+                                     clear_icon="close",
+                                     icon="search",
+                                     #classes="col-3 q-mr-sm",
+                                     classes="q-mr-sm",
+                                     #autofocus=True,
+                                     dense=True,
+                                     )
+        self.query.on('change', self.search)
 
         # User button
         user_btn=jp.QBtn(a=tb,
@@ -344,17 +364,17 @@ class OokPage(jp.QuasarPage):
 
             pre_list = jp.QList(a=sa)
 
-            self.search_dialog = SearchDialog(a=self)
-            self.search_btn = jp.QBtn(a=pre_list,
-                                      text='Search',
-                                      icon='search',
-                                      #href='/',
-                                      type='a',
-                                      flat=True,
-                                      classes="full-width",
-                                      click=openDialog,
-                                      dialog=self.search_dialog,
-                                      align="between")
+            # self.search_dialog = SearchDialog(a=self)
+            # self.search_btn = jp.QBtn(a=pre_list,
+            #                           text='Search',
+            #                           icon='search',
+            #                           #href='/',
+            #                           type='a',
+            #                           flat=True,
+            #                           classes="full-width",
+            #                           click=openDialog,
+            #                           dialog=self.search_dialog,
+            #                           align="between")
 
             self.info_btn = jp.QBtn(a=pre_list,
                     text='DB Info',
@@ -447,6 +467,13 @@ class OokPage(jp.QuasarPage):
             self.banner.text = session['error']
             self.banner.show = True
             del session['error']
+
+    async def search(self, msg):
+
+        query = self.query.value
+        jp.redirect(f'/?query={query}')
+        self.value = False
+        msg.page.redirect =f'/?query={query}'
 
     def run(self, request):
         return self
@@ -860,8 +887,9 @@ class NodeList(jp.Div):
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
                 jp.Span(a=lnk,
                         text=n.get('title','---'),
-                        classes="text-left text-positive",
-                        style="font-size:1.25rem;line-heigh:1rem;")
+                        classes="text-left text-positive text-h6 text-weight-light",
+                        #style="font-size:1.25rem;line-heigh:1rem;",
+                        )
 
                 lab = jp.QItemLabel(a=qis)
                 for author in ook.getAuthorList(n):
@@ -916,10 +944,10 @@ class NodeList(jp.Div):
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.QItemLabel(a=lnk, text=n.get('var_name','?'), classes="text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=lnk, text=n.get('var_name','?'), classes="text-positive text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QItemLabel(a=qis, text=n.get('var_doc_count',0))
+                jp.QItemLabel(a=qis, text=f"Papers: {n.get('var_doc_count',0)}")
 
 
 
@@ -930,10 +958,10 @@ class NodeList(jp.Div):
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=lnk, text=n['name'], classes="text-positive text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+                jp.QItemLabel(a=qis, text=f"Papers: {n['var_doc_count']}")
 
 
 
@@ -944,11 +972,11 @@ class NodeList(jp.Div):
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.QItemLabel(a=lnk, text=n['citekey'], classes="text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=lnk, text=n['citekey'], classes="text-positive text-left text-h6 text-weight-light")
                 jp.QItemLabel(a=qis, text=n['reference'], caption=True)
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QItemLabel(a=qis, text=n['var_cite_count'])
+                jp.QItemLabel(a=qis, text=f"Cites: {n['var_cite_count']}")
 
 
 
@@ -959,10 +987,10 @@ class NodeList(jp.Div):
 
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
-                jp.QItemLabel(a=lnk, text=n['name'], classes="text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=lnk, text=n['name'], classes="text-positive text-left text-h6 text-weight-light")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
-                jp.QItemLabel(a=qis, text=n['var_doc_count'])
+                jp.QItemLabel(a=qis, text=f"Papers: {n['var_doc_count']}")
 
 class OokDialog(jp.QDialog):
     '''
