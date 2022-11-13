@@ -12,6 +12,7 @@ class NODEBASE(BaseModel):
     mtime: float = None
     ctime: float = None
     ookdev: dict = None
+    ui: dict = None
 
     class Config:
         extra = 'forbid'
@@ -200,6 +201,7 @@ class EDGEBASE(BaseModel):
     startuid: str = None
     enduid: str = None
     ookdev: dict = None
+    ui: dict = None
 
     class Config:
         extra = 'forbid'
