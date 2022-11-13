@@ -53,7 +53,7 @@ def detail(request):
     cmd=details & citekey=xxx or uid=xxx
     '''
 
-    base.setSessionId(request)
+    #base.setSessionId(request)
 
     G = jp.app.state.G
 
