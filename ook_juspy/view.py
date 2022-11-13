@@ -913,16 +913,129 @@ async def copyCitekey(self, msg):
 
 
 async def groupPosChanged(self, msg):
+    wp = msg.page
     target = msg.target_id
-    # print('Command to run on',[target],f'getElementById("{target}").position()')
-    pos = await msg.page.cyto.run_method_get_output(f'getElementById("{target}").position()', msg.websocket)
-    #print(f'Node "{target}" moved to {pos}')
-    e = msg.page.cyto.node_to_edge[target]
+    print('Command to run on',[target],f'getElementById("{target}").position()')
+    print(msg)
+    pos = await wp.group_body.cyto.run_method_get_output(f'getElementById("{target}").position()', msg.websocket)
+    print(f'Node "{target}" moved to {pos}')
+    e = wp.group_body.node_to_edge[target]
     ui = e.get('ui',{})
     ui['pos'] = [pos['x'],pos['y']]
     e['ui'] = ui
     e.save()
-    #print(e.data, ui)
+    print(e.data)
+
+async def handle_page_event(self, msg):
+    print(msg)
+    wp = msg.page
+    await wp.group_body.cyto.handle_page_event(msg)
+
+
+class GroupBody(jp.Div):
+    def __init__(self, **kwargs):
+        super().__init__(**base.defaults(
+            kwargs,
+            group = None,
+            #wp = None,
+        ))
+
+    def updateBody(self, wp):
+
+        mode = wp.data['tab']
+        self.delete_components()
+        #wp = self.wp
+
+        if mode=='list':
+            docs = self.group.inN('e.kind = "In"')
+            base.NodeList(a=self, nodes=docs, kind="Document", title="Papers in group:")
+
+
+        elif mode=='graph':
+            # wp.head_html = '''
+            # <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.21.1/cytoscape.min.js"></script>
+            # <script src="/static/js/cytoscape-cxtmenu.js"></script>
+            # <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+            # '''
+            # node_graph = jp.Div(a=self, classes="row fit items-start q-px-sm")
+            layout = {'name': 'preset'}
+
+            edges = self.group.inE('e.kind = "In"')
+            nodedata = []
+
+            cols = 6
+            width = 70
+            height = 40
+            i = 0
+            node_to_edge = {}
+            for e in edges:
+                if 'ui' in e and 'pos' in e['ui']:
+                    x,y = e['ui']['pos']
+                else:
+                    x = width*(i%cols)
+                    y = height*int(i/cols)
+                    i += 1
+                n = e.start
+                node_to_edge[n['uid']] = e
+                ndata = {
+                    'id':n['uid'],
+                    'kind':n['kind'],
+                    'label': graph.defaultNodeLabel(n),
+                }
+
+                nodedata.append({'data':ndata, 'position':{'x':x,'y':y}})
+
+            elements = {"nodes":nodedata}
+
+            self.cyto = Cytoscape(a=self,
+                                style = 'float:left; left:0; top:0; width: 100%; height: 80vh;',
+                                classes='bg-primary',
+                                elements = elements,
+                                graphstyle = graph.graph_stylesheet,
+                                layout = layout,
+                                minZoom = 0.01,
+                                maxZoom = 200,
+                                allowed_events = ['ctxmenu','free','tap'],
+                                plugins = [graph.ctxmenuconfig],
+                                )
+            self.node_to_edge = node_to_edge
+            self.cyto.on('free', groupPosChanged)
+            #wp.on('result_ready', self.cyto.handle_page_event)
+            # wp.on('result_ready', handle_page_event)
+
+        else:
+
+            wp.data['bgcolor']=self.group.get('bgcolor','')
+            wp.data['fgcolor']=self.group.get('fgcolor','')
+            jp.Div(a=self, text="Colors", classes="text-h6 col-min")
+
+            inbg=jp.QInputChange(a=self,
+                        filled=True,
+                        dense=True,
+                        label="background",
+                        classes="col-min q-px-sm",
+                        model=[wp, 'bgcolor'],
+                        rules="['anyColor']"
+                        )
+            ic=jp.QIcon(name="colorize", classes="cursor-pointer")
+            pp=jp.QPopupProxy(a=ic, cover=True)
+            jp.QColor(a=pp, model=[wp, 'bgcolor'])
+            inbg.append_slot=ic
+
+            infg=jp.QInputChange(a=self,
+                        filled=True,
+                        dense=True,
+                        label="foreground",
+                        classes="col-min q-px-sm",
+                        model=[wp, 'fgcolor'],
+                        rules="['anyColor']"
+                        )
+            infg.on('change', show)
+            ic=jp.QIcon(name="colorize", classes="cursor-pointer")
+            pp=jp.QPopupProxy(a=ic, cover=True)
+            jp.QColor(a=pp, model=[wp, 'fgcolor'])
+            infg.append_slot=ic
+
 
 #
 # /view/
@@ -1314,9 +1427,7 @@ def view(request):
     elif kind=='Group':
         wp.page_title.text=f"G:{item['name']}"
         wp.title=f"G:{item['name']}"
-        wp.data['bgcolor']=item.get('bgcolor','')
-        wp.data['fgcolor']=item.get('fgcolor','')
-        wp.data['tab']='list'
+        wp.data['tab']='group'
 
         # jp.QBtn(a=wp.drawer_list,
         #         label='Attach Files',
@@ -1328,19 +1439,20 @@ def view(request):
         #         align="between").on('click', base.openDialog)
 
         async def switchTabs(self, msg):
-            print('switchTabs:', msg.page.data['tab'])
-            if msg.page.data['tab'] == 'list':
-                msg.page.node_list.show = True
-                msg.page.node_graph.show = False
-                msg.page.node_edit.show = False
-            elif msg.page.data['tab'] == 'graph':
-                msg.page.node_list.show = False
-                msg.page.node_graph.show = True
-                msg.page.node_edit.show = False
-            else:
-                msg.page.node_list.show = False
-                msg.page.node_graph.show = False
-                msg.page.node_edit.show = True
+            #print('switchTabs:', msg.page.data['tab'])
+            msg.page.group_body.updateBody(msg.page)
+            # if msg.page.data['tab'] == 'list':
+            #     msg.page.node_list.show = True
+            #     msg.page.node_graph.show = False
+            #     msg.page.node_edit.show = False
+            # elif msg.page.data['tab'] == 'graph':
+            #     msg.page.node_list.show = False
+            #     msg.page.node_graph.show = True
+            #     msg.page.node_edit.show = False
+            # else:
+            #     msg.page.node_list.show = False
+            #     msg.page.node_graph.show = False
+            #     msg.page.node_edit.show = True
 
         jp.QBtnToggle(a=wp.post_list,
                       options=[
@@ -1355,6 +1467,12 @@ def view(request):
                       classes = "q-ma-sm text-info",
                       align="between").on('input', switchTabs)
 
+        wp.head_html = '''
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.21.1/cytoscape.min.js"></script>
+        <script src="/static/js/cytoscape-cxtmenu.js"></script>
+        '''
+        # <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+
         #
         # Title and description
         #
@@ -1364,107 +1482,112 @@ def view(request):
         jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"{item['name']}", dense=True)
         jp.Div(a=row, classes="text-body2 q-pa-sm", text=f"{item.get('description','')}", dense=True)
 
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        # row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+        wp.group_body = GroupBody(a=wp.content, group=item, classes="row fit items-start q-px-sm")
+        wp.group_body.updateBody(wp)
 
+        wp.on('result_ready', handle_page_event)
+        # wp.on('result_ready', wp.cyto.handle_page_event)
+        #wp.on('result_ready', wp.cyto.handle_page_event)
         #
         # Edit
         #
-        wp.node_edit = jp.Div(a=row, show=False)
+        # wp.node_edit = jp.Div(a=row, show=False)
 
-        jp.Div(a=wp.node_edit, text="Colors", classes="text-h6 col-min")
+        # jp.Div(a=wp.node_edit, text="Colors", classes="text-h6 col-min")
 
-        inbg=jp.QInputChange(a=wp.node_edit,
-                       filled=True,
-                       dense=True,
-                       label="background",
-                       classes="col-min q-px-sm",
-                       model=[wp, 'bgcolor'],
-                       rules="['anyColor']"
-                       )
-        ic=jp.QIcon(name="colorize", classes="cursor-pointer")
-        pp=jp.QPopupProxy(a=ic, cover=True)
-        jp.QColor(a=pp, model=[wp, 'bgcolor'])
-        inbg.append_slot=ic
+        # inbg=jp.QInputChange(a=wp.node_edit,
+        #                filled=True,
+        #                dense=True,
+        #                label="background",
+        #                classes="col-min q-px-sm",
+        #                model=[wp, 'bgcolor'],
+        #                rules="['anyColor']"
+        #                )
+        # ic=jp.QIcon(name="colorize", classes="cursor-pointer")
+        # pp=jp.QPopupProxy(a=ic, cover=True)
+        # jp.QColor(a=pp, model=[wp, 'bgcolor'])
+        # inbg.append_slot=ic
 
-        infg=jp.QInputChange(a=wp.node_edit,
-                       filled=True,
-                       dense=True,
-                       label="foreground",
-                       classes="col-min q-px-sm",
-                       model=[wp, 'fgcolor'],
-                       rules="['anyColor']"
-                       )
-        infg.on('change', show)
-        ic=jp.QIcon(name="colorize", classes="cursor-pointer")
-        pp=jp.QPopupProxy(a=ic, cover=True)
-        jp.QColor(a=pp, model=[wp, 'fgcolor'])
-        infg.append_slot=ic
-
-
-        #
-        # List
-        #
-        wp.node_list = jp.Div(a=row)
-        docs = item.inN('e.kind = "In"')
-        base.NodeList(a=wp.node_list, nodes=docs, kind="Document", title="Papers in group:")
+        # infg=jp.QInputChange(a=wp.node_edit,
+        #                filled=True,
+        #                dense=True,
+        #                label="foreground",
+        #                classes="col-min q-px-sm",
+        #                model=[wp, 'fgcolor'],
+        #                rules="['anyColor']"
+        #                )
+        # infg.on('change', show)
+        # ic=jp.QIcon(name="colorize", classes="cursor-pointer")
+        # pp=jp.QPopupProxy(a=ic, cover=True)
+        # jp.QColor(a=pp, model=[wp, 'fgcolor'])
+        # infg.append_slot=ic
 
 
-        #
-        # Graph
-        #
-        wp.node_graph = jp.Div(a=wp.content, classes="row fit items-start q-px-sm", show=False)
-        wp.head_html = '''
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.21.1/cytoscape.min.js"></script>
-        <script src="/static/js/cytoscape-cxtmenu.js"></script>
-        <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
-        '''
+        # #
+        # # List
+        # #
+        # wp.node_list = jp.Div(a=row)
+        # docs = item.inN('e.kind = "In"')
+        # base.NodeList(a=wp.node_list, nodes=docs, kind="Document", title="Papers in group:")
 
-        layout = {'name': 'preset'}
 
-        edges = item.inE('e.kind = "In"')
-        nodedata = []
+        # #
+        # # Graph
+        # #
+        # wp.node_graph = jp.Div(a=wp.content, classes="row fit items-start q-px-sm", show=False)
+        # wp.head_html = '''
+        # <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.21.1/cytoscape.min.js"></script>
+        # <script src="/static/js/cytoscape-cxtmenu.js"></script>
+        # <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+        # '''
 
-        cols = 6
-        width = 70
-        height = 40
-        i = 0
-        node_to_edge = {}
-        for e in edges:
-            if 'ui' in e and 'pos' in e['ui']:
-                x,y = e['ui']['pos']
-            else:
-                x = width*(i%cols)
-                y = height*int(i/cols)
-                i += 1
-            n = e.start
-            node_to_edge[n['uid']] = e
-            ndata = {
-                'id':n['uid'],
-                'kind':n['kind'],
-                'label': graph.defaultNodeLabel(n),
-            }
+        # layout = {'name': 'preset'}
 
-            nodedata.append({'data':ndata, 'position':{'x':x,'y':y}})
+        # edges = item.inE('e.kind = "In"')
+        # nodedata = []
 
-        elements = {"nodes":nodedata}
+        # cols = 6
+        # width = 70
+        # height = 40
+        # i = 0
+        # node_to_edge = {}
+        # for e in edges:
+        #     if 'ui' in e and 'pos' in e['ui']:
+        #         x,y = e['ui']['pos']
+        #     else:
+        #         x = width*(i%cols)
+        #         y = height*int(i/cols)
+        #         i += 1
+        #     n = e.start
+        #     node_to_edge[n['uid']] = e
+        #     ndata = {
+        #         'id':n['uid'],
+        #         'kind':n['kind'],
+        #         'label': graph.defaultNodeLabel(n),
+        #     }
 
-        wp.cyto = Cytoscape(a=wp.node_graph,
-                            style = 'float:left; left:0; top:0; width: 100%; height: 80vh;',
-                            classes='bg-primary',
-                            elements = elements,
-                            graphstyle = graph.graph_stylesheet,
-                            layout = layout,
-                            minZoom = 0.01,
-                            maxZoom = 200,
-                            allowed_events = ['ctxmenu','free','tap'],
-                            plugins = [graph.ctxmenuconfig, "cyto.compoundDragAndDrop({});"],
-                            )
-        wp.cyto.node_to_edge = node_to_edge
-        wp.cyto.on('free', groupPosChanged)
-        wp.on('result_ready', wp.cyto.handle_page_event)
+        #     nodedata.append({'data':ndata, 'position':{'x':x,'y':y}})
 
-        # tp = jp.QTabPanel(a=tabs, name='graph')
-        # jp.Div(a=tp, text="Other")
+        # elements = {"nodes":nodedata}
+
+        # wp.cyto = Cytoscape(a=wp.node_graph,
+        #                     style = 'float:left; left:0; top:0; width: 100%; height: 80vh;',
+        #                     classes='bg-primary',
+        #                     elements = elements,
+        #                     graphstyle = graph.graph_stylesheet,
+        #                     layout = layout,
+        #                     minZoom = 0.01,
+        #                     maxZoom = 200,
+        #                     allowed_events = ['ctxmenu','free','tap'],
+        #                     plugins = [graph.ctxmenuconfig, "cyto.compoundDragAndDrop({});"],
+        #                     )
+        # wp.cyto.node_to_edge = node_to_edge
+        # wp.cyto.on('free', groupPosChanged)
+        # wp.on('result_ready', wp.cyto.handle_page_event)
+
+        # # tp = jp.QTabPanel(a=tabs, name='graph')
+        # # jp.Div(a=tp, text="Other")
 
     elif kind=='Source':
         wp.page_title.text=f"S:{item['name']}"
