@@ -916,7 +916,7 @@ async def groupPosChanged(self, msg):
     target = msg.target_id
     # print('Command to run on',[target],f'getElementById("{target}").position()')
     pos = await msg.page.cyto.run_method_get_output(f'getElementById("{target}").position()', msg.websocket)
-    print(f'Node "{target}" moved to {pos}')
+    #print(f'Node "{target}" moved to {pos}')
     e = msg.page.cyto.node_to_edge[target]
     ui = e.get('ui',{})
     ui['pos'] = [pos['x'],pos['y']]
@@ -1355,12 +1355,14 @@ def view(request):
                       classes = "q-ma-sm text-info",
                       align="between").on('input', switchTabs)
 
-
-        # Title
+        #
+        # Title and description
+        #
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
         av=jp.QAvatar(a=row, square=True, size="md")
         jp.Img(a=av, src=f"/static/img/Group.svg")
         jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"{item['name']}", dense=True)
+        jp.Div(a=row, classes="text-body2 q-pa-sm", text=f"{item.get('description','')}", dense=True)
 
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
 
@@ -1404,7 +1406,7 @@ def view(request):
         #
         wp.node_list = jp.Div(a=row)
         docs = item.inN('e.kind = "In"')
-        base.NodeList(a=wp.node_list, nodes=docs, kind="Document", title="Papers")
+        base.NodeList(a=wp.node_list, nodes=docs, kind="Document", title="Papers in group:")
 
 
         #

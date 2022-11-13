@@ -967,6 +967,7 @@ class NodeList(jp.Div):
                 qis = jp.QItemSection(a=qi)
                 lnk=Link(a=qis, href=f"/view/{n['uid']}")
                 jp.QItemLabel(a=lnk, text=n['name'], classes="text-positive text-left text-h6 text-weight-light")
+                jp.QItemLabel(a=qis, text=f"{n.get('description','')}", classes="text-body2 q-pa-sm")
 
                 qis = jp.QItemSection(a=qi, side=True, top=True)
                 jp.QItemLabel(a=qis, text=f"Papers: {n['var_doc_count']}")
