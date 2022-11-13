@@ -6,7 +6,8 @@ import base64
 from pydantic import ValidationError
 from urllib.parse import urlsplit, urlparse
 import starlette
-from . import base
+from .cytoscape import Cytoscape
+from . import base, graph
 from ook_core.ook import (OokGraph, getAuthorList, formatReference,
                           stripNonAlnum, formatCrossrefRef, getAnnotatedMain,
                           linkOrCreateGroups, delinkGroups, updatePostEdit,
@@ -319,80 +320,6 @@ async def groupsClicked(self, msg):
                      callback=groupDialogChange)
 
     wp.group_dialog.value = True
-
-
-# async def groupDialogChange(self, msg):
-#     '''
-#     Changes in the group editing dialog
-#     '''
-#     etype = msg.event_type
-#     wp=msg.page
-
-#     suggestions = wp.allgroupnames-wp.groupnames
-
-#     #if etype == 'change':
-#     if etype == 'keypress' and 'key_data' in msg and msg.key_data.key == 'Enter':
-#         value = msg.value
-#         # Add a new group
-#         if value not in wp.groupnames:
-#             wp.groupnames.add(value)
-#             if value in suggestions:
-#                 suggestions.remove(value)
-#         # clear input
-#         wp.group_input.value=''
-
-#     elif etype == 'input':
-#         if msg.value!='':
-#             # update the suggestions table
-#             suggestions = set(g for g in suggestions if re.search(msg.value,g,re.I))
-#     elif etype == 'remove':
-#         # remove one of the groups
-#         value = msg.target.label
-
-#         if value in wp.groupnames:
-#             wp.groupnames.remove(value)
-#             suggestions.add(value)
-
-#     elif etype == 'update:selected':
-#         # add group from suggested
-#         value = msg.value[0]['name']
-
-#         if value not in wp.groupnames:
-#             wp.groupnames.add(value)
-#             if value in suggestions:
-#                 suggestions.remove(value)
-
-#         # clear input
-#         wp.group_input.value=''
-
-#     # update the UI elements
-#     wp.groups_div.delete_components()
-#     GroupDialogGroups(a=wp.groups_div, groups=wp.groupnames)
-#     await wp.groups_div.update()
-
-#     wp.group_suggestions_div.delete_components()
-#     SuggestionsTable(a=wp.group_suggestions_div,
-#                      suggestions=suggestions,
-#                      callback=groupDialogChange)
-
-# async def groupsSet(self, msg):
-#     '''
-#     Set the new groups
-#     '''
-#     wp = msg.page
-#     new_group_names = wp.groupnames
-#     item = msg.page.item
-#     current_groups = item.outN('n.kind = "Group"')
-#     current_group_names = set([g['name'] for g in current_groups])
-#     groups_to_add = new_group_names-current_group_names
-#     groups_to_remove = current_group_names-new_group_names
-
-#     linkOrCreateGroups(item, groups_to_add)
-#     delinkGroups(item, groups_to_remove)
-#     updatePostEdit(item)
-
-#     logging.info(f'Added groups:{groups_to_add}, Remobed groups:{groups_to_remove}')
-#     await msg.page.reload()
 
 
 async def doActions(self, msg):
@@ -983,6 +910,20 @@ async def copyCitekey(self, msg):
     await msg.page.run_javascript(command)
     msg.page.notify('Link Copied', icon='ion-copy')
 
+
+
+async def groupPosChanged(self, msg):
+    target = msg.target_id
+    # print('Command to run on',[target],f'getElementById("{target}").position()')
+    pos = await msg.page.cyto.run_method_get_output(f'getElementById("{target}").position()', msg.websocket)
+    print(f'Node "{target}" moved to {pos}')
+    e = msg.page.cyto.node_to_edge[target]
+    ui = e.get('ui',{})
+    ui['pos'] = [pos['x'],pos['y']]
+    e['ui'] = ui
+    e.save()
+    #print(e.data, ui)
+
 #
 # /view/
 #
@@ -1286,17 +1227,6 @@ def view(request):
                                                    button_label='Attach',
                                                    )
 
-        # def file_input(self, msg):
-        #     self.file_div.delete_components()
-        #     print("-"*10, self, msg)
-        #     for f in msg.files:
-        #         print(f)
-        #         jp.Div(a=self.file_div, text=f'{f.name} | {f.size} | {f.type} | {f.lastModified}', classes='')
-
-        # cas = jp.QCardSection(a=wp.attach_file_dialog.content)
-        # inf = jp.Input(a=cas, type="file", multiple=True, change=file_input)
-        # inf.file_div = jp.Div(a=cas)
-
         jp.QBtn(a=wp.drawer_list,
                 label='Attach Files',
                 icon='ion-attach',
@@ -1386,6 +1316,45 @@ def view(request):
         wp.title=f"G:{item['name']}"
         wp.data['bgcolor']=item.get('bgcolor','')
         wp.data['fgcolor']=item.get('fgcolor','')
+        wp.data['tab']='list'
+
+        # jp.QBtn(a=wp.drawer_list,
+        #         label='Attach Files',
+        #         icon='ion-attach',
+        #         flat=True,
+        #         type='a',
+        #         dialog=wp.attach_file_dialog,
+        #         classes="full-width",
+        #         align="between").on('click', base.openDialog)
+
+        async def switchTabs(self, msg):
+            print('switchTabs:', msg.page.data['tab'])
+            if msg.page.data['tab'] == 'list':
+                msg.page.node_list.show = True
+                msg.page.node_graph.show = False
+                msg.page.node_edit.show = False
+            elif msg.page.data['tab'] == 'graph':
+                msg.page.node_list.show = False
+                msg.page.node_graph.show = True
+                msg.page.node_edit.show = False
+            else:
+                msg.page.node_list.show = False
+                msg.page.node_graph.show = False
+                msg.page.node_edit.show = True
+
+        jp.QBtnToggle(a=wp.post_list,
+                      options=[
+                          {'label':'List', 'value':'list'},
+                          {'label':'Graph', 'value':'graph'},
+                          {'label':'Edit', 'value':'edit'},
+                      ],
+                      filled = True,
+                      spread = True,
+                      model = [wp, 'tab'],
+                      value = 'list',
+                      classes = "q-ma-sm text-info",
+                      align="between").on('input', switchTabs)
+
 
         # Title
         row = jp.Div(a=wp.content, classes="row fit items-center q-px-sm")
@@ -1393,12 +1362,16 @@ def view(request):
         jp.Img(a=av, src=f"/static/img/Group.svg")
         jp.Div(a=row, classes="text-h4 q-pa-sm", text=f"{item['name']}", dense=True)
 
-        # Colors
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
 
-        jp.Div(a=row, text="Colors", classes="text-h6 col-min")
+        #
+        # Edit
+        #
+        wp.node_edit = jp.Div(a=row, show=False)
 
-        inbg=jp.QInputChange(a=row,
+        jp.Div(a=wp.node_edit, text="Colors", classes="text-h6 col-min")
+
+        inbg=jp.QInputChange(a=wp.node_edit,
                        filled=True,
                        dense=True,
                        label="background",
@@ -1411,7 +1384,7 @@ def view(request):
         jp.QColor(a=pp, model=[wp, 'bgcolor'])
         inbg.append_slot=ic
 
-        infg=jp.QInputChange(a=row,
+        infg=jp.QInputChange(a=wp.node_edit,
                        filled=True,
                        dense=True,
                        label="foreground",
@@ -1425,11 +1398,71 @@ def view(request):
         jp.QColor(a=pp, model=[wp, 'fgcolor'])
         infg.append_slot=ic
 
-        # Documents
-        row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
+
+        #
+        # List
+        #
+        wp.node_list = jp.Div(a=row)
         docs = item.inN('e.kind = "In"')
-        base.NodeList(a=row, nodes=docs, kind="Document", title="Papers")
-        #row.add(createDocTable(docs))
+        base.NodeList(a=wp.node_list, nodes=docs, kind="Document", title="Papers")
+
+
+        #
+        # Graph
+        #
+        wp.node_graph = jp.Div(a=wp.content, classes="row fit items-start q-px-sm", show=False)
+        wp.head_html = '''
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.21.1/cytoscape.min.js"></script>
+        <script src="/static/js/cytoscape-cxtmenu.js"></script>
+        <script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+        '''
+
+        layout = {'name': 'preset'}
+
+        edges = item.inE('e.kind = "In"')
+        nodedata = []
+
+        cols = 6
+        width = 70
+        height = 40
+        i = 0
+        node_to_edge = {}
+        for e in edges:
+            if 'ui' in e and 'pos' in e['ui']:
+                x,y = e['ui']['pos']
+            else:
+                x = width*(i%cols)
+                y = height*int(i/cols)
+                i += 1
+            n = e.start
+            node_to_edge[n['uid']] = e
+            ndata = {
+                'id':n['uid'],
+                'kind':n['kind'],
+                'label': graph.defaultNodeLabel(n),
+            }
+
+            nodedata.append({'data':ndata, 'position':{'x':x,'y':y}})
+
+        elements = {"nodes":nodedata}
+
+        wp.cyto = Cytoscape(a=wp.node_graph,
+                            style = 'float:left; left:0; top:0; width: 100%; height: 80vh;',
+                            classes='bg-primary',
+                            elements = elements,
+                            graphstyle = graph.graph_stylesheet,
+                            layout = layout,
+                            minZoom = 0.01,
+                            maxZoom = 200,
+                            allowed_events = ['ctxmenu','free','tap'],
+                            plugins = [graph.ctxmenuconfig, "cyto.compoundDragAndDrop({});"],
+                            )
+        wp.cyto.node_to_edge = node_to_edge
+        wp.cyto.on('free', groupPosChanged)
+        wp.on('result_ready', wp.cyto.handle_page_event)
+
+        # tp = jp.QTabPanel(a=tabs, name='graph')
+        # jp.Div(a=tp, text="Other")
 
     elif kind=='Source':
         wp.page_title.text=f"S:{item['name']}"
@@ -1453,14 +1486,6 @@ def view(request):
 
         row = jp.Div(a=wp.content, classes="row fit items-start q-px-sm")
         parent = ook.getDocumentParent(item)
-        # parent = None
-        # tmp = item
-        # for i in range(10):
-        #     # if it's more than 10 deep something is wrong!
-        #     parent = tmp.inN().one
-        #     if parent is None or parent['kind']=='Document':
-        #         break
-        #     tmp=parent
 
         if parent is None:
             jp.Div(a=row, classes="text-h4 q-pa-sm", text='Parent is None', dense=True)
@@ -1494,15 +1519,6 @@ def view(request):
                       classes="full-width",
                       #inner_html=base.copyDiv('ook:'+parent['citekey']),
                       align="between")
-            #jp.Iframe(a=row, classes="col-12", style="height: 100vh;", src=f"/file/{item['uid']}")
-            # jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
-            #           src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
-
-            #jp.Iframe(a=row, classes="col-12", style="height: 100vh;",
-            #          src=f"https://mozilla.github.io/pdf.js/web/viewer.html?File=http://localhost/file/{item['uid']}")
-            # jp.Div(a=row, id="viewer", classes="col", style="height: 100vh;")
-            # wp.item = item
-
 
             u = urlparse(str(request.url))
             bits = u.netloc.split(':')
