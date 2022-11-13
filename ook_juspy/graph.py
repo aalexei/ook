@@ -169,10 +169,12 @@ async def graph(request):
     layout = {'name': 'cose', 'animate': False}
 
     cyto = Cytoscape(a=wp.content,
-                     style = 'float:left; left:0; top:0; width: 100%; height: 100vh;',
+                     style = 'float:left; left:0; top:0; width: 100%; height: 95vh;',
                      classes='bg-primary',
                      elements = elements,
                      graphstyle = graph_stylesheet,
+                     minZoom = 0.01,
+                     maxZoom = 200,
                      layout = layout,
                      allowed_events = ['ctxmenu','free','tap'],
                      plugins = [ctxmenuconfig],
