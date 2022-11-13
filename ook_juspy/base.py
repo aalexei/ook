@@ -397,7 +397,6 @@ class OokPage(jp.QuasarPage):
                     classes="full-width",
                     align="between")
 
-            jp.QSeparator(a=pre_list)
 
             # Add new file button and dialog
             self.add_dialog = OokFileAddDialog(a=self,
@@ -413,29 +412,8 @@ class OokPage(jp.QuasarPage):
                                    dialog=self.add_dialog,
                                    align="between").on('click', openDialog)
 
-
-            self.drawer_list = jp.QList(a=sa)
-
-            post_list = jp.QList(a=sa)
-
-
-            jp.QSeparator(a=post_list)
-            # Dark mode toggle
-            # if 'darkmode' not in session:
-            #     session['darkmode'] = False
-            # self.dark = session['darkmode']
-
-            # jp.QBtn(a=post_list,
-            #         text='Dark/Light',
-            #         click=self.dark_mode_toggle,
-            #         icon='ion-contrast',
-            #         flat=True,
-            #         type='a',
-            #         classes="full-width",
-            #         align="between")
-
             # Full screen toggle
-            jp.QBtn(a=post_list,
+            jp.QBtn(a=pre_list,
                     text='Fullscreen',
                     v_model="fs_value",
                     value=False,
@@ -445,6 +423,15 @@ class OokPage(jp.QuasarPage):
                     classes="full-width q-ma-sm",
                     align="between",
                     click=self.fullscreenModeToggle)
+
+            jp.QSeparator(a=pre_list)
+
+            self.drawer_list = jp.QList(a=sa)
+
+            self.post_list = jp.QList(a=sa)
+
+            jp.QSeparator(a=self.post_list)
+
 
 
         #
