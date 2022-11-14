@@ -261,7 +261,7 @@ class OokPage(jp.QuasarPage):
 
         d = jp.Div(a=self)
         lay = jp.QLayout(a=d,
-                         view="hHh lpR fFf",
+                         view="hHh LpR fFf",
                          container=False,
                          #style="height: 100vh;",
                          #classes="shadow-2 rounded-borders"

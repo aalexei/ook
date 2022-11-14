@@ -982,7 +982,7 @@ class GroupBody(jp.Div):
             elements = {"nodes":nodedata}
 
             self.cyto = Cytoscape(a=self,
-                                style = 'float:left; left:0; top:0; width: 100%; height: 80vh;',
+                                style = 'float:left; left:0; top:0; width: 100%; height: 87vh;',
                                 classes='bg-primary',
                                 elements = elements,
                                 graphstyle = graph.graph_stylesheet,
