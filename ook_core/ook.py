@@ -17,7 +17,7 @@ import logging
 class OokGraph(graphydb.Graph):
 
 
-    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa']
+    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa','ki']
     FTSedgefields=None
 
     def __init__(self, path=':memory:'):
@@ -1012,6 +1012,7 @@ def relinkCitations(node):
 def ftsDocument(n):
     data = {}
     data['ty'] = n.get('type','')
+    data['ki'] = n.get('kind','')
     data['ci'] = n.get('citekey','')
     data['ti'] = n.get('title','')
     data['ab'] = n.get('abstract','')
@@ -1026,23 +1027,27 @@ def ftsPerson(n):
     fullname = '{} {}'.format(' '.join(n.get('given',[])), n.get('family',''))
     data['na'] = fullname
     data['fa'] = n.get('family','')
+    data['ki'] = n.get('kind','')
     return data
 
 def ftsSource(n):
     data = {}
     data['ty'] = n.get('type','')
     data['na'] = n.get('name','')
+    data['ki'] = n.get('kind','')
     return data
 
 def ftsGroup(n):
     data = {}
     data['na'] = n.get('name','')
+    data['ki'] = n.get('kind','')
     return data
 
 def ftsMissing(n):
     data = {}
     data['ci'] = n.get('citekey','')
     data['re'] = n.get('reference','')
+    data['ki'] = n.get('kind','')
     return data
 
 #
@@ -1202,6 +1207,20 @@ def updatePostEdit(node):
         node.updatefts(**ftsDocument(node))
 
     # TODO update edges
+
+def rebuildFTSCaches(G):
+    '''
+    Rebuild the FTS search indices and node caches
+    Expensive.
+    '''
+
+    # Drop FTS tables
+    G.resetfts(nodefields=G.FTSnodefields, edgefields=G.FTSedgefields)
+
+    # Now rebuild everything
+    nodes = G.fetch('(n)')
+    for node in nodes:
+        updatePostEdit(node)
 
 def getIcon(n):
 
