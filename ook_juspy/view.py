@@ -1197,17 +1197,19 @@ def view(request):
             if len(allannotated)>1:
                 logging.warning('File %s has multiple annotated files attached', f['uid'])
 
+            roletext = 'Main'
+            rolecol = 'bg-indigo-5'
+            if role is not None:
+                roletext = f['role']
+                rolecol = 'bg-indigo-9'
             c = jp.QCard(a=row, classes="q-ma-sm")
             csh = jp.QCardSection(a=c, horizontal=True)
-            csv = jp.QCardSection(a=csh, vertical=True, classes="bg-negative text-info")
+            csv = jp.QCardSection(a=csh, vertical=True, classes=f"{rolecol} text-info")
             cs = jp.QCardSection(a=csv, horizontal=True, classes="items-center")
             lnk = jp.Link(a=cs, href=f"/file/{uid}", type="a")
             jp.QIcon(a=lnk, name="ion-document", size="md")
             jp.Div(a=cs, text=mime)
             cs = jp.QCardSection(a=csv, classes="q-pa-xs text-center")
-            roletext = ''
-            if role is not None:
-                roletext = f['role']
             jp.Div(a=cs, text=f"{roletext} ({pages} pgs)")
             cs = jp.QCardActions(a=csh, vertical=True, classes="justify-around vertical-top q-px-sm")
             if annotated is not None:
