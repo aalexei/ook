@@ -4,6 +4,7 @@ from . import base
 from ook_core import ook
 import starlette
 import logging
+import ariadne
 
 # TODO should lock down API
 
@@ -138,3 +139,55 @@ def getDocumentFromFileUID(uid):
         return parent
 
     return None
+
+#---------------------------------------------------------------------
+
+def listNodes_resolver(obj, info):
+    try:
+        G = jp.app.state.G
+        all_nodes = G.fetch('(n)')
+        nodes = [{
+            'uid':n['uid'],
+            'title':n.get('title',''),
+            'description':'',
+            'created_at':'',
+        } for n in all_nodes]
+        print(nodes)
+        payload = {
+            "success": True,
+            "nodes": nodes
+        }
+    except Exception as error:
+        payload = {
+            "success": False,
+            "errors": [str(error)]
+        }
+    return payload
+
+query = ariadne.ObjectType("Query")
+query.set_field("listNodes", listNodes_resolver)
+type_defs = ariadne.load_schema_from_path("schema.graphql")
+schema = ariadne.make_executable_schema(
+    type_defs, ariadne.snake_case_fallback_resolvers
+)
+
+
+def graphqlPlayground(request):
+
+    return starlette.responses.HTMLResponse(ariadne.constants.PLAYGROUND_HTML)
+jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphqlPlayground,  methods=["GET"]))
+
+
+async def graphql(request):
+    data = await request.json()
+
+    success, result = ariadne.graphql_sync(
+        schema,
+        data,
+        context_value=request,
+        #debug=app.debug
+    )
+    status_code = 200 if success else 400
+    return starlette.responses.JSONResponse(result, status_code=status_code)
+
+jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphql,  methods=["POST"]))
