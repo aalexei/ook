@@ -1553,6 +1553,7 @@ def view(request):
                                   showPrintPDF=False,
                                   showLeftHandPanel=True,
                                   showAnnotationTools=True,
+                                  autoSaveFrequency=10,
                                   client_id=key,
                                   pdf_url = url,
                                   pdf_name = cleanTitle(parent.get('title','---')),
