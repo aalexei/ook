@@ -141,37 +141,49 @@ def getDocumentFromFileUID(uid):
     return None
 
 #---------------------------------------------------------------------
+#  GraphQL`
+#---------------------------------------------------------------------
 
-def listNodes_resolver(obj, info):
-    try:
-        G = jp.app.state.G
-        all_nodes = G.fetch('(n)')
-        nodes = [{
-            'uid':n['uid'],
-            'title':n.get('title',''),
-            'description':'',
-            'created_at':'',
-        } for n in all_nodes]
-        print(nodes)
-        payload = {
-            "success": True,
-            "nodes": nodes
-        }
-    except Exception as error:
-        payload = {
-            "success": False,
-            "errors": [str(error)]
-        }
-    return payload
+#
+# Schema
+#
+type_defs = ariadne.gql("""
+type Query {
+    nodes: [Node]
+}
 
-query = ariadne.ObjectType("Query")
-query.set_field("listNodes", listNodes_resolver)
-type_defs = ariadne.load_schema_from_path("schema.graphql")
-schema = ariadne.make_executable_schema(
-    type_defs, ariadne.snake_case_fallback_resolvers
-)
+type Node {
+    uid: String!
+    kind: String!
+    ctime: Float!
+    mtime: Float!
+}
+""")
+
+query = ariadne.QueryType()
+
+#
+# Resolvers
+#
+@query.field("nodes")
+def nodes(*_):
+    G = jp.app.state.G
+    all_nodes = G.fetch('(n)')
+    nodes = [{
+        'uid':n['uid'],
+        'kind':n['kind'],
+        'ctime':n['ctime'],
+        'mtime':n['mtime'],
+    } for n in all_nodes]
+
+    return nodes
 
 
+schema = ariadne.make_executable_schema(type_defs, query)
+
+#
+# GraphQL Routes
+#
 def graphqlPlayground(request):
 
     return starlette.responses.HTMLResponse(ariadne.constants.PLAYGROUND_HTML)
