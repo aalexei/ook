@@ -149,7 +149,10 @@ def getDocumentFromFileUID(uid):
 #
 type_defs = ariadne.gql("""
 type Query {
-    nodes: [Node]
+    "Fetch all nodes"
+    nodes(kind:String): [Node]!
+    "Get a specific node"
+    node(uid:String!): Node
 }
 
 type Node {
@@ -157,27 +160,41 @@ type Node {
     kind: String!
     ctime: Float!
     mtime: Float!
+
+    title: String
 }
 """)
 
-query = ariadne.QueryType()
+#query = ariadne.QueryType()
+query = ariadne.ObjectType("Query")
 
 #
 # Resolvers
 #
 @query.field("nodes")
-def nodes(*_):
+def nodes(*_, kind=None):
     G = jp.app.state.G
-    all_nodes = G.fetch('(n)')
-    nodes = [{
-        'uid':n['uid'],
-        'kind':n['kind'],
-        'ctime':n['ctime'],
-        'mtime':n['mtime'],
-    } for n in all_nodes]
+    if kind is None:
+        all_nodes = G.fetch('(n)')
+    else:
+        all_nodes = G.fetch('(n:%s)'%kind)
+    nodes = []
+    for n in all_nodes:
+        nodes.append(n.data.copy())
+        #ook.copyExistingKeys()
 
     return nodes
 
+@query.field("node")
+def node(*_, uid):
+    G = jp.app.state.G
+    item = G.getuid(uid)
+    if item is None:
+        data = None
+    else:
+        data = item.data.copy()
+
+    return data
 
 schema = ariadne.make_executable_schema(type_defs, query)
 
