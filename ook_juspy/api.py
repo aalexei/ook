@@ -149,10 +149,22 @@ def getDocumentFromFileUID(uid):
 #
 type_defs = ariadne.gql("""
 type Query {
-    "Fetch all nodes"
-    nodes(kind:String): [Node]!
+    "Fetch all nodes or specific kind"
+    nodes(kind:Kinds, limit:Int, offset:Int): [Node]!
+
     "Get a specific node"
     node(uid:String!): Node
+
+    "Get Document based on citekey"
+    citekey(citekey:String!): Node
+}
+
+enum Kinds {
+    Document
+    Person
+    Group
+    Missing
+    File
 }
 
 type Node {
@@ -172,12 +184,13 @@ query = ariadne.ObjectType("Query")
 # Resolvers
 #
 @query.field("nodes")
-def nodes(*_, kind=None):
+def nodes(*_, kind=None, limit=None, offset=None):
     G = jp.app.state.G
     if kind is None:
-        all_nodes = G.fetch('(n)')
+        if limit is None:
+            all_nodes = G.fetch('(n)', LIMIT=limit, OFFSET=offset)
     else:
-        all_nodes = G.fetch('(n:%s)'%kind)
+        all_nodes = G.fetch('(n:%s)'%kind, LIMIT=limit, OFFSET=offset)
     nodes = []
     for n in all_nodes:
         nodes.append(n.data.copy())
@@ -189,6 +202,17 @@ def nodes(*_, kind=None):
 def node(*_, uid):
     G = jp.app.state.G
     item = G.getuid(uid)
+    if item is None:
+        data = None
+    else:
+        data = item.data.copy()
+
+    return data
+
+@query.field("citekey")
+def getcitekey(*_, citekey):
+    G = jp.app.state.G
+    item = getDocumentFromCitekey(citekey)
     if item is None:
         data = None
     else:
