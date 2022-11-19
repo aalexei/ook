@@ -11,6 +11,8 @@ class NODEBASE(BaseModel):
     kind: Literal['Document','Person','Group','File','Source','Missing'] = None
     mtime: float = None
     ctime: float = None
+
+    # internal
     ookdev: dict = None
     ui: dict = None
 
@@ -33,6 +35,7 @@ class NameDict(BaseModel):
     # the orcid s sometimes supplied e.g. via crossref
     orcid: str = None
 
+    # TODO is affiliation used?
     affiliation: List[AffiliationDict] = None
 
     class Config:
@@ -63,9 +66,11 @@ class PublishedDict(BaseModel):
 
 class Document(NODEBASE):
 
-    # meta
+    # TODO move annotate to ui
     annotate: str = None
-    rating: conint(ge=1, le=5) = None #{'type':'integer', 'min':1, 'max':5, 'coerce': int},
+    rating: conint(ge=1, le=5) = None
+
+    # TODO comment used?
     comment: str = None
     kind: str = 'Document'
 
@@ -78,7 +83,11 @@ class Document(NODEBASE):
     title: str = None
     author: List[NameDict] = None
     citekey: str = None
+
+    # TODO move crossref to ookdev
     crossref: dict = None
+
+    # TODO is citations used?
     citations: str = None
 
     # article
@@ -86,6 +95,8 @@ class Document(NODEBASE):
     issn: str = None
     volume: str = None
     issue: str = None
+
+    # TODO combine url with urls (first in urls)
     urls: List[UrlDict] = None
     url: str = None
     notes: str = None
@@ -117,6 +128,7 @@ class Document(NODEBASE):
     #institution: str = None
 
     # inproceedings
+    # TODO better type for event
     event: dict = None
 
     # cache
@@ -139,7 +151,10 @@ class Person(NODEBASE):
 class Source(NODEBASE):
     type: Literal['journal', 'institution', 'publisher', 'conference', 'archive'] =  None
     abbreviation: str = None
+    # TODO is summary used?
     summary: str = None
+
+    # TODO move citekey_base into ook_dev
     citekey_base: str = None
     publisher: str = None
     location: str = None
@@ -151,6 +166,8 @@ class Source(NODEBASE):
 
 class Group(NODEBASE):
     name: str = None
+
+    # TODO Move colors into ui
     fgcolor: str = None
     bgcolor: str = None
     description: str = None
@@ -167,6 +184,8 @@ class File(NODEBASE):
     pages: int = None
     doi: str = None
     isbn: List[str] = None
+
+    # TODO move ids into cache?
     preprintid: str = None
     preprintversion: int = None
     preprintclass: str = None
@@ -175,6 +194,8 @@ class File(NODEBASE):
     role: str = None # e.g. "Suplemental"
 
     date: str = None
+
+    # TODO move src_ into ookdev or cache
     src_preprint: str = None
     src_isbn: str = None
 

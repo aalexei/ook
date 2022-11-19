@@ -165,6 +165,38 @@ enum Kinds {
     Group
     Missing
     File
+    Source
+}
+
+type Affiliation {
+    name: String
+    location: String
+}
+
+type Name {
+    given: [String]
+    family: String
+    prefix: String
+    Suffix: String
+    orcid: String
+    affiliation: Affiliation
+}
+
+type Source {
+    type: String
+    name: String
+    location: String
+}
+
+type Url {
+    name: String
+    url: String
+}
+
+type Published {
+    reference: String
+    doi: String
+    url: String
 }
 
 type Node {
@@ -173,7 +205,66 @@ type Node {
     ctime: Float!
     mtime: Float!
 
+    type: String
     title: String
+    author: [Name]
+    source: Source
+    date: [Int]
+    citekey: String
+    rating: Int
+    annotate: String
+    citations: String
+    comment: String
+
+    doi: String
+    issn: String
+    volume: String
+    issue: String
+    urls: [Url]
+    url: String
+    notes: String
+    startpage: String
+    endpage: String
+    articleid: String
+    abstract: String
+    number: String
+    references: [String]
+
+    publisher: String
+    editor: [Name]
+    location: String
+    edition: String
+    isbn: [String]
+
+    booktitle: String
+
+    preprintid: String
+    preprintclass: String
+    preprintversion: Int
+    published: Published
+
+    degree: String
+
+    given: [String]
+    family: String
+    orcid: String
+    affiliation: Affiliation
+
+    abbreviation: String
+    summary: String
+    name: String
+
+    description: String
+
+    size: Float
+    mime_type: String
+    pages: Int
+    ext: String
+    role: String
+    preprintsource: String
+
+    reference: String
+
 }
 """)
 
