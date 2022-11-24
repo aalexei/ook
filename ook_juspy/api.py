@@ -319,7 +319,7 @@ schema = ariadne.make_executable_schema(type_defs, query)
 def graphqlPlayground(request):
 
     return starlette.responses.HTMLResponse(ariadne.constants.PLAYGROUND_HTML)
-jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphqlPlayground,  methods=["GET"]))
+#jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphqlPlayground,  methods=["GET"]))
 
 
 async def graphql(request):
@@ -334,4 +334,4 @@ async def graphql(request):
     status_code = 200 if success else 400
     return starlette.responses.JSONResponse(result, status_code=status_code)
 
-jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphql,  methods=["POST"]))
+#jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphql,  methods=["POST"]))
