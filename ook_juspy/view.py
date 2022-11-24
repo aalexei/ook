@@ -878,7 +878,10 @@ async def servePdf(request):
     return starlette.responses.FileResponse(
         #content=data,
         path=full_path,
-        headers={'Content-Disposition':'filename="%s"'%name},
+        headers={
+            'Content-Disposition':'filename="%s"'%name,
+            'Cache-Control':'no-cache'
+        },
         media_type='application/pdf'
     )
 
@@ -1555,7 +1558,7 @@ def view(request):
                                   showPrintPDF=False,
                                   showLeftHandPanel=True,
                                   showAnnotationTools=True,
-                                  autoSaveFrequency=10,
+                                  autoSaveFrequency=5,
                                   client_id=key,
                                   pdf_url = url,
                                   pdf_name = cleanTitle(parent.get('title','---')),
