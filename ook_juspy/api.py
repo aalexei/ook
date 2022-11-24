@@ -6,7 +6,7 @@ import starlette
 import logging
 import ariadne
 
-# TODO should lock down API
+# TODO should lock down API!
 
 @jp.SetRoute('/citekey/{citekey}')
 def citekey(request):
