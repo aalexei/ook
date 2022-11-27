@@ -319,19 +319,26 @@ schema = ariadne.make_executable_schema(type_defs, query)
 def graphqlPlayground(request):
 
     return starlette.responses.HTMLResponse(ariadne.constants.PLAYGROUND_HTML)
-#jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphqlPlayground,  methods=["GET"]))
+jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphqlPlayground,  methods=["GET"]))
 
 
 async def graphql(request):
     data = await request.json()
 
-    success, result = ariadne.graphql_sync(
-        schema,
-        data,
-        context_value=request,
-        #debug=app.debug
-    )
-    status_code = 200 if success else 400
+    token = request.headers.get('Authorization')
+    apitoken = jp.config('API_TOKEN')
+    status_code = 400
+    if token == apitoken:
+        success, result = ariadne.graphql_sync(
+            schema,
+            data,
+            context_value=request,
+            #debug=app.debug
+        )
+        status_code = 200 if success else 400
+    else:
+        # TODO should there be a nicer result?
+        result={}
     return starlette.responses.JSONResponse(result, status_code=status_code)
 
-#jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphql,  methods=["POST"]))
+jp.app.routes.insert(0,starlette.routing.Route('/graphql', endpoint=graphql,  methods=["POST"]))
