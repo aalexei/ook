@@ -7,6 +7,12 @@ import time
 import asyncio
 import starlette
 
+logger = logging.getLogger()
+handler = logging.FileHandler('/tmp/ook.log')
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+
 from ook_core.ook import OokGraph
 from ook_core.eek import collectEeks
 
@@ -18,6 +24,8 @@ from ook_juspy.view import view, servePdf
 from ook_juspy.graph import graph
 from ook_juspy.api import citekey, detail
 from ook_juspy.base import syncAnnotations, login, scanInbox
+
+
 
 async def backgroundTasks():
     while True:
@@ -76,6 +84,10 @@ if __name__ == "__main__":
     jp.app.state.trashpath = trashpath
     if not trashpath.exists():
         trashpath.mkdir(parents=True)
+
+    logging.info(f'INBOX: {inboxpath}')
+    logging.info(f'ANNOTATE: {annotatepath}')
+    logging.info(f'TRASH: {trashpath}')
 
     jp.app.state.sessions = {}
 
