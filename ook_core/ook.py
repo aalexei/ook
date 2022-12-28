@@ -75,7 +75,9 @@ class OokGraph(graphydb.Graph):
     @property
     def dbname(self):
         return self.dbdirpath.stem
-
+    @property
+    def trashpath(self):
+        return self.dbdirpath/"TRASH"
 
 # from https://stackoverflow.com/a/14996816
 suffixes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
@@ -668,6 +670,26 @@ def addFile(graph, source, allow_duplicates=False):
     filenode.save()
 
     return {'status':'ok', 'node':filenode}
+
+
+# --------------------------------------------------------------------------
+def deleteFileNodeAndFile(filenode):
+    '''
+    Delete file linked to from File node.
+    Also delete File node from Database, silently removing edges.
+    '''
+    graph = filenode.graph
+
+    target = graph.filepath(filenode)
+    targetdir = target.parent
+
+    if targetdir.exists() and target.exists():
+        shutil.move(targetdir, graph.trashpath)
+    else:
+        logging.error("File '%s' doesn't exist! (skippig delete)", target.as_posix())
+        return {'status':'error', 'error':"File '%s' doesn't exist!"%target.as_posix()}
+    filenode.delete(disconnect=True)
+    return {'status':'ok'}
 
 # --------------------------------------------------------------------------
 def extractText(source, destination, replace=False):

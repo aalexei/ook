@@ -461,50 +461,97 @@ async def bulkeditSave(self, msg):
 #     wp.notification.caption = feedback
 #     wp.notification.notify = True
 
-async def deleteOpen(self, msg):
+class DeleteAction:
     '''
-    Open the group editing dialog
+    Hold specific delete actions to process
     '''
-    wp = msg.page
-    item = wp.item
-    G = jp.app.state.G
-    wp.delete_dialog.content.delete_components()
+    def __init__(self, cmd, item = None, desc = ''):
+        self.cmd = cmd
+        self.item = item
+        self.desc = desc
 
-    # TODO present local graph so user can adjust what gets deleted
 
-    actions = [{'action':'delete', 'node':item, 'desc':'Delete current item'}]
+class DeleteDialog(base.OokDialog):
+    def __init__(self, **kwargs):
+        super().__init__(**base.defaults(
+            kwargs,
+            transition_show='scale',
+            transition_hide='scale',
+            callback = self.delete,
+            title="Delete Node",
+            style="width: 700px; max-width: 80vw;",
+            button_label='Delete',
+        ))
 
-    if item['kind']=='Document':
-        # Attached files should be deleted.
-        # Also any annotated files
-        # Should remove from annotation too
+    async def openDialog(self, msg):
+        self.content.delete_components()
+        G = jp.app.state.G
+        item = self.item
 
-        if 'annotate' in item:
-            actions.append({'action':'', 'node':item, 'desc':'Remove file from annotation dir'})
+        # First collect all actions to be performed to give the user a chance to review them
+        actions = [DeleteAction('deletenode', self.item, f'Delete current {item["kind"]} item')]
 
-        for fnode in item.outN('n.kind = "File"'):
-            actions.append({'action':'delete', 'node':fnode, 'desc':'Delete attached file'})
+        nedgesextra=0
+        if item['kind']=='Document':
+            # Attached files should be deleted.
+            # Also any annotated files (attached to the Files)
+            # Should also remove from annotation dir too
 
-            for anode in fnode.outN('e.kind = "Annotated"'):
-                actions.append({'action':'delete', 'node':anode, 'desc':'Delete annotated File'})
+            if 'annotate' in item:
+                actions.append(DeleteAction('deannotate', item, 'Remove file from annotation dir'))
 
-        # Attached Missing (if to be orphaned)
-        for mnode in item.outN('n.kind = "Missing"'):
-            if mnode.bothE(COUNT=True)==1:
-                actions.append({'action':'delete', 'node':mnode, 'desc':'Delete orphaned "Missing" node '})
+            for fnode in item.outN('n.kind = "File"'):
+                actions.append(DeleteAction('deletefile', fnode, 'Delete attached file'))
 
-    nedges = item.bothE(COUNT=True)
+                for anode in fnode.outN('e.kind = "Annotated"'):
+                    actions.append(DeleteAction('deletefile', anode, 'Delete annotated File'))
+                    nedgesextra+=1
 
-    cas = jp.QCardSection(a=wp.delete_dialog.content)
-    jp.Div(a=cas, text="Actions to perform:", classes="q-mt-none q-pt-none text-body2")
-    ql = jp.QList(a=cas, dense=True)
-    jp.QItem(a=ql, text=f"Delete {nedges} Edges")
-    for d in actions:
-        jp.QItem(a=ql, text=f"{d['desc']}")
+            # Remove attached Missing items if it is to be orphaned
+            for mnode in item.outN('n.kind = "Missing"'):
+                if mnode.bothE(COUNT=True)==1:
+                    actions.append(DeleteAction('deletenode', mnode, 'Delete orphaned "Missing" node '))
 
-    wp.delete_dialog.value = True
+        # Count the number of edges to delete
+        # N.B. auxillary deletions have just one edge, just need to track annotated
+        nedges = item.bothE(COUNT=True)+nedgesextra
+        actions.append(DeleteAction('implicit', None, f'Delete {nedges} Edges'))
 
-    # TODO PostEdit update
+        # Summarize actions for user
+        cas = jp.QCardSection(a=self.content)
+        jp.Div(a=cas, text="Actions to perform:", classes="q-mt-none q-pt-none q-pb-sm text-body1")
+        ql = jp.QList(a=cas, dense=True, classes="text-body2")
+        for d in actions:
+            it=jp.QItem(a=ql)
+            sec=jp.QItemSection(a=it, avatar=True)
+            jp.QIcon(a=sec, name="delete")
+            jp.QItemSection(a=it, text=f"{d.desc}")
+
+        self.value = True
+        self.actions = actions
+
+    async def delete(self, msg):
+
+        # TODO may not be in order ... deannotate should not depend on existence of item
+        for action in self.actions:
+            logging.debug('Performing %s', action.desc)
+            # if action.cmd=='deannotate':
+            #     anitem = action.item
+            #     del anitem['annotate']
+            #     anitem.save()
+            #     base.pullAnnotated(anitem)
+            # elif action.cmd=='deletefile':
+            #     ook.deleteFileNodeAndFile(action.item)
+            # elif action.cmd=='deletenode':
+            #     action.item.delete(disconnect=True)
+            #     # XXX create a delete annotation function
+
+        # TODO PostEdit update
+        # TODO Recreate missing authors?
+        # TODO Recreate missing Source?
+        # TODO Redo citations?
+
+        self.value = False
 
 async def addOpen(self, msg):
     '''
@@ -1663,11 +1710,12 @@ def view(request):
     #
     # Delete
     #
-    wp.delete_dialog = base.OokDialog(a=wp,
-                                      callback=bulkeditSave,
-                                      button_label='Delete',
-                                      title="Confirm Delete",
-                                      )
+    wp.delete_dialog = DeleteDialog(a=wp, item=item)
+    # wp.delete_dialog = base.OokDialog(a=wp,
+    #                                   callback=bulkeditSave,
+    #                                   button_label='Delete',
+    #                                   title="Confirm Delete",
+    #                                   )
 
 
     # Open delete dialog
@@ -1677,7 +1725,8 @@ def view(request):
         flat=True,
         type='a',
         classes="full-width",
-        align="between").on('click', deleteOpen)
+        click=wp.delete_dialog.openDialog,
+        align="between")#.on('click', deleteOpen)
 
     return wp
 

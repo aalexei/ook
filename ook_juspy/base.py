@@ -653,6 +653,7 @@ def pullAnnotated(dnode):
                 pass
     # If there is no change in annotation remove it
     # TODO implement ... (or is it more efficient to do it periodically?)
+    # May break node deletion code if node is removed here
 
 async def syncAnnotations():
     '''
@@ -726,7 +727,7 @@ def moveToTrash(path):
     Move file to trash
     '''
 
-    # TODO check other platforms
+    # TODO check other platforms handling of trash
 
     trashpath = jp.app.state.trashpath
 

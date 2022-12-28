@@ -79,7 +79,8 @@ if __name__ == "__main__":
     #
     # Path of Trash (where to put files after importing)
     #
-    trashpath = Path("~/.Trash").expanduser().resolve()
+    trashpath = dbdirpath/'TRASH'
+    # trashpath = Path("~/.Trash").expanduser().resolve()
     # trashpath = trashpath/G.dbname
     jp.app.state.trashpath = trashpath
     if not trashpath.exists():
