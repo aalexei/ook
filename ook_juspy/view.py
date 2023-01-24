@@ -704,7 +704,10 @@ def cleanTitle(text):
     '''
     strip out characters like "\n"
     '''
-    allowed = string.ascii_letters+string.digits+' '+string.punctuation
+    # the ' character causes problems in title for some reason
+    # TODO maybe escape rather than filter? N.B html.escape removes spaces
+    punc = """ !"#$%&()*+,-./:;<=>?@[\]^_`{|}~."""
+    allowed = string.ascii_letters+string.digits+punc
     return ''.join(x for x in text if x in allowed)
 
 def augmentContext(contexts, currentkey, g):
