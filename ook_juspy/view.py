@@ -1705,7 +1705,7 @@ def view(request):
             flat=True,
             type='a',
             classes="full-width",
-            label="Neibourhood",
+            label="Neighbourhood",
             href=f"/graph/nn/{item['uid']}",
             align="between")
 
