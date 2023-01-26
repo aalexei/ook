@@ -22,10 +22,13 @@ async def graph_test(request):
 
 async def detail(request):
     template = "detail.html"
-    nid = request.query_params.get('id',None)
-    context = {"request": request, "id": nid}
-    #print(nid)
-    print(request.path_params, request.headers, request.url)
+    nid = request.query_params.get('selected',None)
+    form = await request.form()
+    ids = form['selected'].split(',')
+    print('Got: ',ids)
+    context = {"request": request, "id": ','.join(ids)}
+    #print(nid, form)
+    #print(request.path_params, request.headers, request.url)
     #print(await request.form())
     return templates.TemplateResponse(template, context)
 
@@ -62,7 +65,7 @@ async def clicked(request: Request):
 routes = [
     Route('/', homepage),
     Route('/graph', graph_test),
-    Route('/detail', detail, methods=["GET"]),
+    Route('/detail', detail, methods=["GET","POST"]),
     Route('/error', error),
     Route('/clicked', clicked, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='ook_htmx/static'), name='static')
