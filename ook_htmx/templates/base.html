@@ -20,13 +20,53 @@
     <!-- Alpine js -->
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
   </head>
-
+  <input type="checkbox" id="my-modal-5" class="modal-toggle" />
+  <div class="modal">
+    <div class="modal-box w-11/12 max-w-5xl">
+      <h3 class="font-bold text-lg">Views</h3>
+        <ul tabindex="0" class="mt-3 p-2 shadow menu menu-compact dropdown-content bg-base-100 rounded-box w-52">
+          <li class="menu-title"><span>Saved</span></li>
+          <li><a>View 1</a></li>
+          <li><a>2023-01-26</a></li>
+          <li><a>2023-01-26</a></li>
+          <li><a>2023-01-26</a></li>
+          <li><a>2023-01-26</a></li>
+          <li><a>Process matrices</a></li>
+          <li><a>Measurements</a></li>
+          <li><a>Thermo</a></li>
+          <li><a>interesting</a></li>
+          <li><a>interesting2</a></li>
+          <li><a>interesting3</a></li>
+          <li><a>interesting4</a></li>
+          <li><a>must read</a></li>
+          <li><a>orange</a></li>
+          <li><a>teal</a></li>
+          <li><a>red</a></li>
+          <li><a>green</a></li>
+          <li><a>orange</a></li>
+          <li><a>teal</a></li>
+          <li><a>red</a></li>
+          <li><a>green</a></li>
+          <li><a>orange</a></li>
+          <li><a>teal</a></li>
+          <li><a>red</a></li>
+          <li><a>green</a></li>
+          <li class="menu-title"><span>General</span></li>
+          <li><a>Recent changes</a></li>
+          <li><a>New...</a></li>
+          <li><a>Manage Views...</a></li>
+        </ul>
+      <div class="modal-action">
+        <label for="my-modal-5" class="btn">Close</label>
+      </div>
+    </div>
+  </div>
   <body class="bg-base-300">
     <!-- Nav Bar -->
     <div class="navbar bg-base-100">
       <!-- Side drawer button -->
       <div class="flex-1">
-        <label for="my-drawer-2" class="btn btn-square btn-outline drawer-button lg:hidden">
+        <label for="side-drawer" class="btn btn-square btn-outline drawer-button lg:hidden">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
         </label>
         <a class="btn btn-ghost normal-case text-xl">Ook</a>
@@ -46,7 +86,7 @@
            </div> -->
 
         <div class="dropdown dropdown-end">
-          <label tabindex="0" class="btn btn-ghost btn-circle avatar">
+          <label for="my-modal-5" tabindex="0" class="btn btn-ghost btn-circle avatar">
             <div class="w-10 rounded-full">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" class="h-10 w-10" viewBox="0 0 24 24" stroke="currentColor" >
                 <path d="M21,12 C21,12 18,19 12,19 C6,19 3,12 3,12 C3,12 6,5 12,5 C18,5 21,12 21,12 Z" stroke-width="1" stroke-linecap="round"> </path>
@@ -54,15 +94,6 @@
               </svg>
             </div>
           </label>
-          <ul tabindex="0" class="mt-3 p-2 shadow menu menu-compact dropdown-content bg-base-100 rounded-box w-52">
-            <li class="menu-title"><span>Saved</span></li>
-            <li><a>View 1</a></li>
-            <li><a>2023-01-26</a></li>
-            <li><a>Process matrices</a></li>
-            <li class="menu-title"><span>General</span></li>
-            <li><a>Recent</a></li>
-            <li><a>New...</a></li>
-          </ul>
         </div>
 
         <!-- <div class="dropdown dropdown-end">
@@ -91,7 +122,7 @@
 
     <!-- Side drawer -->
     <div class="drawer drawer-mobile">
-      <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+      <input id="side-drawer" type="checkbox" class="drawer-toggle" />
       <div class="drawer-content flex flex-col items-center justify-center">
       <!-- Page content -->
         {% block content %}{% endblock %}
