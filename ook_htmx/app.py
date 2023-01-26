@@ -6,8 +6,8 @@ from starlette.routing import Route, Mount
 from starlette.templating import Jinja2Templates
 import uvicorn
 
-
-templates = Jinja2Templates(directory='templates')
+# This assumes it will be run from the parent directory
+templates = Jinja2Templates(directory='ook_htmx/templates')
 
 
 async def homepage(request):
@@ -65,7 +65,7 @@ routes = [
     Route('/detail', detail, methods=["GET"]),
     Route('/error', error),
     Route('/clicked', clicked, methods=["POST"]),
-    Mount('/static', app=StaticFiles(directory='static'), name='static')
+    Mount('/static', app=StaticFiles(directory='ook_htmx/static'), name='static')
 ]
 
 exception_handlers = {
