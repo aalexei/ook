@@ -20,12 +20,12 @@
     <!-- Alpine js -->
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
   </head>
+
   <input type="checkbox" id="my-modal-5" class="modal-toggle" />
   <div class="modal">
     <div class="modal-box w-11/12 max-w-5xl">
       <h3 class="font-bold text-lg">Views</h3>
-        <ul tabindex="0" class="mt-3 p-2 shadow menu menu-compact dropdown-content bg-base-100 rounded-box w-52">
-          <li class="menu-title"><span>Saved</span></li>
+        <ul class="mt-3 p-2 bg-base-100">
           <li><a>View 1</a></li>
           <li><a>2023-01-26</a></li>
           <li><a>2023-01-26</a></li>
@@ -51,7 +51,6 @@
           <li><a>teal</a></li>
           <li><a>red</a></li>
           <li><a>green</a></li>
-          <li class="menu-title"><span>General</span></li>
           <li><a>Recent changes</a></li>
           <li><a>New...</a></li>
           <li><a>Manage Views...</a></li>
@@ -61,6 +60,7 @@
       </div>
     </div>
   </div>
+
   <body class="bg-base-300">
     <!-- Nav Bar -->
     <div class="navbar bg-base-100">
@@ -130,10 +130,11 @@
       <div class="drawer-side">
         <!-- Side drawer content -->
         <label for="my-drawer-2" class="drawer-overlay"></label>
-        <ul class="menu p-4 w-80 bg-base-100 text-base-content">
+        <ul class="menu p-4 w-60 bg-base-100 text-base-content">
           <!-- Sidebar content here -->
           <li><a>Sidebar Item 1</a></li>
           <li><a>Sidebar Item 2</a></li>
+          <li><button class="btn">Add</button></li>
         </ul>
 
       </div>

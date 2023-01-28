@@ -4,6 +4,7 @@ from starlette.requests import Request
 from starlette.staticfiles import StaticFiles
 from starlette.routing import Route, Mount
 from starlette.templating import Jinja2Templates
+from starlette.responses import JSONResponse
 import uvicorn
 
 # This assumes it will be run from the parent directory
@@ -31,6 +32,17 @@ async def detail(request):
     #print(request.path_params, request.headers, request.url)
     #print(await request.form())
     return templates.TemplateResponse(template, context)
+
+async def expand(request):
+    data=[
+        {'data':{ 'id': 'a', 'kind':'Document', 'label':'Document A'}},
+        {'data':{ 'id': 'w1', 'kind':'Document', 'label':'Document W1'}},
+        {'data':{ 'id': 'w2', 'kind':'Document', 'label':'Document W2'}},
+        {'data':{ 'id': 'e1', 'source':'w1', 'target':'w2', 'label':'In'}},
+        {'data':{ 'id': 'e2', 'source':'a', 'target':'w1', 'label':'Extends'}},
+        ]
+
+    return JSONResponse(data)
 
 async def error(request):
     """
@@ -67,6 +79,7 @@ routes = [
     Route('/graph', graph_test),
     Route('/detail', detail, methods=["GET","POST"]),
     Route('/error', error),
+    Route('/expand', expand),
     Route('/clicked', clicked, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='ook_htmx/static'), name='static')
 ]

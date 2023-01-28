@@ -136,9 +136,23 @@
                window.location.href = "/edit/"+ele.id();
          }},
 
-         { content: 'Show',
+         { content: 'Expand',
+           select: async function(ele){
+               // TODO should be called nn?
+               let response = await fetch('/expand', {});
+               let data = await response.json();
+               console.log(data);
+               // lock current elements so layout doesn't move them
+               cy.elements().lock();
+               let eles = cy.add(data);
+               cy.elements().layout({name:'cose'}).run();
+               cy.elements().unlock();
+         }},
+
+         { content: 'Remove',
            select: function(ele){
-               htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
+               ele.remove();
+               // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
          }},
 
          { content: 'Select',
@@ -151,7 +165,7 @@
      selector: 'core',
 
      commands: [
-         { content: '<i class="expand arrows alternate icon"></i>Fit',
+         { content: 'Fit',
            select: function(){
                cy.fit();
          }},
