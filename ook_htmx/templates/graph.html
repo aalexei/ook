@@ -89,13 +89,7 @@
 
  var cy = cytoscape({
      container: document.getElementById('cy'), // container to render in
-     elements: [ // list of graph elements to start with
-                 {data: { id: 'a', kind:'Document', label:'Document A'}},
-                 {data: { id: 'b', kind:'Person', label:'Person 1' }},
-                 {data: { id: 'c', kind:'Person', label:'Person 2' }},
-                 {data: { id: 'ab', source: 'b', target: 'a', label: 'ab' }},
-                 {data: { id: 'ac', source: 'c', target: 'a', label: 'ac' }}
-     ],
+     elements: {{elements| safe}},
      style: graph_stylesheet,
      layout: {name: 'cose'}
  });

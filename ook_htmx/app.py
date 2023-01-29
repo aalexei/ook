@@ -8,7 +8,7 @@ from starlette.responses import JSONResponse
 import uvicorn
 import argparse, logging
 from pathlib import Path
-import sys
+import sys, json
 
 sys.path.insert(0, '..')
 from ook_core import ook, eek
@@ -22,10 +22,51 @@ logger.addHandler(handler)
 # This assumes it will be run from the parent directory
 templates = Jinja2Templates(directory='templates')
 
+def defaultNodeLabel(n):
+    if n['kind']=='Document':
+        label = n.get('title','???')
+    elif n['kind']=='Person':
+        label = n.get('family', '???')
+    elif n['kind']=='Source':
+        label = n.get('name', '???')
+    elif n['kind']=='Group':
+        label = n.get('name', '???')
+    elif n['kind']=='File':
+        label = n.get('mime_type', '???')
+    else:
+        label = '???'
+    return label
 
 async def homepage(request):
-    template = "index.html"
-    context = {"request": request}
+    template = "graph.html"
+    G = request.app.state.G
+
+    # grab last modified nodes
+    nodes = G.fetch("(n:Document)", ORDER='n.data.mtime DESC', LIMIT=100)
+    group_edges = nodes.outE('e.kind = "In"')
+    groups = group_edges.end
+
+    elements = []
+    for n in nodes|groups:
+        d = {}
+        kind = n['kind']
+        d['id'] = n['uid']
+        d['kind'] = kind
+        d['label'] = defaultNodeLabel(n)
+        elements.append({'data': d})
+
+    for e in group_edges:
+        d = {}
+        kind = e['kind']
+        d['id'] = e['uid']
+        d['kind'] = kind
+        d['label'] = kind
+        d['source'] = e['startuid']
+        d['target'] = e['enduid']
+        elements.append({'data': d})
+
+    # print(elements)
+    context = {"request": request, "elements":elements}
     return templates.TemplateResponse(template, context)
 
 async def graph_test(request):
@@ -38,7 +79,7 @@ async def detail(request):
     nid = request.query_params.get('selected',None)
     form = await request.form()
     ids = form['selected'].split(',')
-    print('Got: ',ids)
+
     context = {"request": request, "id": ','.join(ids)}
     #print(nid, form)
     #print(request.path_params, request.headers, request.url)
