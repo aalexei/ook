@@ -47,7 +47,7 @@ if __name__ == "__main__":
 
     dbdirpath = Path(args.dbfile).expanduser().resolve()
     if not dbdirpath.exists():
-        raise Exception('db does not exit')
+        raise Exception('db does not exist')
 
     G = OokGraph((dbdirpath/"graph.db").as_posix())
     collectEeks(G.ookeekdir)
