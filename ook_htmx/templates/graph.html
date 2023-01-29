@@ -132,11 +132,13 @@
          }},
 
          { content: 'Edit',
+           // Edit content of element
            select: function(ele){
                window.location.href = "/edit/"+ele.id();
          }},
 
          { content: 'Expand',
+           // Show nearest neighbours
            select: async function(ele){
                // TODO should be called nn?
                let response = await fetch('/expand', {});
@@ -149,7 +151,8 @@
                cy.elements().unlock();
          }},
 
-         { content: 'Remove',
+         { content: 'Hide',
+           // remove element from graph
            select: function(ele){
                ele.remove();
                // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});

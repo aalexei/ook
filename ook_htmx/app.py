@@ -6,9 +6,21 @@ from starlette.routing import Route, Mount
 from starlette.templating import Jinja2Templates
 from starlette.responses import JSONResponse
 import uvicorn
+import argparse, logging
+from pathlib import Path
+import sys
+
+sys.path.insert(0, '..')
+from ook_core import ook, eek
+
+logger = logging.getLogger()
+handler = logging.FileHandler('/tmp/ook.log')
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
+handler.setFormatter(formatter)
+logger.addHandler(handler)
 
 # This assumes it will be run from the parent directory
-templates = Jinja2Templates(directory='ook_htmx/templates')
+templates = Jinja2Templates(directory='templates')
 
 
 async def homepage(request):
@@ -81,7 +93,7 @@ routes = [
     Route('/error', error),
     Route('/expand', expand),
     Route('/clicked', clicked, methods=["POST"]),
-    Mount('/static', app=StaticFiles(directory='ook_htmx/static'), name='static')
+    Mount('/static', app=StaticFiles(directory='static'), name='static')
 ]
 
 exception_handlers = {
@@ -89,8 +101,23 @@ exception_handlers = {
     500: server_error
 }
 
-app = Starlette(debug=True, routes=routes, exception_handlers=exception_handlers)
-
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description='Run Ook reference manager')
+
+    parser.add_argument("dbfile", nargs='?',  help='DB file')
+    parser.add_argument("-v",  action='store_true', help="be verbose")
+
+    args = parser.parse_args()
+
+    dbdirpath = Path(args.dbfile).expanduser().resolve()
+    if not dbdirpath.exists():
+        raise Exception('db does not exist')
+
+    G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
+    eek.collectEeks(G.ookeekdir)
+
+    app = Starlette(debug=True, routes=routes, exception_handlers=exception_handlers)
+    app.state.G = G
+
     uvicorn.run(app, host='0.0.0.0', port=8889)
