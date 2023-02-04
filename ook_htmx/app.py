@@ -12,6 +12,8 @@ import sys, json
 
 sys.path.insert(0, '..')
 from ook_core import ook, eek
+import util
+
 
 logger = logging.getLogger()
 handler = logging.FileHandler('/tmp/ook.log')
@@ -22,23 +24,9 @@ logger.addHandler(handler)
 # This assumes it will be run from the parent directory
 templates = Jinja2Templates(directory='templates')
 
-def defaultNodeLabel(n):
-    if n['kind']=='Document':
-        label = n.get('title','???')
-    elif n['kind']=='Person':
-        label = n.get('family', '???')
-    elif n['kind']=='Source':
-        label = n.get('name', '???')
-    elif n['kind']=='Group':
-        label = n.get('name', '???')
-    elif n['kind']=='File':
-        label = n.get('mime_type', '???')
-    else:
-        label = '???'
-    return label
 
-async def homepage(request):
-    template = "graph.html"
+async def index(request):
+    template = "index.html"
     G = request.app.state.G
 
     # grab last modified nodes
@@ -52,7 +40,7 @@ async def homepage(request):
         kind = n['kind']
         d['id'] = n['uid']
         d['kind'] = kind
-        d['label'] = defaultNodeLabel(n)
+        d['label'] = util.defaultNodeLabel(n)
         elements.append({'data': d})
 
     for e in group_edges:
@@ -79,16 +67,49 @@ async def detail(request):
     form = await request.form()
     ids = form['selected'].split(',')
 
+    # Grab list of items if in DB
     G = request.app.state.G
     items = []
     for id in ids:
         n=G.getuid(id)
         if n is not None:
             items.append(n)
+        else:
+            logging.warn(f'Item {id} not in DB')
 
-    
-    template = "detail.html"
-    context = {"request": request, "items": items}
+    # Depending on exactly what is selected we display different info
+
+    # Single item views, attache extra info as necessary
+    if len(items)==1:
+        item = items[0]
+        kind = item['kind']
+        context = {"request": request, "item": item}
+        if kind == 'Document':
+            template = "detail_document.html"
+            context['authors'] = ook.getAuthorList(item)
+            # print(context['authors'])
+
+        elif kind == 'Person':
+            template = "detail_person.html"
+
+        elif kind == 'Group':
+            template = "detail_group.html"
+
+        elif kind == 'File':
+            template = "detail_file.html"
+
+        elif kind == 'Source':
+            template = "detail_source.html"
+
+        elif kind == 'Missing':
+            template = "detail_missing.html"
+
+        else:
+            template = "detail_item.html"
+
+    else:
+        context = {"request": request, "items": items}
+        template = "detail_items.html"
     #print(nid, form)
     #print(request.path_params, request.headers, request.url)
     #print(await request.form())
@@ -136,7 +157,7 @@ async def clicked(request: Request):
 
 
 routes = [
-    Route('/', homepage),
+    Route('/', index),
     Route('/graph', graph_test),
     Route('/detail', detail, methods=["GET","POST"]),
     Route('/error', error),

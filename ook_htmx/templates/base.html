@@ -19,6 +19,8 @@
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2/dist/tailwind.min.css" rel="stylesheet" type="text/css" />
     <!-- Alpine js -->
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    {% block page_head %}{% endblock %}
   </head>
 
   <input type="checkbox" id="my-modal-5" class="modal-toggle" />
@@ -72,29 +74,16 @@
         <a class="btn btn-ghost normal-case text-xl">Ook</a>
       </div>
 
-      <!-- <div class="flex-none gap-2">
-           <div class="form-control">
-           <select class="select select-bordered w-full max-w-xs">
-           <option disabled selected>Pick view</option>
-           <option>Recent</option>
-           <option>Process Matrix</option>
-           <option>phys3140</option>
-           <option>random</option>
-           <option>New...</option>
-           </select>
-           <input type="text" placeholder="Search" class="input input-bordered" />
-           </div> -->
-
-        <div class="dropdown dropdown-end">
-          <label for="my-modal-5" tabindex="0" class="btn btn-ghost btn-circle avatar">
-            <div class="w-10 rounded-full">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" class="h-10 w-10" viewBox="0 0 24 24" stroke="currentColor" >
-                <path d="M21,12 C21,12 18,19 12,19 C6,19 3,12 3,12 C3,12 6,5 12,5 C18,5 21,12 21,12 Z" stroke-width="1" stroke-linecap="round"> </path>
-                <circle stroke-width="1" stroke-linecap="round" cx="12" cy="12" r="3"></circle>
-              </svg>
-            </div>
-          </label>
-        </div>
+      <div class="dropdown dropdown-end">
+        <label for="my-modal-5" tabindex="0" class="btn btn-ghost btn-circle avatar">
+          <div class="w-10 rounded-full">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" class="h-10 w-10" viewBox="0 0 24 24" stroke="currentColor" >
+              <path d="M21,12 C21,12 18,19 12,19 C6,19 3,12 3,12 C3,12 6,5 12,5 C18,5 21,12 21,12 Z" stroke-width="1" stroke-linecap="round"> </path>
+              <circle stroke-width="1" stroke-linecap="round" cx="12" cy="12" r="3"></circle>
+            </svg>
+          </div>
+        </label>
+      </div>
 
         <!-- <div class="dropdown dropdown-end">
              <label tabindex="1" class="btn btn-ghost btn-circle avatar">
@@ -130,14 +119,13 @@
       <div class="drawer-side">
         <!-- Side drawer content -->
         <label for="my-drawer-2" class="drawer-overlay"></label>
-        <ul class="menu p-4 w-60 bg-base-100 text-base-content">
-          <!-- Sidebar content here -->
-          <li><a>Sidebar Item 1</a></li>
-          <li><a>Sidebar Item 2</a></li>
-          <li><button class="btn">Add</button></li>
-        </ul>
-
+        <div class="w-60 bg-base-100 text-base-content">
+        {% block side %}
+        Side content 
+        {% endblock %}
+        </div>
       </div>
     </div>
+    {% block page_tail %}{% endblock %}
   </body>
 </html>
