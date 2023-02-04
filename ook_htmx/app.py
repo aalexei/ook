@@ -75,12 +75,20 @@ async def graph_test(request):
     return templates.TemplateResponse(template, context)
 
 async def detail(request):
-    template = "detail.html"
     nid = request.query_params.get('selected',None)
     form = await request.form()
     ids = form['selected'].split(',')
 
-    context = {"request": request, "id": ','.join(ids)}
+    G = request.app.state.G
+    items = []
+    for id in ids:
+        n=G.getuid(id)
+        if n is not None:
+            items.append(n)
+
+    
+    template = "detail.html"
+    context = {"request": request, "items": items}
     #print(nid, form)
     #print(request.path_params, request.headers, request.url)
     #print(await request.form())

@@ -1,1 +1,15 @@
-Detail for {{id}}
+<div class="p-4">
+{% if items|length==1 %}
+{% set item = items[0] %}
+    {% if item['kind']=='Document' %}
+    <h3 class="text-xl">{{ item['title'] }}</h3>
+        <p><b>{{ item.get('date',[0])[0] }}</b></p>
+        {% elif item['kind']=='Group' %}
+        Label: <i>{{item['name']}}</i>
+        {% else %}
+        Detail for {{item}}
+        {% endif %}
+{% else %}
+List {{items}}
+{% endif %}
+</div>
