@@ -12,22 +12,31 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script>
 <script src="/static/js/cytoscape-cxtmenu.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script>
 {% endblock %}
 
 {% block content %}
 <div class="flex flex-col w-full h-full">
-    <div class="h-2/3 card place-items-center">
+    <div id="one" class="card place-items-center">
         <div id="cy" class=""></div>
     </div>
-  <div class="divider">Details</div>
-  <div class="h-1/3 card place-items-center">
-      <div id="detail" hx-post="/detail" hx-trigger="select from:body" hx-vals='js:{selected: event.detail["selected"]}'>&nbsp;</div>
+    <!-- <div class="divider">Details</div> -->
+    <div id="two" class="p-2">
+        <div id="one" class="card p-4 card-bordered bg-info-content">
+            <div id="detail" hx-post="/detail" hx-trigger="select from:body" hx-vals='js:{selected: event.detail["selected"]}'>&nbsp;</div>
+        </div>
   </div>
 </div>
 {% endblock %}
 
 {% block page_tail %}
 <script>
+ Split(['#one', '#two'], {
+     sizes: [75, 25],
+     //minSize: 200,
+     direction: 'vertical',
+     gutterSize: 10,
+ })
  var graph_stylesheet=[
      {'selector': 'edge',
       'style': {'target-arrow-shape': 'triangle',
