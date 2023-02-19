@@ -4,7 +4,8 @@ import string
 
 def defaultNodeLabel(n):
     if n['kind']=='Document':
-        label = cleanTitle(n.get('title','???'))
+        year = n.get('date',[0])[0]
+        label = f"{year}\n{cleanTitle(n.get('title','???'))}"
     elif n['kind']=='Person':
         label = cleanTitle(n.get('family', '???'))
     elif n['kind']=='Source':
@@ -15,6 +16,7 @@ def defaultNodeLabel(n):
         label = n.get('mime_type', '???')
     else:
         label = '???'
+
     return label
 
 def cleanTitle(text):
