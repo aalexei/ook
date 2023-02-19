@@ -25,40 +25,54 @@
 
   <input type="checkbox" id="my-modal-5" class="modal-toggle" />
   <div class="modal">
-    <div class="modal-box w-11/12 max-w-5xl">
-      <h3 class="font-bold text-lg">Views</h3>
-        <ul class="mt-3 p-2 bg-base-100">
-          <li><a>View 1</a></li>
-          <li><a>2023-01-26</a></li>
-          <li><a>2023-01-26</a></li>
-          <li><a>2023-01-26</a></li>
-          <li><a>2023-01-26</a></li>
-          <li><a>Process matrices</a></li>
-          <li><a>Measurements</a></li>
-          <li><a>Thermo</a></li>
-          <li><a>interesting</a></li>
-          <li><a>interesting2</a></li>
-          <li><a>interesting3</a></li>
-          <li><a>interesting4</a></li>
-          <li><a>must read</a></li>
-          <li><a>orange</a></li>
-          <li><a>teal</a></li>
-          <li><a>red</a></li>
-          <li><a>green</a></li>
-          <li><a>orange</a></li>
-          <li><a>teal</a></li>
-          <li><a>red</a></li>
-          <li><a>green</a></li>
-          <li><a>orange</a></li>
-          <li><a>teal</a></li>
-          <li><a>red</a></li>
-          <li><a>green</a></li>
-          <li><a>Recent changes</a></li>
-          <li><a>New...</a></li>
-          <li><a>Manage Views...</a></li>
-        </ul>
-      <div class="modal-action">
-        <label for="my-modal-5" class="btn">Close</label>
+    <div class="modal-box w-11/12 max-w-full">
+
+      <input type="text" placeholder="Search" class="input input-bordered w-full" />
+      <div class="flex flex-col gap-y-1 py-4">
+        <div class="card w-full bg-base-200">
+          <div class="card-body">
+            <h3 class="card-title"><input type="checkbox" checked="checked" class="checkbox" />Non-Markovian quantum processes: Complete framework and efficient characterization</h3>
+            <div>Felix A Pollock, César Rodríguez-Rosario, Thomas Frauenheim, Mauro Paternostro, Kavan Modi</div>
+            <div>
+              <div class="badge badge-outline">Causal</div>
+              <div class="badge badge-outline">NonMarkovian</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card w-full bg-base-200">
+          <div class="card-body">
+            <h3 class="card-title"><input type="checkbox" class="checkbox" />Operational Markov Condition for Quantum Processes</h3>
+            <div>Felix A Pollock, César Rodríguez-Rosario, Thomas Frauenheim, Mauro Paternostro, Kavan Modi</div>
+            <div>
+              <div class="badge badge-outline">NonMarkovian</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card w-full bg-base-200">
+          <div class="card-body">
+            <h3 class="card-title"><input type="checkbox" class="checkbox" />Quantum channels with a finite memory</h3>
+            <div>Garry Bowen, Stefano Mancini</div>
+            <div>
+              <div class="badge badge-outline">NonMarkovian</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+        <div class="modal-action">
+          <div class="w-full flex gap-3 justify-start items-center">
+          <div class="self-start">5 Selected</div>
+        <div class="btn-group">
+          <button class="btn">1</button>
+          <button class="btn btn-active">2</button>
+          <button class="btn">3</button>
+          <button class="btn">4</button>
+        </div>
+        <label for="my-modal-5" class="btn justify-self-end">Add</label>
+        <label for="my-modal-5" class="btn justify-self-end">New</label>
+          </div>
       </div>
     </div>
   </div>
@@ -119,9 +133,17 @@
       <div class="drawer-side">
         <!-- Side drawer content -->
         <label for="my-drawer-2" class="drawer-overlay"></label>
-        <div class="w-60 bg-base-100 text-base-content">
+        <div class="w-80 bg-base-100 text-base-content">
         {% block side %}
-        Side content 
+        <ul class="menu bg-base-100 pt-4">
+          <li class="menu-title"> <span>System</span> </li>
+          <li><a>New</a></li>
+          <li class="menu-title"> <span>Saved</span> </li>
+          <li><a>Causality</a></li>
+          <li class="bordered"><a>Non Markovian</a></li>
+          <li><a>Teaching</a></li>
+          <li><a>Temp</a></li>
+        </ul>
         {% endblock %}
         </div>
       </div>

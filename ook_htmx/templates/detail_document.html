@@ -3,7 +3,7 @@
 {% block detail_content %}
 <h3 class="text-xl">{{ item['title'] }}</h3>
 {% for author in authors %}
-<span>{{ author['full'] }}</span>
+<span>{{ author['full'] }}</span>{{ ", " if not loop.last else "" }}
 {% endfor %}
 <p><b>{{ item.get('date',[0])[0] }}</b></p>
 {% endblock %}
