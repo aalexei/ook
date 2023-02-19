@@ -38,58 +38,70 @@
                 'color':'white',
                 'width':5,
                 'font-size':4}},
+
      {'selector': 'node',
       'style': {'content': 'data(label)', 'font-size':4,
-                'width':'40px',
+                'width':'60px',
                 'text-wrap':'wrap',
-                'text-max-width':'30px',
+                'text-max-width':'50px',
                 'text-outline-width': 1,
                 'text-halign':'center',
                 'text-valign':'center'}},
+
      {'selector': 'node[kind="Document"]',
       'style': {'shape': 'rectangle',
                 'background-color':'#D6EED6',
                 'text-outline-color':'#D6EED6',
      }},
+
      {'selector': 'node[kind="Group"]',
       'style': {'shape': 'hexagon',
                 'background-color':'#92B3A6',
                 'text-outline-color':'#92B3A6',
      }},
+
      {'selector': 'node[kind="Person"]',
       'style': {'shape': 'ellipse',
                 'background-color':'#90ABC3',
                 'text-outline-color':'#90ABC3',
      }},
+
      {'selector': 'node[kind="Source"]',
       'style': {'shape': 'octagon',
                 'background-color':'#A3A4C2',
                 'text-outline-color':'#A3A4C2',
      }},
+
      {'selector': 'node[kind="File"]',
       'style': {'background-color': '#eee',
                 'shape': 'diamond',
                 'text-outline-color':'#eee',
      }},
+
      {'selector': 'node[kind="Missing"]',
       'style': {'background-color': '#ffcc99',
                 'shape': 'round-triangle',
                 'text-outline-color':'#ffcc99',
      }},
+
      {'selector': 'node:selected',
       'style': {'background-color':'#f0eaaf',
                 'text-outline-color':'#f0eaaf',
      }},
+
      {'selector': 'edge:selected',
       'style': {'line-color':'#f0eaaf',
                 'target-arrow-color': '#f0eaaf',
      }},
+
  ]
 
  var cy = cytoscape({
      container: document.getElementById('cy'), // container to render in
      elements: {{elements| safe}},
      style: graph_stylesheet,
+     minZoom: 0.01,
+     maxZoom: 200,
      layout: {name: 'cose'}
  });
 
@@ -116,20 +128,29 @@
      //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 
+// Menu items common to all
+const basemenu = [
+     { content: 'Select',
+       select: function(ele){
+           ele.select();
+     }},
+     { content: 'Hide',
+       // remove element from graph
+       select: function(ele){
+           ele.remove();
+           // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
+     }},
+     { content: 'Edit',
+       // Edit content of element
+       select: function(ele){
+           window.location.href = "/edit/"+ele.id();
+     }},
+ ];
+
  cy.cxtmenu({
-     selector: 'node, edge',
+     selector: 'node[kind="Document"]',
      commands: [
-         { content: 'View',
-           select: function(ele){
-               window.location.href = "/view/"+ele.id();
-         }},
-
-         { content: 'Edit',
-           // Edit content of element
-           select: function(ele){
-               window.location.href = "/edit/"+ele.id();
-         }},
-
+         ...basemenu,
          { content: 'Expand',
            // Show nearest neighbours
            select: async function(ele){
@@ -143,19 +164,24 @@
                cy.elements().layout({name:'cose'}).run();
                cy.elements().unlock();
          }},
-
-         { content: 'Hide',
-           // remove element from graph
-           select: function(ele){
-               ele.remove();
-               // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
-         }},
-
-         { content: 'Select',
+         { content: 'PDF',
            select: function(ele){
                ele.select();
          }},
  ]});
+
+ cy.cxtmenu({
+     selector: 'edge',
+     commands: [
+         ...basemenu,
+ ]});
+
+ cy.cxtmenu({
+     selector: 'node[kind!="Document"]',
+     commands: [
+         ...basemenu,
+ ]});
+
 
  cy.cxtmenu({
      selector: 'core',
@@ -166,9 +192,11 @@
                cy.fit();
          }},
 
-         { content: 'bg2',
+         { content: 'Re-lay',
            select: function(){
-               console.log( 'bg2' );
+               var layout = cy.elements().layout({name: 'cose'});
+               layout.run();
+               console.log( 'Run Layout' );
          }}
  ]});
 
