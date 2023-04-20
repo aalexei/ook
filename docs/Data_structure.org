@@ -176,6 +176,24 @@ The file is assumed to be uid+ext
     |-----------+--------+------|
     | reference | string |      |
     | citekey   | string |      |
+** User
+A user of the DB. Contains permissions, user specific views etc
+
+    | Field    | Type     | Description                     |
+    |----------+----------+---------------------------------|
+    | name     | str      | Human friendly low fidelity UID |
+    | username | string   | username                        |
+    | view     | [<uids>] | List of View uids               |
+
+** View
+A view of the graph.
+
+| Field | Type   | Description   |
+|-------+--------+---------------|
+| nodes | [uids] | List of nodes |
+|       |        |               |
+
+
 
 * Edges
 
