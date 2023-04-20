@@ -3,6 +3,9 @@
 import string
 
 def defaultNodeLabel(n):
+    '''
+    Set the node labels
+    '''
     if n['kind']=='Document':
         year = n.get('date',[0])[0]
         label = f"{year}\n{cleanTitle(n.get('title','???'))}"

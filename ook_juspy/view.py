@@ -531,24 +531,31 @@ class DeleteDialog(base.OokDialog):
         self.actions = actions
 
     async def delete(self, msg):
+        '''
+        perform deletion
+        '''
 
-        # TODO may not be in order ... deannotate should not depend on existence of item
+        # deannotate first as requires existing links to find relevant files
         for action in self.actions:
-            logging.debug('Performing %s', action.desc)
-            # if action.cmd=='deannotate':
-            #     anitem = action.item
-            #     del anitem['annotate']
-            #     anitem.save()
-            #     base.pullAnnotated(anitem)
-            # elif action.cmd=='deletefile':
-            #     ook.deleteFileNodeAndFile(action.item)
-            # elif action.cmd=='deletenode':
-            #     action.item.delete(disconnect=True)
-            #     # XXX create a delete annotation function
+            if action.cmd=='deannotate':
+                logging.debug('DELETE %s', action.desc)
+                # anitem = action.item
+                # del anitem['annotate']
+                # anitem.save()
+                # base.pullAnnotated(anitem)
+
+        for action in self.actions:
+            if action.cmd=='deletefile':
+                logging.debug('DELETE %s', action.desc)
+                # ook.deleteFileNodeAndFile(action.item)
+            elif action.cmd=='deletenode':
+                logging.debug('DELETE %s', action.desc)
+                # action.item.delete(disconnect=True)
+                # XXX create a delete annotation function
 
         # TODO PostEdit update
-        # TODO Recreate missing authors?
-        # TODO Recreate missing Source?
+        # TODO Recreate missing authors? (e.g. on deletion of author)
+        # TODO Recreate missing Source? (e.g. on deletion of source)
         # TODO Redo citations?
 
         self.value = False
