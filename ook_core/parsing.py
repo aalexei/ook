@@ -212,6 +212,15 @@ class Missing(NODEBASE):
     # cache
     var_cite_count: int = None
 
+class Person(NODEBASE):
+    name: str
+    views: List[str]
+
+class View(NODEBASE):
+    nodes: List[str]
+
+
+
 class EDGEBASE(BaseModel):
     uid: str = None
     kind: Literal['In','Author','Editor',
