@@ -2,8 +2,6 @@
 
 from starlette.applications import Starlette
 from starlette.config import Config
-# from starlette.datastructures import Secret
-# from starlette.authentication import requires
 from starlette.middleware import Middleware
 from starlette.middleware.authentication import AuthenticationMiddleware, AuthenticationError
 from starlette.middleware.sessions import SessionMiddleware
@@ -34,9 +32,7 @@ async def root(request):
 @requires('authenticated', redirect='login')
 async def test_click(request):
 
-    #print(request.headers)
     response = PlainTextResponse('This is dumb dashboard.')
-    #response.headers['HX-Redirect'] = "/"
     return response
 
 

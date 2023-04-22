@@ -9,18 +9,10 @@ import secrets
 from starlette._utils import is_async_callable
 from starlette.responses import RedirectResponse, Response
 import functools
-import typing
 import inspect
 from starlette.requests import HTTPConnection, Request
+from starlette.authentication import has_required_scope
 from urllib.parse import urlencode
-
-_CallableType = typing.TypeVar("_CallableType", bound=typing.Callable)
-
-def has_required_scope(conn: HTTPConnection, scopes: typing.Sequence[str]) -> bool:
-    for scope in scopes:
-        if scope not in conn.auth.scopes:
-            return False
-    return True
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -66,19 +58,12 @@ def verify_user(username, plain_password):
 def make_session_id():
     return secrets.token_urlsafe(64)
 
-# Adapted from Starlette https://github.com/encode/starlette/blob/master/starlette/authentication.py
+# Adapted from Starlette
+# https://github.com/encode/starlette/blob/master/starlette/authentication.py
 # to also take a hxredirect parameter
 
 def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
     scopes_list = [scopes] if isinstance(scopes, str) else list(scopes)
-
-# def requires(
-#     scopes: typing.Union[str, typing.Sequence[str]],
-#     status_code: int = 403,
-#     redirect: typing.Optional[str] = None,
-#     hxredirect: typing.Optional[str] = None,
-# ) -> typing.Callable[[_CallableType], _CallableType]:
-#     scopes_list = [scopes] if isinstance(scopes, str) else list(scopes)
 
     def decorator(func):
         sig = inspect.signature(func)
@@ -91,7 +76,6 @@ def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
             raise Exception(
                 f'No "request" or "websocket" argument on function "{func}"'
             )
-
 
         if is_async_callable(func):
             # Handle async request/response functions.
@@ -143,7 +127,7 @@ def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
 
             return sync_wrapper
 
-    return decorator  # type: ignore[return-value]
+    return decorator
 
 
 class CookieAuthBackend(AuthenticationBackend):
