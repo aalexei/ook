@@ -31,7 +31,7 @@ async def root(request):
     return templates.TemplateResponse("root.html", context)
 
 
-@requires('authenticated', hxredirect='login')
+@requires('authenticated', redirect='login')
 async def test_click(request):
 
     #print(request.headers)

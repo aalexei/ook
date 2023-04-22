@@ -66,7 +66,6 @@ def verify_user(username, plain_password):
 def make_session_id():
     return secrets.token_urlsafe(64)
 
-#
 # Adapted from Starlette https://github.com/encode/starlette/blob/master/starlette/authentication.py
 # to also take a hxredirect parameter
 
@@ -82,7 +81,6 @@ def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
 #     scopes_list = [scopes] if isinstance(scopes, str) else list(scopes)
 
     def decorator(func):
-    # def decorator(func: typing.Callable) -> typing.Callable:
         sig = inspect.signature(func)
 
         for idx, parameter in enumerate(sig.parameters.values()):
@@ -94,49 +92,27 @@ def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
                 f'No "request" or "websocket" argument on function "{func}"'
             )
 
-        # if type_ == "websocket":
-        #     # Handle websocket functions. (Always async)
-        #     @functools.wraps(func)
-        #     async def websocket_wrapper(
-        #         *args: typing.Any, **kwargs: typing.Any
-        #     ) -> None:
-        #         websocket = kwargs.get(
-        #             "websocket", args[idx] if idx < len(args) else None
-        #         )
-        #         assert isinstance(websocket, WebSocket)
-
-        #         if not has_required_scope(websocket, scopes_list):
-        #             await websocket.close()
-        #         else:
-        #             await func(*args, **kwargs)
-
-        #     return websocket_wrapper
 
         if is_async_callable(func):
             # Handle async request/response functions.
             @functools.wraps(func)
             async def async_wrapper(*args, **kwargs):
-            # async def async_wrapper(
-            #     *args: typing.Any, **kwargs: typing.Any
-            # ) -> Response:
                 request = kwargs.get("request", args[idx] if idx < len(args) else None)
                 assert isinstance(request, Request)
 
                 if not has_required_scope(request, scopes_list):
-                    if hxredirect is not None:
-                        print('in nx redirect async')
-                        if 'hx-request' in request.headers and request.headers['hx-request']=='true':
-                            url = str(request.url_for(hxredirect))
-                            response = Response()
-                            response.headers['HX-Redirect'] = url
-                            return response
                     if redirect is not None:
-                        orig_request_qparam = urlencode({"next": str(request.url)})
-                        next_url = "{redirect_path}?{orig_request}".format(
-                            redirect_path=request.url_for(redirect),
-                            orig_request=orig_request_qparam,
-                        )
-                        return RedirectResponse(url=next_url, status_code=303)
+                        if 'hx-request' in request.headers and request.headers['hx-request']=='true':
+                            response = Response()
+                            response.headers['HX-Redirect'] = str(request.url_for(redirect))
+                            return response
+                        else:
+                            orig_request_qparam = urlencode({"next": str(request.url)})
+                            next_url = "{redirect_path}?{orig_request}".format(
+                                redirect_path=request.url_for(redirect),
+                                orig_request=orig_request_qparam,
+                            )
+                            return RedirectResponse(url=next_url, status_code=303)
                     raise HTTPException(status_code=status_code)
                 return await func(*args, **kwargs)
 
@@ -146,23 +122,22 @@ def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
             # Handle sync request/response functions.
             @functools.wraps(func)
             def sync_wrapper(*args, **kwargs):
-            #def sync_wrapper(*args: typing.Any, **kwargs: typing.Any) -> Response:
                 request = kwargs.get("request", args[idx] if idx < len(args) else None)
                 assert isinstance(request, Request)
 
                 if not has_required_scope(request, scopes_list):
-                    if hxredirect is not None:
-                        url = str(request.url_for(hxredirect))
-                        response = Response()
-                        response.headers['HX-Redirect'] = url
-                        return response
                     if redirect is not None:
-                        orig_request_qparam = urlencode({"next": str(request.url)})
-                        next_url = "{redirect_path}?{orig_request}".format(
-                            redirect_path=request.url_for(redirect),
-                            orig_request=orig_request_qparam,
-                        )
-                        return RedirectResponse(url=next_url, status_code=303)
+                        if 'hx-request' in request.headers and request.headers['hx-request']=='true':
+                            response = Response()
+                            response.headers['HX-Redirect'] = str(request.url_for(redirect))
+                            return response
+                        else:
+                            orig_request_qparam = urlencode({"next": str(request.url)})
+                            next_url = "{redirect_path}?{orig_request}".format(
+                                redirect_path=request.url_for(redirect),
+                                orig_request=orig_request_qparam,
+                            )
+                            return RedirectResponse(url=next_url, status_code=303)
                     raise HTTPException(status_code=status_code)
                 return func(*args, **kwargs)
 
