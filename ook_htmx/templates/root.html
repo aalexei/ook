@@ -1,31 +1,40 @@
-{% extends "base.html" %}
-{% block head_end %}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.4.0/dist/themes/dark.css" />
-<script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.4.0/dist/shoelace-autoloader.js"></script>
-{% endblock %}
-{% block body %}
-<sl-drawer label="Drawer" placement="start" class="drawer-placement-start" style="background: var(--sl-color-neutral-10);">
-  This drawer slides in from the start.
-    <sl-button slot="footer" variant="primary">Close</sl-button>
-</sl-drawer>
-<div class="flex flex-col items-center justify-center pa-0 py-0 h-screen">
-    <div class="flex-row" style="background: var(--sl-color-neutral-50);">Top</div>
-                <sl-split-panel vertical style="height: 100%; width: 100%; --divider-width: 20px;">
-        <sl-icon slot="divider" name="grip-horizontal"></sl-icon>
-        <div slot="start" style="height: 100%; background: var(--sl-color-neutral-50); display: flex; align-items: center; justify-content: center;">
-            <sl-button>Open Drawer</sl-button>
-        </div>
-        <div slot="end" style="height: 100%; background: var(--sl-color-neutral-100); display: flex; align-items: center; justify-content: center;">
-            <sl-button hx-post="/test/click" hx-swap="outerHTML">Click me</sl-button>
-        </div>
-    </sl-split-panel>
-</div>
-<script>
- const drawer = document.querySelector('.drawer-placement-start');
- const openButton = drawer.nextElementSibling;
- const closeButton = drawer.querySelector('sl-button[variant="primary"]');
+{% extends "uibase.html" %}
 
- openButton.addEventListener('click', () => drawer.show());
- closeButton.addEventListener('click', () => drawer.hide());
+{% block head_end %}
+<!-- split.js from https://github.com/nathancahill/split -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="split flex flex-col w-full h-full">
+    <div id="split0" class="p-6">Main panel</div>
+    <div id="split1" class="p-6">Detail panel</div>
+</div>
+{% endblock %}
+
+{% block side %}
+<ul class="menu p-4 w-80 bg-base-100 text-base-content">
+    <!-- Sidebar content here -->
+    <li><a>Sidebar Item 1</a></li>
+    <li><a>Sidebar Item 2</a></li>
+
+</ul>
+{% endblock %}
+
+{% block body_end %}
+<style>
+ .gutter {
+     background-color: #777;
+ }
+</style>
+<script>
+ //import Split from 'split.js'
+ Split(['#split0', '#split1'], {
+     direction: 'vertical',
+     sizes: [75, 25],
+     minSize: 100,
+     snapOffset: 10,
+     gutterAlign: 'end',
+ })
 </script>
 {% endblock %}
