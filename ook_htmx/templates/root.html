@@ -3,12 +3,31 @@
 {% block head_end %}
 <!-- split.js from https://github.com/nathancahill/split -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script>
+<style>
+#cy {
+    float:left;
+    width: 98%;
+    height: 98%;
+    display: block;
+    /* border: 1px solid #cccccc; */
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script>
+<script src="/static/js/cytoscape-cxtmenu.js"></script>
 {% endblock %}
 
 {% block content %}
 <div class="split flex flex-col w-full h-full">
-    <div id="split0" class="p-6">Main panel</div>
-    <div id="split1" class="p-6">Detail panel</div>
+    <div id="split0" class="p-2">
+        <!-- Top Panel -->
+        <div id="cy" class=""></div>
+    </div>
+    <div id="split1" class="p-4">
+        <!-- Bottom Panel -->
+        <div id="one" class="">
+            <div id="detail" hx-post="/detail" hx-trigger="select from:body" hx-vals='js:{selected: event.detail["selected"]}'>&nbsp;</div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
@@ -28,7 +47,6 @@
  }
 </style>
 <script>
- //import Split from 'split.js'
  Split(['#split0', '#split1'], {
      direction: 'vertical',
      sizes: [75, 25],
@@ -37,4 +55,179 @@
      gutterAlign: 'end',
  })
 </script>
+<script>
+ var graph_stylesheet=[
+     {'selector': 'edge',
+      'style': {'target-arrow-shape': 'triangle',
+                'curve-style': 'bezier',
+                'text-rotation':'autorotate',
+                'label':'data(label)',
+                'text-wrap':'wrap',
+                'color':'white',
+                'width':5,
+                'font-size':4}},
+
+     {'selector': 'node',
+      'style': {'content': 'data(label)', 'font-size':4,
+                'width':'60px',
+                'text-wrap':'wrap',
+                'text-max-width':'50px',
+                'text-outline-width': 1,
+                'text-halign':'center',
+                'text-valign':'center'}},
+
+     {'selector': 'node[kind="Document"]',
+      'style': {'shape': 'rectangle',
+                'background-color':'#D6EED6',
+                'text-outline-color':'#D6EED6',
+     }},
+
+     {'selector': 'node[kind="Group"]',
+      'style': {'shape': 'hexagon',
+                'background-color':'#92B3A6',
+                'text-outline-color':'#92B3A6',
+     }},
+
+     {'selector': 'node[kind="Person"]',
+      'style': {'shape': 'ellipse',
+                'background-color':'#90ABC3',
+                'text-outline-color':'#90ABC3',
+     }},
+
+     {'selector': 'node[kind="Source"]',
+      'style': {'shape': 'octagon',
+                'background-color':'#A3A4C2',
+                'text-outline-color':'#A3A4C2',
+     }},
+
+     {'selector': 'node[kind="File"]',
+      'style': {'background-color': '#eee',
+                'shape': 'diamond',
+                'text-outline-color':'#eee',
+     }},
+
+     {'selector': 'node[kind="Missing"]',
+      'style': {'background-color': '#ffcc99',
+                'shape': 'round-triangle',
+                'text-outline-color':'#ffcc99',
+     }},
+
+     {'selector': 'node:selected',
+      'style': {'background-color':'#f0eaaf',
+                'text-outline-color':'#f0eaaf',
+     }},
+
+     {'selector': 'edge:selected',
+      'style': {'line-color':'#f0eaaf',
+                'target-arrow-color': '#f0eaaf',
+     }},
+
+ ]
+
+ var cy = cytoscape({
+     container: document.getElementById('cy'), // container to render in
+     elements: {{elements| safe}},
+     style: graph_stylesheet,
+     minZoom: 0.01,
+     maxZoom: 200,
+     layout: {name: 'cose'}
+ });
+
+
+ // cy.on('tap', function(ev){
+ //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
+ //      htmx.trigger(htmx.find('body'), "tap", {'target':target});
+ //      console.log('Emitted tap');
+ //  });
+
+ cy.on('select', function(ev){
+     var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+     // JSON.stringify(selected)
+     console.log('select', selected);
+     htmx.ajax('POST', '/detail', {target:'#detail', values:{selected:selected}})
+     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+ });
+
+ cy.on('unselect', function(ev){
+     var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+     // JSON.stringify(selected)
+     console.log('select', selected);
+     htmx.ajax('POST', '/detail', {target:'#detail', values:{selected:selected}})
+     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+ });
+
+ // Menu items common to all
+ const basemenu = [
+     { content: 'Select',
+       select: function(ele){
+           ele.select();
+     }},
+     { content: 'Hide',
+       // remove element from graph
+       select: function(ele){
+           ele.remove();
+           // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
+     }},
+     { content: 'Edit',
+       // Edit content of element
+       select: function(ele){
+           window.location.href = "/edit/"+ele.id();
+     }},
+ ];
+
+ cy.cxtmenu({
+     selector: 'node[kind="Document"]',
+     commands: [
+         ...basemenu,
+         { content: 'Expand',
+           // Show nearest neighbours
+           select: async function(ele){
+               // TODO should be called nn?
+               let response = await fetch('/expand', {});
+               let data = await response.json();
+               console.log(data);
+               // lock current elements so layout doesn't move them
+               cy.elements().lock();
+               let eles = cy.add(data);
+               cy.elements().layout({name:'cose'}).run();
+               cy.elements().unlock();
+         }},
+         { content: 'PDF',
+           select: function(ele){
+               ele.select();
+         }},
+ ]});
+
+ cy.cxtmenu({
+     selector: 'edge',
+     commands: [
+         ...basemenu,
+ ]});
+
+ cy.cxtmenu({
+     selector: 'node[kind!="Document"]',
+     commands: [
+         ...basemenu,
+ ]});
+
+
+ cy.cxtmenu({
+     selector: 'core',
+
+     commands: [
+         { content: 'Fit',
+           select: function(){
+               cy.fit();
+         }},
+
+         { content: 'Re-lay',
+           select: function(){
+               var layout = cy.elements().layout({name: 'cose'});
+               layout.run();
+               console.log( 'Run Layout' );
+         }}
+ ]});
+
+</script>
+
 {% endblock %}
