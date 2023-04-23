@@ -132,6 +132,16 @@ async def detail(request):
     return templates.TemplateResponse(template, context)
 
 
+async def expand(request):
+    data=[
+        {'data':{ 'id': 'a', 'kind':'Document', 'label':'Document A'}},
+        {'data':{ 'id': 'w1', 'kind':'Document', 'label':'Document W1'}},
+        {'data':{ 'id': 'w2', 'kind':'Document', 'label':'Document W2'}},
+        {'data':{ 'id': 'e1', 'source':'w1', 'target':'w2', 'label':'In'}},
+        {'data':{ 'id': 'e2', 'source':'a', 'target':'w1', 'label':'Extends'}},
+        ]
+
+    return JSONResponse(data)
 
 async def login(request):
     '''
@@ -210,6 +220,7 @@ routes = [
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route('/detail', detail, methods=["GET","POST"]),
+    Route('/expand', expand),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
 ]
