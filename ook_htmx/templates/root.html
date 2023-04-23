@@ -1,9 +1,31 @@
 {% extends "base.html" %}
+{% block head_end %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.4.0/dist/themes/dark.css" />
+<script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.4.0/dist/shoelace-autoloader.js"></script>
+{% endblock %}
 {% block body %}
-<div class="flex flex-col items-center justify-center px-6 py-8 mx-auto md:h-screen lg:py-0">
-  <!-- have a button POST a click via AJAX -->
-    <button hx-post="/test/click" hx-swap="outerHTML">
-        Click Me
-    </button>
+<sl-drawer label="Drawer" placement="start" class="drawer-placement-start" style="background: var(--sl-color-neutral-10);">
+  This drawer slides in from the start.
+    <sl-button slot="footer" variant="primary">Close</sl-button>
+</sl-drawer>
+<div class="flex flex-col items-center justify-center pa-0 py-0 h-screen">
+    <div class="flex-row" style="background: var(--sl-color-neutral-50);">Top</div>
+                <sl-split-panel vertical style="height: 100%; width: 100%; --divider-width: 20px;">
+        <sl-icon slot="divider" name="grip-horizontal"></sl-icon>
+        <div slot="start" style="height: 100%; background: var(--sl-color-neutral-50); display: flex; align-items: center; justify-content: center;">
+            <sl-button>Open Drawer</sl-button>
+        </div>
+        <div slot="end" style="height: 100%; background: var(--sl-color-neutral-100); display: flex; align-items: center; justify-content: center;">
+            <sl-button hx-post="/test/click" hx-swap="outerHTML">Click me</sl-button>
+        </div>
+    </sl-split-panel>
 </div>
+<script>
+ const drawer = document.querySelector('.drawer-placement-start');
+ const openButton = drawer.nextElementSibling;
+ const closeButton = drawer.querySelector('sl-button[variant="primary"]');
+
+ openButton.addEventListener('click', () => drawer.show());
+ closeButton.addEventListener('click', () => drawer.hide());
+</script>
 {% endblock %}
