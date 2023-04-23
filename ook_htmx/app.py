@@ -1,19 +1,30 @@
-from starlette.applications import Starlette
-from starlette.exceptions import HTTPException
-from starlette.requests import Request
-from starlette.staticfiles import StaticFiles
-from starlette.routing import Route, Mount
-from starlette.templating import Jinja2Templates
-from starlette.responses import JSONResponse
+#!/usr/bin/env python3
 import uvicorn
 import argparse, logging
 from pathlib import Path
 import sys, json
+from starlette.applications import Starlette
+from starlette.config import Config
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.staticfiles import StaticFiles
+from starlette.middleware import Middleware
+from starlette.middleware.authentication import AuthenticationMiddleware, AuthenticationError
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.routing import Route, Mount
+from starlette.templating import Jinja2Templates
+from starlette.responses import (
+    PlainTextResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+    )
+import security
+from security import requires
 
 sys.path.insert(0, '..')
 from ook_core import ook, eek
 import util
-
 
 logger = logging.getLogger()
 handler = logging.FileHandler('/tmp/ook.log')
@@ -21,12 +32,14 @@ formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 
-# This assumes it will be run from the parent directory
 templates = Jinja2Templates(directory='templates')
+config = Config('.env')
 
 
-async def index(request):
-    template = "index.html"
+
+#@requires('authenticated', redirect='login')
+async def root(request):
+    template = "root.html"
     G = request.app.state.G
 
     # grab last modified nodes
@@ -57,10 +70,13 @@ async def index(request):
     context = {"request": request, "elements":elements}
     return templates.TemplateResponse(template, context)
 
-async def graph_test(request):
-    template = "graph.html"
-    context = {"request": request}
-    return templates.TemplateResponse(template, context)
+
+@requires('authenticated', redirect='login')
+async def test_click(request):
+    response = PlainTextResponse('This is dumb dashboard.')
+    return response
+
+
 
 async def detail(request):
     nid = request.query_params.get('selected',None)
@@ -115,6 +131,7 @@ async def detail(request):
     #print(await request.form())
     return templates.TemplateResponse(template, context)
 
+
 async def expand(request):
     data=[
         {'data':{ 'id': 'a', 'kind':'Document', 'label':'Document A'}},
@@ -126,11 +143,54 @@ async def expand(request):
 
     return JSONResponse(data)
 
-async def error(request):
-    """
-    An example error. Switch the `debug` setting to see either tracebacks or 500 pages.
-    """
-    raise RuntimeError("Oh no")
+async def login(request):
+    '''
+    Log in to server
+    Sets a cookie with session id and stores the session as allowed
+    '''
+
+    async with request.form() as form:
+        try:
+            #print(form)
+            username = form['username']
+            password = form['password']
+            next_url= form.get('next','/')
+
+            # Verify user
+            user = security.verify_user(username, password)
+            if user is None:
+                raise AuthenticationError
+
+            # Set cookie
+            sessionid = security.make_session_id()
+            response = RedirectResponse(url=next_url, status_code=303)
+            response.set_cookie(
+                key='ook_token',
+                value=sessionid,
+                httponly=True,
+                max_age=1800,
+                expires=1800,
+            )
+            request.app.state.allowed[sessionid] = user
+
+            return response
+
+        except (KeyError, AuthenticationError):
+            # Get any 'next' parameter and store in form for post-authentication
+            context = {"request": request, "next":request.query_params.get("next","/")}
+            return templates.TemplateResponse("login.html", context)
+
+async def logout(request):
+
+    response = templates.TemplateResponse("logout.html", context={'request':request})
+
+    if 'ook_token' in  request.cookies:
+        sessionid = request.cookies['ook_token']
+        if sessionid in request.app.state.allowed:
+            del request.app.state.allowed[sessionid]
+        response.delete_cookie(key='ook_token')
+
+    return response
 
 
 async def not_found(request: Request, exc: HTTPException):
@@ -150,27 +210,27 @@ async def server_error(request: Request, exc: HTTPException):
     context = {"request": request}
     return templates.TemplateResponse(template, context, status_code=500)
 
-async def clicked(request: Request):
-    template = "click.html"
-    context = {"request": request}
-    return templates.TemplateResponse(template, context)
-
-
-routes = [
-    Route('/', index),
-    Route('/graph', graph_test),
-    Route('/detail', detail, methods=["GET","POST"]),
-    Route('/error', error),
-    Route('/expand', expand),
-    Route('/clicked', clicked, methods=["POST"]),
-    Mount('/static', app=StaticFiles(directory='static'), name='static')
-]
-
 exception_handlers = {
     404: not_found,
     500: server_error
 }
 
+routes = [
+    Route("/", endpoint=root),
+    Route("/login", endpoint=login, methods=["GET","POST"]),
+    Route("/logout", endpoint=logout),
+    Route('/detail', detail, methods=["GET","POST"]),
+    Route('/expand', expand),
+    Route("/test/click", endpoint=test_click, methods=["POST"]),
+    Mount('/static', app=StaticFiles(directory='static'), name='static'),
+]
+
+middleware = [
+    Middleware(AuthenticationMiddleware, backend=security.CookieAuthBackend()),
+]
+
+# app = Starlette(routes=routes, middleware=middleware, exception_handlers=exception_handlers)
+# app.state.allowed={}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Ook reference manager')
@@ -184,10 +244,14 @@ if __name__ == "__main__":
     if not dbdirpath.exists():
         raise Exception('db does not exist')
 
+    app = Starlette(debug=True,
+                    routes=routes,
+                    middleware=middleware,
+                    exception_handlers=exception_handlers)
+
     G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
     eek.collectEeks(G.ookeekdir)
 
-    app = Starlette(debug=True, routes=routes, exception_handlers=exception_handlers)
     app.state.G = G
 
     uvicorn.run(app, host='0.0.0.0', port=8889)
