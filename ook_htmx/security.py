@@ -16,44 +16,28 @@ from urllib.parse import urlencode
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-fake_users_db = {
-    "johndoe": {
-        "username": "johndoe",
-        "full_name": "John Doe",
-        "email": "johndoe@example.com",
-        "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",
-        "disabled": False,
-    },
-    "alice": {
-        "username": "alice",
-        "full_name": "Alice Wonderson",
-        "email": "alice@example.com",
-        "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",
-        "disabled": True,
-    },
-}
 
-def verify_password(plain_password, hashed_password):
-    '''
-    Verify password against hashed password
-    '''
+def verifyPassword(plain_password, hashed_password):
+    """Verify password against hashed password."""
     return pwd_context.verify(plain_password, hashed_password)
 
-def get_password_hash(password):
-    '''
-    Hash password so hash can be stored
-    '''
+
+def getPasswordHash(password):
+    """Hash password so hash can be stored."""
     return pwd_context.hash(password)
 
-def verify_user(username, plain_password):
 
-    userdata = fake_users_db.get(username, None)
+def verifyUser(username, plain_password, G):
+    """Verify password of user in G."""
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                   email=username).one
 
-    if userdata is not None:
-        if verify_password(plain_password, userdata["hashed_password"]):
+    if user is not None:
+        if verifyPassword(plain_password, user["hashedpass"]):
             return username
 
     return None
+
 
 def make_session_id():
     return secrets.token_urlsafe(64)
@@ -131,12 +115,9 @@ def requires(scopes, status_code = 403, redirect = None, hxredirect = None):
 
 
 class CookieAuthBackend(AuthenticationBackend):
-    '''
-    Check session id in app.state.allowed
-    '''
+    """Check session id in app.state.allowed."""
 
     async def authenticate(self, conn):
-        print(conn.cookies)
         try:
             sessionid = conn.cookies['ook_token']
             user = conn.app.state.allowed.get(sessionid, None)
@@ -145,6 +126,5 @@ class CookieAuthBackend(AuthenticationBackend):
 
         except KeyError:
             pass
-
 
         return None

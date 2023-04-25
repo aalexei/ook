@@ -37,7 +37,6 @@ templates = Jinja2Templates(directory='templates')
 config = Config('.env')
 
 
-
 #@requires('authenticated', redirect='login')
 async def root(request):
     template = "root.html"
@@ -145,6 +144,7 @@ async def expand(request):
     return JSONResponse(data)
 
 
+#@requires('authenticated', redirect='login')
 async def serveFile(request):
 
     G = request.app.state.G
@@ -174,6 +174,7 @@ async def serveFile(request):
         media_type='application/pdf'
     )
 
+#@requires('authenticated', redirect='login')
 async def PDF(request):
 
     G = request.app.state.G
@@ -200,18 +201,17 @@ async def PDF(request):
 async def login(request):
     """
     Log in to server.
+
     Sets a cookie with session id and stores the session as allowed
     """
-
     async with request.form() as form:
         try:
-            #print(form)
             username = form['username']
             password = form['password']
-            next_url= form.get('next','/')
+            next_url = form.get('next', '/')
 
             # Verify user
-            user = security.verify_user(username, password)
+            user = security.verifyUser(username, password, request.app.state.G)
             if user is None:
                 raise AuthenticationError
 
@@ -286,7 +286,6 @@ middleware = [
 ]
 
 # app = Starlette(routes=routes, middleware=middleware, exception_handlers=exception_handlers)
-# app.state.allowed={}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Ook reference manager')
@@ -304,6 +303,7 @@ if __name__ == "__main__":
                     routes=routes,
                     middleware=middleware,
                     exception_handlers=exception_handlers)
+    app.state.allowed={}
 
     G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
     eek.collectEeks(G.ookeekdir)

@@ -212,11 +212,11 @@ class Missing(NODEBASE):
     # cache
     var_cite_count: int = None
 
-class Person(NODEBASE):
+class User(NODEBASE):
     name: str
-    views: List[str]
+    desks: List[str]
 
-class View(NODEBASE):
+class Desk(NODEBASE):
     nodes: List[str]
 
 
