@@ -27,6 +27,12 @@ sys.path.insert(0, '..')
 from ook_core import ook, eek
 import util
 
+
+# if set to an email it will login that user
+#AUTOLOGINUSER = None
+AUTOLOGINUSER = "alexei@entropy.energy"
+
+
 logger = logging.getLogger()
 handler = logging.FileHandler('/tmp/ook.log')
 formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
@@ -37,7 +43,7 @@ templates = Jinja2Templates(directory='templates')
 config = Config('.env')
 
 
-#@requires('authenticated', redirect='login')
+@requires('authenticated', redirect='login')
 async def root(request):
     template = "root.html"
     G = request.app.state.G
@@ -78,6 +84,7 @@ async def test_click(request):
 
 
 
+@requires('authenticated', redirect='login')
 async def detail(request):
     nid = request.query_params.get('selected', None)
     form = await request.form()
@@ -144,7 +151,7 @@ async def expand(request):
     return JSONResponse(data)
 
 
-#@requires('authenticated', redirect='login')
+@requires('authenticated', redirect='login')
 async def serveFile(request):
 
     G = request.app.state.G
@@ -174,7 +181,7 @@ async def serveFile(request):
         media_type='application/pdf'
     )
 
-#@requires('authenticated', redirect='login')
+@requires('authenticated', redirect='login')
 async def PDF(request):
 
     G = request.app.state.G
@@ -204,6 +211,26 @@ async def login(request):
 
     Sets a cookie with session id and stores the session as allowed
     """
+
+    if AUTOLOGINUSER is not None:
+        user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                       email=AUTOLOGINUSER).one
+        if user is None:
+            raise Exception(f"Auto-login user '{AUTOLOGINUSER}' not in database")
+        next_url = request.query_params.get("next","/")
+        sessionid = security.make_session_id()
+        response = RedirectResponse(url=next_url, status_code=303)
+        response.set_cookie(
+            key='ook_token',
+            value=sessionid,
+            httponly=True,
+            max_age=1800,
+            expires=1800,
+        )
+        request.app.state.allowed[sessionid] = AUTOLOGINUSER
+        # TODO need to make sure database has this user or raise exception
+        return response
+
     async with request.form() as form:
         try:
             username = form['username']
