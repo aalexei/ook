@@ -156,6 +156,14 @@
      //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 
+ cy.on('dbltap', function(ev){
+     var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+     // JSON.stringify(selected)
+     console.log('dblclick', ev);
+     htmx.ajax('POST', '/pdf', {target:'#detail', values:{selected:selected}})
+     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+ });
+
  // Menu items common to all
  const basemenu = [
      { content: 'Select',
@@ -194,7 +202,9 @@
          }},
          { content: 'PDF',
            select: function(ele){
+               cy.$().unselect();
                ele.select();
+               window.open("/pdf/"+ele.id(), '_blank');
          }},
  ]});
 

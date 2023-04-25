@@ -17,6 +17,7 @@ from starlette.responses import (
     PlainTextResponse,
     JSONResponse,
     RedirectResponse,
+    FileResponse,
     Response,
     )
 import security
@@ -79,7 +80,7 @@ async def test_click(request):
 
 
 async def detail(request):
-    nid = request.query_params.get('selected',None)
+    nid = request.query_params.get('selected', None)
     form = await request.form()
     ids = form['selected'].split(',')
 
@@ -143,11 +144,51 @@ async def expand(request):
 
     return JSONResponse(data)
 
+
+async def serveFile(request):
+
+    G = request.app.state.G
+
+    uid = request.path_params['uid']
+
+    item = G.getuid(uid)
+
+    if item['kind'] == 'Document':
+        fnode = item.outN('n.kind=="File"', ORDER='e.data.order').one
+        name = item.get('citekey', 'Document')+".pdf"
+    else:
+        fnode = item
+        name = 'Document.pdf'
+
+    full_path = G.filepath(fnode)
+
+    # doc = ook.getDocumentParent(item)
+    # if doc is not None:
+    #     name = doc.get('citekey', 'Document.pdf')
+    # # with full_path.open('rb') as fp:
+    # #     data = fp.read()
+
+    # # TODO allow for serving non-pdf files
+    # # return starlette.responses.Response(
+    # #     content=data,
+    # #     #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
+    # #     media_type='application/pdf'
+    # # )
+    return FileResponse(
+        path=full_path,
+        headers={
+            'Content-Disposition': 'filename="%s"' % name,
+            'Cache-Control': 'no-cache',
+        },
+        media_type='application/pdf'
+    )
+
+
 async def login(request):
-    '''
-    Log in to server
+    """
+    Log in to server.
     Sets a cookie with session id and stores the session as allowed
-    '''
+    """
 
     async with request.form() as form:
         try:
@@ -221,6 +262,8 @@ routes = [
     Route("/logout", endpoint=logout),
     Route('/detail', detail, methods=["GET","POST"]),
     Route('/expand', expand),
+    Route('/file/{uid}', endpoint=serveFile),
+    Route('/pdf/{uid}', endpoint=serveFile),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
 ]
