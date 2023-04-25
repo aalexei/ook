@@ -162,26 +162,39 @@ async def serveFile(request):
 
     full_path = G.filepath(fnode)
 
-    # doc = ook.getDocumentParent(item)
-    # if doc is not None:
-    #     name = doc.get('citekey', 'Document.pdf')
-    # # with full_path.open('rb') as fp:
-    # #     data = fp.read()
+    # TODO set CORS dynamically
 
-    # # TODO allow for serving non-pdf files
-    # # return starlette.responses.Response(
-    # #     content=data,
-    # #     #headers={'Content-Disposition':'attachment; filename="name.pdf"'},
-    # #     media_type='application/pdf'
-    # # )
     return FileResponse(
         path=full_path,
         headers={
             'Content-Disposition': 'filename="%s"' % name,
             'Cache-Control': 'no-cache',
+            # 'Access-Control-Allow-Origin': 'http://localhost:8889',
         },
         media_type='application/pdf'
     )
+
+async def PDF(request):
+
+    G = request.app.state.G
+
+    uid = request.path_params['uid']
+
+    item = G.getuid(uid)
+
+    # if item['kind'] == 'Document':
+    # fnode = item.outN('n.kind=="File"', ORDER='e.data.order').one
+    name = item.get('citekey', 'Document')+".pdf"
+
+    APIKey = "31f06deb7bdf42ddb058dfc36613230b"
+
+    context = {
+        "request": request,
+        "fileName": name,
+        "uid": item['uid'],
+        "APIKey": APIKey,
+    }
+    return templates.TemplateResponse("adobepdf.html", context)
 
 
 async def login(request):
@@ -263,7 +276,7 @@ routes = [
     Route('/detail', detail, methods=["GET","POST"]),
     Route('/expand', expand),
     Route('/file/{uid}', endpoint=serveFile),
-    Route('/pdf/{uid}', endpoint=serveFile),
+    Route('/pdf/{uid}', endpoint=PDF),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
 ]
