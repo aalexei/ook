@@ -179,19 +179,19 @@ The file is assumed to be uid+ext
 ** User
 A user of the DB. Contains permissions, user specific views etc
 
-    | Field    | Type     | Description                     |
-    |----------+----------+---------------------------------|
-    | name     | str      | Human friendly low fidelity UID |
-    | username | string   | username                        |
-    | view     | [<uids>] | List of View uids               |
+    | Field      | Type   | Description                        |
+    |------------+--------+------------------------------------|
+    | name       | string | Human friendly low fidelity UID    |
+    | email      | string | User's email as username           |
+    | hashedpass | string | Hashed password for authentication |
 
-** View
-A view of the graph.
+** Space
+A collection of nodes and edges a user works with. Every user has at least a 'Scratch' space but may have many saved spaces.
 
-| Field | Type   | Description   |
-|-------+--------+---------------|
-| nodes | [uids] | List of nodes |
-|       |        |               |
+| Field | Type   | Description            |
+|-------+--------+------------------------|
+| name  | string | Name of space          |
+| nodes | [uids] | List of nodes in space |
 
 
 
@@ -227,3 +227,5 @@ List of strings giving the context of the citation
 The 0th file is the main file, subsequent ones are supplemental material / data etc
     e.g. 0
 ** Annotated [File -> File]
+
+** Has [User -> Space]

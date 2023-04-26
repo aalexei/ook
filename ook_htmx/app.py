@@ -2,7 +2,7 @@
 import uvicorn
 import argparse, logging
 from pathlib import Path
-import sys, json
+import sys
 from starlette.applications import Starlette
 from starlette.config import Config
 from starlette.exceptions import HTTPException

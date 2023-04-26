@@ -214,9 +214,11 @@ class Missing(NODEBASE):
 
 class User(NODEBASE):
     name: str
-    desks: List[str]
+    email: str
+    hashedpass: str
 
-class Desk(NODEBASE):
+class Space(NODEBASE):
+    name: str
     nodes: List[str]
 
 
@@ -257,6 +259,9 @@ class Cite(EDGEBASE):
 class Annotated(EDGEBASE):
     pass
 
+class Has(EDGEBASE):
+    pass
+
 SCHEMA = {
     'Document':Document,
     'Person':Person,
@@ -264,6 +269,8 @@ SCHEMA = {
     'Group':Group,
     'File':File,
     'Missing':Missing,
+    'User':User,
+    'Space':Space,
     'In':In,
     'From':From,
     'Author':Author,
@@ -271,6 +278,7 @@ SCHEMA = {
     'Attached':Attached,
     'Cite':Cite,
     'Annotated':Annotated,
+    'Has':Has,
     }
 
 # structural fields we don't want to make user editable

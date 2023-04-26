@@ -377,6 +377,32 @@ def getAnnotatedOrSelf(fnode):
     else:
         return fnode
 
+
+def getSpaces(unode):
+    '''
+    get User's spaces. If default space is missing, create it.
+    '''
+    spaces = unode.outN('n.kind = "Space"')
+    scratch = None
+    ordered_spaces = []
+    for space in spaces:
+        if space['name'] == 'Scratch':
+            if scratch is None:
+                scratch = space
+            else:
+                raise Exception(f'Multiple Scratch spaces for user {unode["uid"]}')
+        else:
+            ordered_spaces.append(space)
+
+    if scratch is None:
+        # Create scratch space
+        scratch = unode.graph.Node('Space', name='Scratch')
+        scratch.save()
+        unode.graph.Edge(unode, 'Has', scratch).save()
+
+    ordered_spaces.insert(0, scratch)
+    return ordered_spaces
+
 def matchGroup(graph, group):
     '''
     Find a matching Group node or return None
