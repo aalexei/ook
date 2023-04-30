@@ -154,10 +154,13 @@ async def detail(request):
     if len(items) == 1:
         item = items[0]
         kind = item['kind']
-        context = {"request": request, "item": item}
+
         if kind == 'Document':
+            item['_authors'] = ook.getAuthorList(item)
+            item['_ref'] = ook.formatReference(item)
+            print(item['_ref'])
             template = "detail_document.html"
-            context['authors'] = ook.getAuthorList(item)
+            # context['authors'] = ook.getAuthorList(item)
             # print(context['authors'])
 
         elif kind == 'Person':
@@ -177,6 +180,8 @@ async def detail(request):
 
         else:
             template = "detail_item.html"
+
+        context = {"request": request, "item": item}
 
     else:
         context = {"request": request, "items": items}
