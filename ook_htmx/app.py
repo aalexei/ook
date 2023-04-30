@@ -3,6 +3,7 @@ import uvicorn
 import argparse, logging
 from pathlib import Path
 import sys
+import json
 from starlette.applications import Starlette
 from starlette.config import Config
 from starlette.exceptions import HTTPException
@@ -42,19 +43,41 @@ logger.addHandler(handler)
 templates = Jinja2Templates(directory='templates')
 config = Config('.env')
 
+class Space:
+
+    def __init__(self, snode):
+        self.snode = snode
+
+    def getNodesEdges(self):
+        pass
+
+
 
 @requires('authenticated', redirect='login')
 async def root(request):
+    """
+    Base url.
+    """
     template = "root.html"
     G = request.app.state.G
 
+    # Get user and scratch view
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                   email=request.user.username).one
+
+    spaces = ook.getSpaces(user)
+    scratch = spaces[0]
+
+    # if 'content' not in scratch:
+    #     nodes, edges = ook.getRecentDocuments(G)
+    #     scratch['content'] = {'nodes'}
+    # print(spaces) XXX
+
     # grab last modified nodes
-    nodes = G.fetch("(n:Document)", ORDER='n.data.mtime DESC', LIMIT=100)
-    group_edges = nodes.outE('e.kind = "In"')
-    groups = group_edges.end
+    nodes, edges = ook.getRecentDocuments(G)
 
     elements = []
-    for n in nodes|groups:
+    for n in nodes:
         d = {}
         kind = n['kind']
         d['id'] = n['uid']
@@ -62,7 +85,7 @@ async def root(request):
         d['label'] = util.defaultNodeLabel(n)
         elements.append({'data': d})
 
-    for e in group_edges:
+    for e in edges:
         d = {}
         kind = e['kind']
         d['id'] = e['uid']
@@ -73,7 +96,7 @@ async def root(request):
         elements.append({'data': d})
 
     # print(elements)
-    context = {"request": request, "elements":elements}
+    context = {"request": request, "elements": elements}
     return templates.TemplateResponse(template, context)
 
 
@@ -83,10 +106,9 @@ async def test_click(request):
     return response
 
 
-
 @requires('authenticated', redirect='login')
 async def detail(request):
-    nid = request.query_params.get('selected', None)
+    #nid = request.query_params.get('selected', None)
     form = await request.form()
     ids = form['selected'].split(',')
 
@@ -94,7 +116,7 @@ async def detail(request):
     G = request.app.state.G
     items = []
     for id in ids:
-        n=G.getuid(id)
+        n = G.getuid(id)
         if n is not None:
             items.append(n)
         else:
@@ -103,7 +125,7 @@ async def detail(request):
     # Depending on exactly what is selected we display different info
 
     # Single item views, attache extra info as necessary
-    if len(items)==1:
+    if len(items) == 1:
         item = items[0]
         kind = item['kind']
         context = {"request": request, "item": item}
@@ -139,13 +161,20 @@ async def detail(request):
     return templates.TemplateResponse(template, context)
 
 
+@requires('authenticated', redirect='login')
+async def positionUpdate(request):
+
+    form = await request.form()
+    print(json.loads(form['data']), request.user.username)
+    return Response()
+
 async def expand(request):
-    data=[
-        {'data':{ 'id': 'a', 'kind':'Document', 'label':'Document A'}},
-        {'data':{ 'id': 'w1', 'kind':'Document', 'label':'Document W1'}},
-        {'data':{ 'id': 'w2', 'kind':'Document', 'label':'Document W2'}},
-        {'data':{ 'id': 'e1', 'source':'w1', 'target':'w2', 'label':'In'}},
-        {'data':{ 'id': 'e2', 'source':'a', 'target':'w1', 'label':'Extends'}},
+    data = [
+        {'data': {'id': 'a', 'kind': 'Document', 'label': 'Document A'}},
+        {'data': {'id': 'w1', 'kind': 'Document', 'label': 'Document W1'}},
+        {'data': {'id': 'w2', 'kind': 'Document', 'label': 'Document W2'}},
+        {'data': {'id': 'e1', 'source': 'w1', 'target': 'w2', 'label': 'In'}},
+        {'data': {'id': 'e2', 'source': 'a', 'target': 'w1', 'label': 'Extends'}},
         ]
 
     return JSONResponse(data)
@@ -300,8 +329,9 @@ routes = [
     Route("/", endpoint=root),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
-    Route('/detail', detail, methods=["GET","POST"]),
-    Route('/expand', expand),
+    Route('/x/detail', detail, methods=["GET","POST"]),
+    Route('/x/expand', expand),
+    Route('/x/position', positionUpdate, methods=["POST"]),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/pdf/{uid}', endpoint=PDF),
     Route("/test/click", endpoint=test_click, methods=["POST"]),

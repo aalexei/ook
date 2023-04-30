@@ -403,6 +403,23 @@ def getSpaces(unode):
     ordered_spaces.insert(0, scratch)
     return ordered_spaces
 
+def getRecentDocuments(G, include_groups=True, limit=100):
+    """
+    Get a list of recently modified Documents.
+    """
+
+    nodes = G.fetch("(n:Document)", ORDER='n.data.mtime DESC', LIMIT=limit)
+    edges = graphydb.ESet()
+
+    if include_groups:
+        group_edges = nodes.outE('e.kind = "In"')
+        groups = group_edges.end
+        nodes |= groups
+        edges |= group_edges
+
+    return nodes, edges
+
+
 def matchGroup(graph, group):
     '''
     Find a matching Group node or return None

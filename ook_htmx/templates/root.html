@@ -25,10 +25,11 @@
     <div id="split1" class="p-4">
         <!-- Bottom Panel -->
         <div id="one" class="">
-            <div id="detail" hx-post="/detail" hx-trigger="select from:body" hx-vals='js:{selected: event.detail["selected"]}'>&nbsp;</div>
+            <div id="detail" hx-post="/x/detail" hx-trigger="select from:body" hx-vals='js:{selected: event.detail["selected"]}'>&nbsp;</div>
         </div>
     </div>
 </div>
+<div id="dummy"></div>
 {% endblock %}
 
 {% block side %}
@@ -130,9 +131,8 @@
      style: graph_stylesheet,
      minZoom: 0.01,
      maxZoom: 200,
-     layout: {name: 'cose'}
+     layout: {name: 'cose', animate: false}
  });
-
 
  // cy.on('tap', function(ev){
  //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
@@ -144,7 +144,7 @@
      var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
      console.log('select', selected);
-     htmx.ajax('POST', '/detail', {target:'#detail', values:{selected:selected}})
+     htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected}})
      //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 
@@ -152,16 +152,31 @@
      var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
      console.log('select', selected);
-     htmx.ajax('POST', '/detail', {target:'#detail', values:{selected:selected}})
+     htmx.ajax('POST', '/x/detail', {target:'#dummy', values:{selected:selected}})
      //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 
- cy.on('dbltap', function(ev){
-     var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
-     // JSON.stringify(selected)
-     console.log('dblclick', ev);
-     htmx.ajax('POST', '/pdf', {target:'#detail', values:{selected:selected}})
-     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+ // cy.on('dblclick', function(ev){
+ //     // var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+ //     // JSON.stringify(selected)
+ //     // TODO not working
+ //     console.log('dblclick', ev);
+ //     //htmx.ajax('POST', '/pdf', {target:'#detail', values:{selected:selected}})
+ //     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+ // });
+ //
+
+ function  sendData(to, json_data) {
+     htmx.ajax('POST', to,
+               {handler: function(arg) {},
+                swap:'none',
+                values:{data:JSON.stringify(json_data)}
+     });
+ }
+
+ cy.on('dragfree', function(ev){
+     sendData('/x/position', [{id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')}]);
+     // console.log('position sent');
  });
 
  // Menu items common to all
@@ -191,7 +206,7 @@
            // Show nearest neighbours
            select: async function(ele){
                // TODO should be called nn?
-               let response = await fetch('/expand', {});
+               let response = await fetch('/x/expand', {});
                let data = await response.json();
                console.log(data);
                // lock current elements so layout doesn't move them
@@ -238,6 +253,23 @@
          }}
  ]});
 
+ window.onload = function() {
+     // If we animate a layout need to wait till it's finished to get positions
+     // var layout = cy.elements().layout({name: 'cose', animate: false});
+     // layout.pon('layoutstop').then(function( event ){
+     //    // Once layout is complete use callback to save positions
+     //     console.log('postlayout', cy.elements().jsons());
+     // });
+     //
+     // layout.run();
+
+     // Get the nodes and send positions to server
+     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};})
+     sendData('/x/position', data);
+     // console.log('postlayout', cy.elements().jsons());
+     // console.log('postlayout', data);
+
+ };
 </script>
 
 {% endblock %}
