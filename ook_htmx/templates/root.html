@@ -127,13 +127,14 @@
 
  var cy = cytoscape({
      container: document.getElementById('cy'), // container to render in
-     elements: {{elements| safe}},
+     elements: {{elements | safe}},
      style: graph_stylesheet,
      minZoom: 0.01,
      maxZoom: 200,
-     layout: {name: 'cose', animate: false}
+     layout: {name: 'preset'}
  });
 
+ const spaceid = "{{spaceid}}";
  // cy.on('tap', function(ev){
  //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
  //      htmx.trigger(htmx.find('body'), "tap", {'target':target});
@@ -170,7 +171,7 @@
      htmx.ajax('POST', to,
                {handler: function(arg) {},
                 swap:'none',
-                values:{data:JSON.stringify(json_data)}
+                values:{spaceid:spaceid, data:JSON.stringify(json_data)}
      });
  }
 
@@ -254,21 +255,18 @@
  ]});
 
  window.onload = function() {
+     {% if runlayout %}
      // If we animate a layout need to wait till it's finished to get positions
-     // var layout = cy.elements().layout({name: 'cose', animate: false});
-     // layout.pon('layoutstop').then(function( event ){
-     //    // Once layout is complete use callback to save positions
-     //     console.log('postlayout', cy.elements().jsons());
-     // });
-     //
-     // layout.run();
+     var layout = cy.elements().layout({name: 'cose', animate: false});
+     layout.pon('layoutstop').then(function( event ){
+         // Once layout is complete use callback to save positions
+         // console.log('postlayout', cy.elements().jsons());
+         const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+         sendData('/x/position', data);
+     });
 
-     // Get the nodes and send positions to server
-     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};})
-     sendData('/x/position', data);
-     // console.log('postlayout', cy.elements().jsons());
-     // console.log('postlayout', data);
-
+     layout.run();
+     {% endif %}
  };
 </script>
 

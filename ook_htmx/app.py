@@ -68,35 +68,61 @@ async def root(request):
     spaces = ook.getSpaces(user)
     scratch = spaces[0]
 
-    # if 'content' not in scratch:
-    #     nodes, edges = ook.getRecentDocuments(G)
-    #     scratch['content'] = {'nodes'}
-    # print(spaces) XXX
+    content = scratch.get('content', None)
+    runlayout = False
+    if content is None:
+        print("REFRESH!")
+        runlayout = True
 
-    # grab last modified nodes
-    nodes, edges = ook.getRecentDocuments(G)
+        # grab last modified nodes
+        nodes, edges = ook.getRecentDocuments(G)
+        content = {}
+        for n in nodes:
+            d = {}
+            d['obj'] = 'node'
+            kind = n['kind']
+            d['uid'] = n['uid']
+            d['kind'] = kind
+            d['x'] = 0.0
+            d['y'] = 0.0
+            # d['label'] = util.defaultNodeLabel(n)
+            content[d['uid']] = d
 
+        for e in edges:
+            d = {}
+            d['obj'] = 'edge'
+            d['uid'] = e['uid']
+            d['kind'] = e['kind']
+            # d['label'] = kind
+            d['source'] = e['startuid']
+            d['target'] = e['enduid']
+            content[d['uid']] = d
+
+        scratch['content'] = content
+        scratch.save()
+
+    # fetch actual elements to ensure they exist?
     elements = []
-    for n in nodes:
-        d = {}
-        kind = n['kind']
-        d['id'] = n['uid']
-        d['kind'] = kind
-        d['label'] = util.defaultNodeLabel(n)
-        elements.append({'data': d})
+    for d in content.values():
+        ele = {'id': d['uid'], 'kind': d['kind']}
+        if d['obj'] == 'node':
+            ele['group'] = 'nodes'
+            ele['label'] = util.defaultNodeLabel(G.getuid(d['uid']))
+            elements.append({'data': ele, 'position': {'x': d['x'], 'y': d['y']}})
+        elif d['obj'] == 'edge':
+            ele['group'] = 'edges'
+            ele['label'] = d['kind']
+            ele['source'] = d['source']
+            ele['target'] = d['target']
 
-    for e in edges:
-        d = {}
-        kind = e['kind']
-        d['id'] = e['uid']
-        d['kind'] = kind
-        d['label'] = kind
-        d['source'] = e['startuid']
-        d['target'] = e['enduid']
-        elements.append({'data': d})
+            elements.append({'data': ele})
 
-    # print(elements)
-    context = {"request": request, "elements": elements}
+    context = {
+        "request": request,
+        "elements": elements,
+        "spaceid": scratch['uid'],
+        "runlayout": runlayout,
+    }
     return templates.TemplateResponse(template, context)
 
 
@@ -165,7 +191,20 @@ async def detail(request):
 async def positionUpdate(request):
 
     form = await request.form()
-    print(json.loads(form['data']), request.user.username)
+    print(json.loads(form['data']), form['spaceid'], request.user.username)
+
+    G = request.app.state.G
+
+    space = G.getuid(form['spaceid'])
+    content = space['content']
+
+    for d in json.loads(form['data']):
+        if d['id'] in content:
+            content[d['id']]['x'] = d['x']
+            content[d['id']]['y'] = d['y']
+    space['content'] = content
+    space.save()
+
     return Response()
 
 async def expand(request):
