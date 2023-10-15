@@ -61,14 +61,25 @@ async def root(request):
     template = "root.html"
     G = request.app.state.G
 
-    # Get user and scratch view
+    space_name = request.path_params.get('space','Scratch')
+
+    # Get user and requested space
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                    email=request.user.username).one
 
     spaces = ook.getSpaces(user)
-    scratch = spaces[0]
+    current_space = None
+    for space in spaces:
+        if space['name']==space_name:
+            current_space = space
+    if current_space is None:
+        # Set current space to scratch
+        # TODO alternative: create a new empty space with this name
+        current_space = spaces[0]
+        space_name = current_space['name']
 
-    content = scratch.get('content', None)
+
+    content = current_space.get('content', None)
     runlayout = False
     if content is None:
         print("REFRESH!")
@@ -98,8 +109,8 @@ async def root(request):
             d['target'] = e['enduid']
             content[d['uid']] = d
 
-        scratch['content'] = content
-        scratch.save()
+        current_space['content'] = content
+        current_space.save()
 
     # fetch actual elements to ensure they exist?
     elements = []
@@ -120,7 +131,9 @@ async def root(request):
     context = {
         "request": request,
         "elements": elements,
-        "spaceid": scratch['uid'],
+        "spaceid": current_space['uid'],
+        "spacename": current_space['name'],
+        "spaces": spaces,
         "runlayout": runlayout,
     }
     return templates.TemplateResponse(template, context)
@@ -371,6 +384,7 @@ exception_handlers = {
 
 routes = [
     Route("/", endpoint=root),
+    Route("/space/{space}", endpoint=root),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route('/x/detail', detail, methods=["GET","POST"]),

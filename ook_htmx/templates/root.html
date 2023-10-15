@@ -17,7 +17,7 @@
 {% endblock %}
 
 {% block titlebar %}
-Scratch
+Scratch View
 {% endblock %}
 
 {% block content %}
@@ -37,12 +37,21 @@ Scratch
 {% endblock %}
 
 {% block side %}
-<ul class="menu p-4 w-80 bg-base-100 text-base-content">
+<div class="p-4 w-80 bg-base-100 text-base-content">
     <!-- Sidebar content here -->
-    <li><a>Sidebar Item 1</a></li>
-    <li><a>Sidebar Item 2</a></li>
-
-</ul>
+    <div class="bg-base-200 w-full box">
+        Space: <i>{{spacename}}</i>
+    </div>
+    <ul class="menu bg-base-200 menu-md w-full box">
+        {% for s in spaces %}
+        {% if s['name']==spacename %}
+        <li class="disabled"><a>{{ s['name'] }}</a></li>
+        {% else %}
+        <li><a href="/space/{{ s['name'] }}">{{ s['name'] }}</a></li>
+        {% endif %}
+        {% endfor %}
+    </ul>
+</div>
 {% endblock %}
 
 {% block body_end %}
