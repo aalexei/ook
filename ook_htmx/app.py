@@ -19,6 +19,7 @@ from starlette.responses import (
     JSONResponse,
     RedirectResponse,
     FileResponse,
+    HTMLResponse,
     Response,
     )
 import security
@@ -225,6 +226,21 @@ async def positionUpdate(request):
 
     return Response()
 
+@requires('authenticated', redirect='login')
+async def spaceEdit(request):
+
+    uid = request.path_params['uid']
+    G = request.app.state.G
+
+    space = G.getuid(uid)
+    # return HTMLResponse(f"<b>{space['name']}</b>")
+    context = {"request": request, "spacename": space['name']}
+    return templates.TemplateResponse("space_edit.html", context)
+
+# @requires('authenticated', redirect='login')
+# async def spaceUpdate(request):
+#     return HTMLResponse("<i>Anne</i>")
+
 async def expand(request):
     data = [
         {'data': {'id': 'a', 'kind': 'Document', 'label': 'Document A'}},
@@ -390,6 +406,8 @@ routes = [
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand', expand),
     Route('/x/position', positionUpdate, methods=["POST"]),
+    Route('/x/space/{uid}/edit', spaceEdit, methods=["GET"]),
+    # Route('/x/space/{uid}', spaceUpdate, methods=["POST"]),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/pdf/{uid}', endpoint=PDF),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
