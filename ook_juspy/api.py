@@ -8,6 +8,7 @@ import ariadne
 
 # TODO should lock down API!
 
+@jp.SetRoute('/citekey///{citekey}') # for logseq which forces // on urls
 @jp.SetRoute('/citekey/{citekey}')
 def citekey(request):
     '''

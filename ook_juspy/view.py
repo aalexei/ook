@@ -15,6 +15,7 @@ from ook_core.ook import (OokGraph, getAuthorList, formatReference,
 
 from ook_core import parsing, ook, bibtex
 from .pdfembed import Pdfembed
+from jpcore.justpy_config import JpConfig
 
 async def show(self, msg):
     print('SHOW ', self, '\n', msg)
@@ -1360,6 +1361,46 @@ def view(request):
         jp.Pre(a=ex, text=bib, classes="q-pa-sm")
 
         #
+        # Logseq
+        #
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"Logseq")
+        ltitle = item.get('title','')
+        lkey = item.get('citekey','')
+        lref = ook.formatReference(item).get('plain','')
+
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"Logseq")
+        ltitle = item.get('title','')
+        lkey = item.get('citekey','')
+        lref = ook.formatReference(item).get('plain','')
+
+        # Following copied from api/detail
+        if 'author' in item:
+            names = item['author']
+        elif 'editor' in item:
+            names = item['editor']
+        else:
+            names = []
+
+        names2 = []
+        for name in names:
+            given = ' '.join([f[0] for f in name.get('given',[])])
+            names2.append(f"{given} {name.get('family','')}")
+        lnames = ', '.join(names2)
+
+        text = f":PROPERTIES:\n:name: {ltitle}\n:author: {lnames}\n:ref: {lref}\n:source: ook://{lkey} \n:type: [[OokRef]]\n:tags:unread\n:END:"
+        jp.Pre(a=ex, text=text, classes="q-pa-sm")
+
+
+        #
+        # Org-roam
+        #
+        ex = jp.QExpansionItem(a=lst, expand_separator=True, label=f"Org-roam")
+        text = f"#+title: {ltitle}\n#+author: {lnames}\n#+description: {lref}\n\n"
+        jp.Pre(a=ex, text=text, classes="q-pa-sm")
+
+
+
+        #
         # Add to side-drawer
         #
         wp.actions_dialog = base.OokDialog(a=wp,
@@ -1590,7 +1631,7 @@ def view(request):
             if len(bits)==2:
                 port = bits[1].strip()
             # grab Adobe key for domain
-            key = jp.config(host, default='')
+            key = JpConfig.config(host, default='')
 
 
             wp.head_html = '''

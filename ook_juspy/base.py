@@ -7,10 +7,13 @@ from functools import wraps
 from ook_core import ook, eek
 from requests_oauthlib import OAuth2Session
 import base64
-from jpcore.justpy_config import SECRET_KEY, SESSION_COOKIE_NAME
+#from jpcore.justpy_config import SECRET_KEY, SESSION_COOKIE_NAME
 from itsdangerous import Signer
 from math import ceil
 from dataclasses import dataclass
+import jpcore.jpconfig as jpconfig
+from jpcore.justpy_config import JpConfig # this will initialise global variables
+
 
 def defaults(D,**args):
     '''
@@ -26,8 +29,8 @@ def setSessionId(request):
     '''
     Set session_id when bypassing JP routing
     '''
-    cookie_signer = Signer(str(SECRET_KEY))
-    session_cookie = request.cookies.get(SESSION_COOKIE_NAME)
+    cookie_signer = Signer(str(jpconfig.SECRET_KEY))
+    session_cookie = request.cookies.get(jpconfig.SESSION_COOKIE_NAME)
     session_id = cookie_signer.unsign(session_cookie).decode("utf-8")
     request.session_id = session_id
 
@@ -95,8 +98,12 @@ def githubLogin(self, msg):
     '''
     session = jp.app.state.sessions.setdefault(msg.session_id,{})
 
-    github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
-    authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
+    #CLIENT_ID=JpConfig.config("CLIENT_ID", cast=str)
+    #AUTHORIZATION_BASE_URL=JpConfig.config("CLIENT_ID", cast=str)
+    #github = OAuth2Session(client_id=jp.config('CLIENT_ID'), scope='user:email')
+    github = OAuth2Session(client_id=JpConfig.config("CLIENT_ID"), scope='user:email')
+    #authorization_url, state = github.authorization_url(jp.config('AUTHORIZATION_BASE_URL'))
+    authorization_url, state = github.authorization_url(JpConfig.config("CLIENT_ID"))
     session['oauth_state'] = state
     msg.page.redirect = authorization_url
 
@@ -108,10 +115,14 @@ def authCallback(request):
     '''
     session = jp.app.state.sessions.setdefault(request.session_id,{})
     #github = OAuth2Session(client_id, scope=scope, redirect_uri=redirect_uri, state=session.get("oauth_state"))
-    github = OAuth2Session(jp.config('CLIENT_ID'), state=session.get("oauth_state"))
+    #CLIENT_ID=JpConfig.config("CLIENT_ID", cast=str)
+    github = OAuth2Session(JpConfig.config("CLIENT_ID"), state=session.get("oauth_state"))
+    #github = OAuth2Session(jp.config('CLIENT_ID'), state=session.get("oauth_state"))
     # Ensure we are using https even behind a webserver like nginx
     url = request.url.replace(scheme='https')
-    github.fetch_token(jp.config('TOKEN_URL'), client_secret=jp.config('CLIENT_SECRET'), authorization_response=str(url))
+    # CLIENT_SECRET=JpConfig.config("CLIENT_SECRET", cast=str)
+    github.fetch_token(jp.config('TOKEN_URL'), client_secret=JpConfig.config("CLIENT_SECRET"), authorization_response=str(url))
+    #github.fetch_token(jp.config('TOKEN_URL'), client_secret=jp.config('CLIENT_SECRET'), authorization_response=str(url))
     response = github.get('https://api.github.com/user').json()
 
     # clean up temporary state variable
