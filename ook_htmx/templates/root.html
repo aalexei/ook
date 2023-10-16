@@ -37,17 +37,26 @@
 {% endblock %}
 
 {% block side %}
-<div class="p-4 w-80 bg-base-100 text-base-content">
-    <!-- Sidebar content here -->
-    <ul class="menu bg-base-200 menu-md w-full box">
-        <li hx-get="/x/space/{{spaceid}}/edit" hx-swap="outerHTML" hx-trigger="click"><a>{{spacename}}</a></li>
-    </ul>
-    <ul class="menu bg-base-200 menu-md w-full box">
+<div class="flex flex-col p-3 w-80 bg-base-100 ">
+    <div class="divider">Current Space</div>
+    <div class="card w-full bg-base-300 shadow-xl card-compact">
+        <div id="spacecontrol" class="card-body items-center text-center">
+            <h2 class="card-title"><span>{{spacename}}</span></h2>
+            <div class="card-actions justify-end">
+                <button class="btn btn-sm" hx-get="/x/space/{{spaceid}}/edit" hx-target="#spacecontrol">Duplicate</button>
+                {% if spacename != "Scratch" %}
+                <button class="btn btn-ghost btn-sm">Delete</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="divider">Switch Space</div>
+    <ul class="menu menu-xs bg-base-300 w-full box">
         {% for s in spaces %}
-        {% if s['name']==spacename %}
-        <li class="disabled"><a>{{ s['name'] }}</a></li>
-        {% else %}
-        <li><a href="/space/{{ s['name'] }}">{{ s['name'] }}</a></li>
+        {% if s['name']!=spacename %}
+        <li><a class="btn w-full" href="/space/{{ s['name'] }}">
+            {{ s['name'] }}
+        </a></li>
         {% endif %}
         {% endfor %}
     </ul>

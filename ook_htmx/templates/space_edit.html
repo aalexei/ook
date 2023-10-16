@@ -1,5 +1,5 @@
-<form hx-put="/space/1" hx-target="this" hx-swap="outerHTML" >
-    <span class="form-control w-full max-w-xs">
-        <input type="text" value="{{spacename}}" hx-trigger="submit" class="input input-bordered w-full" />
-    </span>
-</form>
+<input type="text" value="" hx-trigger="submit" class="input input-bordered w-full" />
+<div class="card-actions justify-end">
+    <button class="btn btn-sm" hx-get="/x/space/{{spaceid}}/edit" hx-target="#spacename">Save</button>
+    <a class="btn btn-ghost btn-sm" href="/space/{{spacename}}">Cancel</a>
+</div>
