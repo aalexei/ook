@@ -1,0 +1,7 @@
+<h2 class="card-title"><span>{{spacename}}</span></h2>
+<div class="card-actions justify-end">
+    <button class="btn btn-sm" hx-get="/x/space/{{spaceid}}/edit" hx-target="#spacecontrol">Duplicate</button>
+    {% if spacename != "Scratch" %}
+    <button class="btn btn-ghost btn-sm">Delete</button>
+    {% endif %}
+</div>

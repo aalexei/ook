@@ -1,5 +1,7 @@
-<input type="text" value="" hx-trigger="submit" class="input input-bordered w-full" />
-<div class="card-actions justify-end">
-    <button class="btn btn-sm" hx-get="/x/space/{{spaceid}}/edit" hx-target="#spacename">Save</button>
+<form hx-post="/x/space/duplicate" method="POST" hx-target="#spacecontrol" hx-confirm="Are you sure?">
+    <input type="text" value="" hx-trigger="submit" name="name" class="input input-bordered w-full" />
+    <input type="hidden" name="spaceid" value="{{spaceid}}" />
+    <div class="card-actions justify-end">
+    <button class="btn btn-sm">Save</button>
     <a class="btn btn-ghost btn-sm" href="/space/{{spacename}}">Cancel</a>
-</div>
+</form>

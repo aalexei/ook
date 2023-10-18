@@ -227,19 +227,69 @@ async def positionUpdate(request):
     return Response()
 
 @requires('authenticated', redirect='login')
+async def spaceView(request):
+
+    uid = request.path_params['uid']
+    G = request.app.state.G
+
+    # TODO check authorisation
+
+    space = G.getuid(uid)
+    # return HTMLResponse(f"<b>{space['name']}</b>")
+    context = {
+        "request": request,
+        "spacename": space['name'],
+        "spaceid": space['uid'],
+    }
+    return templates.TemplateResponse("space_view.html", context)
+
+@requires('authenticated', redirect='login')
 async def spaceEdit(request):
 
     uid = request.path_params['uid']
     G = request.app.state.G
 
+    # TODO check authorisation
+
     space = G.getuid(uid)
     # return HTMLResponse(f"<b>{space['name']}</b>")
-    context = {"request": request, "spacename": space['name']}
+    context = {
+        "request": request,
+        "spacename": space['name'],
+        "spaceid": space['uid'],
+    }
     return templates.TemplateResponse("space_edit.html", context)
 
-# @requires('authenticated', redirect='login')
-# async def spaceUpdate(request):
-#     return HTMLResponse("<i>Anne</i>")
+@requires('authenticated', redirect='login')
+async def spaceDuplicate(request):
+
+    # uid = request.path_params['uid']
+    G = request.app.state.G
+
+    form = await request.form()
+    new_name = form['name']
+    space_id = form['spaceid']
+
+    # TODO check authorisation
+    # TODO error returns and feedback
+
+    old_space = G.getuid(space_id)
+
+    # TODO Check name is not duplicate
+    new_space = G.Node('Space')
+    new_space['content'] = old_space['content'].copy()
+    new_space['name'] = new_name
+    #new_space.save()
+    #G.Edge(user, 'Has', new_space)
+
+    # TODO redirect
+    context = {
+        "request": request,
+        "spacename": new_space['name'],
+        "spaceid": new_space['uid'],
+    }
+    return templates.TemplateResponse("space_view.html", context)
+
 
 async def expand(request):
     data = [
@@ -406,7 +456,9 @@ routes = [
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand', expand),
     Route('/x/position', positionUpdate, methods=["POST"]),
+    Route('/x/space/{uid}/view', spaceView, methods=["GET"]),
     Route('/x/space/{uid}/edit', spaceEdit, methods=["GET"]),
+    Route('/x/space/duplicate', spaceDuplicate, methods=["POST"]),
     # Route('/x/space/{uid}', spaceUpdate, methods=["POST"]),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/pdf/{uid}', endpoint=PDF),
