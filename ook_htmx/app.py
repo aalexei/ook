@@ -44,6 +44,7 @@ logger.addHandler(handler)
 templates = Jinja2Templates(directory='templates')
 config = Config('.env')
 
+# TODO is this class used anywhere?
 class Space:
 
     def __init__(self, snode):
@@ -52,10 +53,30 @@ class Space:
     def getNodesEdges(self):
         pass
 
+def getSpace(G, username, space_name):
+    # Get user
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                   email=username).one
+    # Get the user's spaces
+    spaces = ook.getSpaces(user)
+    # Return space or None
+    space = None
+    for s in spaces:
+        if s['name']==space_name:
+            space = s
+    return space
 
+#@requires('authenticated', redirect='login')
+async def root(request):
+    response = Response()
+    response.headers['HX-Redirect'] = '/space/'
+    # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
+    return response
+
+    # return RedirectResponse(url='/space/', status_code=301)
 
 @requires('authenticated', redirect='login')
-async def root(request):
+async def spaceView(request):
     """
     Base url.
     """
@@ -74,11 +95,7 @@ async def root(request):
         if space['name']==space_name:
             current_space = space
     if current_space is None:
-        # Set current space to scratch
-        # TODO alternative: create a new empty space with this name
-        current_space = spaces[0]
-        space_name = current_space['name']
-
+        raise HTTPException(status_code=404)
 
     content = current_space.get('content', None)
     runlayout = False
@@ -207,6 +224,23 @@ async def detail(request):
 
 
 @requires('authenticated', redirect='login')
+async def setRating(request):
+
+    form = await request.form()
+    uid = form['uid']
+    rating = int(form['rating'])
+
+    G = request.app.state.G
+    doc = G.getuid(uid)
+    print(doc)
+    if doc is not None:
+        doc['rating'] = rating
+        doc.save()
+
+    context = {"request": request, 'rating':rating, 'uid':uid}
+    return templates.TemplateResponse("document_rating.html", context)
+
+@requires('authenticated', redirect='login')
 async def positionUpdate(request):
 
     form = await request.form()
@@ -227,14 +261,16 @@ async def positionUpdate(request):
     return Response()
 
 @requires('authenticated', redirect='login')
-async def spaceView(request):
+async def spaceControlView(request):
 
-    uid = request.path_params['uid']
+    space_name = request.path_params['name']
     G = request.app.state.G
+
+    space = getSpace(G, request.user.username, space_name)
 
     # TODO check authorisation
 
-    space = G.getuid(uid)
+    #space = G.getuid(uid)
     # return HTMLResponse(f"<b>{space['name']}</b>")
     context = {
         "request": request,
@@ -244,24 +280,26 @@ async def spaceView(request):
     return templates.TemplateResponse("space_view.html", context)
 
 @requires('authenticated', redirect='login')
-async def spaceEdit(request):
+async def spaceControlNewName(request):
 
-    uid = request.path_params['uid']
-    G = request.app.state.G
+    uid = request.path_params.get('uid','')
+    #G = request.app.state.G
 
     # TODO check authorisation
 
-    space = G.getuid(uid)
+    #print('uid:',uid)
+    #space = G.getuid(uid)
     # return HTMLResponse(f"<b>{space['name']}</b>")
     context = {
         "request": request,
-        "spacename": space['name'],
-        "spaceid": space['uid'],
+    #    "spacename": space['name'],
+        #"spaceid": space['uid'],
+        "spaceid": uid,
     }
     return templates.TemplateResponse("space_edit.html", context)
 
 @requires('authenticated', redirect='login')
-async def spaceDuplicate(request):
+async def spaceControlCreate(request):
 
     # uid = request.path_params['uid']
     G = request.app.state.G
@@ -269,26 +307,36 @@ async def spaceDuplicate(request):
     form = await request.form()
     new_name = form['name']
     space_id = form['spaceid']
-
     # TODO check authorisation
     # TODO error returns and feedback
 
-    old_space = G.getuid(space_id)
 
     # TODO Check name is not duplicate
     new_space = G.Node('Space')
-    new_space['content'] = old_space['content'].copy()
+    if space_id != '':
+        # Duplicate given space
+        old_space = G.getuid(space_id)
+        new_space['content'] = old_space['content'].copy()
+    else:
+        # Create new space
+        new_space['content'] = {}
     new_space['name'] = new_name
     #new_space.save()
     #G.Edge(user, 'Has', new_space)
 
     # TODO redirect
-    context = {
-        "request": request,
-        "spacename": new_space['name'],
-        "spaceid": new_space['uid'],
-    }
-    return templates.TemplateResponse("space_view.html", context)
+    # context = {
+    #     "request": request,
+    #     "spacename": new_space['name'],
+    #     "spaceid": new_space['uid'],
+    # }
+    # return templates.TemplateResponse("space_view.html", context)
+
+    response = Response()
+    response.headers['HX-Redirect'] = '/space/'+new_name
+    # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
+    return response
+
 
 
 async def expand(request):
@@ -449,17 +497,20 @@ exception_handlers = {
 }
 
 routes = [
-    Route("/", endpoint=root),
-    Route("/space/{space}", endpoint=root),
+    # Route("/", endpoint=root),
+    # Route("/{space}", endpoint=root),
+    Route("/space/", endpoint=spaceView),
+    Route("/space/{space}", endpoint=spaceView),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand', expand),
     Route('/x/position', positionUpdate, methods=["POST"]),
-    Route('/x/space/{uid}/view', spaceView, methods=["GET"]),
-    Route('/x/space/{uid}/edit', spaceEdit, methods=["GET"]),
-    Route('/x/space/duplicate', spaceDuplicate, methods=["POST"]),
-    # Route('/x/space/{uid}', spaceUpdate, methods=["POST"]),
+    Route('/x/space/view/{name}', spaceControlView, methods=["GET"]),
+    Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
+    Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
+    Route('/x/space/create', spaceControlCreate, methods=["POST"]),
+    Route('/x/rating', setRating, methods=["GET","POST"]),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/pdf/{uid}', endpoint=PDF),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
