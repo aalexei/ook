@@ -3,7 +3,12 @@
 {% block detail_content %}
 <ul>
 {% for item in items %}
+    {% if item['kind'] == 'Document' %}
+    <li>{{ item['title'] }}</li>
+    {% else %}
     <li>{{ item }}</li>
+    {% endif %}
+
 {% endfor %}
 </ul>
 {% endblock %}

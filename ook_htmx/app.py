@@ -352,14 +352,35 @@ async def spaceControlCreate(request):
 async def ItemList(request):
 
     form = await request.form()
+    space_name = form['space']
+    G = request.app.state.G
 
+    space = getSpace(G, request.user.username, space_name)
     print(form)
+
+    items = []
+    if 'current' in form:
+        print('Getting current elements')
+        for item in space['content'].values():
+            if item['obj'] == 'node':
+                node = G.getuid(item['uid'])
+                node['_selected'] = True
+                items.append(node)
+    else:
+        print('Querying on', form['query'])
+
+        query = form['query']
+        nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
+        for node in nodes:
+            node['_selected'] = node['uid'] in space['content']
+            items.append(node)
+
     context = {
         "request": request,
     #    "spacename": space['name'],
         #"spaceid": space['uid'],
         #"spaceid": uid,
-        "items": [],
+        "items": items,
     }
     return templates.TemplateResponse("item_list.html", context)
 

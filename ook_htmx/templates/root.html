@@ -29,15 +29,14 @@
 {% endblock %}
 
 {% block modal %}
-<h3 class="font-bold text-lg pb-3">Manage Items in {{spacename}}</h3>
+<h3 class="font-bold text-lg pb-3">Manage Items in <i>{{spacename}}</i></h3>
 <form hx-post="/x/items/" hx-target="#results" hx-trigger="submit">
     <input type="text" name="query" placeholder="Search" class="input input-bordered w-full" />
-    <div id="results" class="overflow-x-auto">
-        <table class="table w-full pt-3">
-        </table>
+    <input type="hidden" name="space" value="{{spacename}}" />
+    <div id="results" class="overflow-x-auto h-96">
     </div>
     <div class="modal-action">
-        <input name="search" value="Search" class="btn" type="submit"  />
+        <input name="search" value="Search" class="btn" type="submit" />
         <input name="current" value="Current" class="btn" type="submit" />
         <label for="detail_modal" class="btn">Close</label>
     </div>
