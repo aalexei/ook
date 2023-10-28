@@ -2,7 +2,7 @@
 import uvicorn
 import argparse, logging
 from pathlib import Path
-import sys
+import sys, time
 import json
 from starlette.applications import Starlette
 from starlette.config import Config
@@ -179,9 +179,10 @@ async def detail(request):
         else:
             logging.warn(f'Item {id} not in DB')
 
+    # print(request.app.state, request.state)
     # Depending on exactly what is selected we display different info
 
-    # Single item views, attache extra info as necessary
+    # Single item views, attach extra info as necessary
     if len(items) == 1:
         item = items[0]
         kind = item['kind']
@@ -189,7 +190,6 @@ async def detail(request):
         if kind == 'Document':
             item['_authors'] = ook.getAuthorList(item)
             item['_ref'] = ook.formatReference(item)
-            print(item['_ref'])
             template = "detail_document.html"
             # context['authors'] = ook.getAuthorList(item)
             # print(context['authors'])
@@ -347,6 +347,21 @@ async def spaceControlCreate(request):
     # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
     return response
 
+
+@requires('authenticated', redirect='login')
+async def ItemList(request):
+
+    form = await request.form()
+
+    print(form)
+    context = {
+        "request": request,
+    #    "spacename": space['name'],
+        #"spaceid": space['uid'],
+        #"spaceid": uid,
+        "items": [],
+    }
+    return templates.TemplateResponse("item_list.html", context)
 
 
 async def expand(request):
@@ -520,6 +535,7 @@ routes = [
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
     Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),
+    Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/pdf/{uid}', endpoint=PDF),

@@ -1,5 +1,9 @@
 {% extends "detail_base.html" %}
 
 {% block detail_content %}
-<p><i>Generic view for</i> {{ items }}</p>
+<ul>
+{% for item in items %}
+    <li>{{ item }}</li>
+{% endfor %}
+</ul>
 {% endblock %}
