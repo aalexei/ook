@@ -403,6 +403,7 @@ def getSpaces(unode):
     ordered_spaces.insert(0, scratch)
     return ordered_spaces
 
+
 def getRecentDocuments(G, include_groups=True, limit=100):
     """
     Get a list of recently modified Documents.

@@ -1,6 +1,6 @@
-<form hx-post="/x/space/duplicate" method="POST" hx-target="#spacecontrol" hx-confirm="Are you sure?">
+<form hx-post="/x/space/create" method="POST" hx-target="#spacecontrol">
     <input type="text" value="" hx-trigger="submit" name="name" class="input input-bordered w-full" />
-    <input type="hidden" name="spaceid" value="{{spaceid}}" />
+    <input type="hidden" name="spaceid" value="{% if spaceid != None%}{{spaceid}}{% endif %}" />
     <div class="card-actions justify-end">
     <button class="btn btn-sm">Save</button>
     <a class="btn btn-ghost btn-sm" href="/space/{{spacename}}">Cancel</a>

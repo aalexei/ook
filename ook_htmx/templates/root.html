@@ -41,7 +41,7 @@
     <div class="divider">Current Space</div>
     <div class="card w-full bg-base-300 shadow-xl card-compact">
         <div id="spacecontrol" class="card-body items-center text-center">
-            <div hx-get="/x/space/{{spaceid}}/view" hx-trigger="load" hx-target="#spacecontrol"></div>
+            <div hx-get="/x/space/view/{{spacename}}" hx-trigger="load" hx-target="#spacecontrol"></div>
         </div>
     </div>
     <div class="divider">Switch Space</div>

@@ -320,9 +320,19 @@ async def spaceControlCreate(request):
     else:
         # Create new space
         new_space['content'] = {}
+
+    # Get user
+
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                   email=request.user.username).one
+
+    assert user is not None
+
     new_space['name'] = new_name
-    #new_space.save()
-    #G.Edge(user, 'Has', new_space)
+    new_space.save()
+    G.Edge(user, 'Has', new_space).save()
+
+    # TODO handle errors
 
     # TODO redirect
     # context = {
