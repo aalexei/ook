@@ -370,7 +370,11 @@ async def ItemList(request):
         print('Querying on', form['query'])
 
         query = form['query']
-        nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
+        if len(query.strip())==0:
+            nodes, edges = ook.getRecentDocuments(G)
+        else:
+            nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
+
         for node in nodes:
             node['_selected'] = node['uid'] in space['content']
             items.append(node)
@@ -384,18 +388,45 @@ async def ItemList(request):
 @requires('authenticated', redirect='login')
 async def ItemListChange(request):
 
-    form = await request.form()
-
-    # A little awkward the way checkboxes work as off-checkboxes are not sent so ...
-    # 'uid' contains changed item uid
-    # if form contain 'on' it was toggled on, otherwise toggled off.
-    print(form)
-    space_name = form['spacename']
     G = request.app.state.G
+    form = await request.form()
+    print(form)
 
-
+    space_name = form['spacename']
     space = getSpace(G, request.user.username, space_name)
 
+    print(space)
+    # A little awkward the way checkboxes work, as off-checkboxes are not sent. So ...
+    # 'uid' contains changed item uid
+    # if form contain 'on' it was toggled on, otherwise toggled off.
+    uid = form['uid']
+    print('uid', uid)
+    if 'on' in form:
+        # Add item to space
+        item = G.getuid(uid)
+        if item['uid'] not in space['content']:
+            d = {'uid':item['uid'], 'kind':item['kind']}
+            if 'startuid' in item:
+                d['obj'] = 'edge'
+                d['source'] = item['startuid']
+                d['target'] = item['enduid']
+            else:
+                d['obj'] = 'node'
+                d['x'] = 0.0
+                d['y'] = 0.0
+            space['content'][d['uid']] = d
+            print('adding', d['uid'])
+            space.save()
+
+    else:
+        # remove item from space
+        for item in list(space['content'].values()):
+            if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
+                del space['content'][item['uid']]
+                print('removing', item['uid'] , uid)
+        space.save()
+
+    print(space.data)
     return Response()
 
 
