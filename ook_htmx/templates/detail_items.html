@@ -4,9 +4,13 @@
 <ul>
 {% for item in items %}
     {% if item['kind'] == 'Document' %}
-    <li>{{ item['title'] }}</li>
+    <li><span class="badge badge-ghost">D</span> {{ item['title'] }}</li>
+    {% elif item['kind'] == 'Group' %}
+    <li><span class="badge badge-ghost">G</span> {{ item['name'] }}</li>
+    {% elif 'startuid' in item %}
+    <li><span class="badge badge-ghost">E</span> {{ item['kind'] }}</li>
     {% else %}
-    <li>{{ item }}</li>
+    <li><span class="badge badge-ghost">O</span> {{ item }}</li>
     {% endif %}
 
 {% endfor %}
