@@ -32,7 +32,7 @@
 <h3 class="font-bold text-lg pb-3">Manage Items in <i>{{spacename}}</i></h3>
 <form hx-post="/x/items/" hx-target="#results" hx-trigger="submit">
     <input type="text" name="query" placeholder="Search" class="input input-bordered w-full" />
-    <input type="hidden" name="space" value="{{spacename}}" />
+    <input id="spacename" type="hidden" name="spacename" value="{{spacename}}" />
     <div id="results" class="overflow-x-auto h-96">
     </div>
     <div class="modal-action">

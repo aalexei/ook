@@ -352,7 +352,7 @@ async def spaceControlCreate(request):
 async def ItemList(request):
 
     form = await request.form()
-    space_name = form['space']
+    space_name = form['spacename']
     G = request.app.state.G
 
     space = getSpace(G, request.user.username, space_name)
@@ -377,12 +377,26 @@ async def ItemList(request):
 
     context = {
         "request": request,
-    #    "spacename": space['name'],
-        #"spaceid": space['uid'],
-        #"spaceid": uid,
         "items": items,
     }
     return templates.TemplateResponse("item_list.html", context)
+
+@requires('authenticated', redirect='login')
+async def ItemListChange(request):
+
+    form = await request.form()
+
+    # A little awkward the way checkboxes work as off-checkboxes are not sent so ...
+    # 'uid' contains changed item uid
+    # if form contain 'on' it was toggled on, otherwise toggled off.
+    print(form)
+    space_name = form['spacename']
+    G = request.app.state.G
+
+
+    space = getSpace(G, request.user.username, space_name)
+
+    return Response()
 
 
 async def expand(request):
@@ -556,6 +570,7 @@ routes = [
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
     Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),
+    Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
     Route('/file/{uid}', endpoint=serveFile),
