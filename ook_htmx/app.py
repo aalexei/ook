@@ -255,6 +255,7 @@ async def positionUpdate(request):
         if d['id'] in content:
             content[d['id']]['x'] = d['x']
             content[d['id']]['y'] = d['y']
+    # this will tag the content as changing
     space['content'] = content
     space.save()
 
@@ -356,19 +357,15 @@ async def ItemList(request):
     G = request.app.state.G
 
     space = getSpace(G, request.user.username, space_name)
-    print(form)
 
     items = []
     if 'current' in form:
-        print('Getting current elements')
         for item in space['content'].values():
             if item['obj'] == 'node':
                 node = G.getuid(item['uid'])
                 node['_selected'] = True
                 items.append(node)
     else:
-        print('Querying on', form['query'])
-
         query = form['query']
         if len(query.strip())==0:
             nodes, edges = ook.getRecentDocuments(G)
@@ -390,21 +387,19 @@ async def ItemListChange(request):
 
     G = request.app.state.G
     form = await request.form()
-    print(form)
 
     space_name = form['spacename']
     space = getSpace(G, request.user.username, space_name)
 
-    print(space)
     # A little awkward the way checkboxes work, as off-checkboxes are not sent. So ...
     # 'uid' contains changed item uid
     # if form contain 'on' it was toggled on, otherwise toggled off.
     uid = form['uid']
-    print('uid', uid)
+    content = space['content']
     if 'on' in form:
         # Add item to space
         item = G.getuid(uid)
-        if item['uid'] not in space['content']:
+        if item['uid'] not in content:
             d = {'uid':item['uid'], 'kind':item['kind']}
             if 'startuid' in item:
                 d['obj'] = 'edge'
@@ -414,19 +409,18 @@ async def ItemListChange(request):
                 d['obj'] = 'node'
                 d['x'] = 0.0
                 d['y'] = 0.0
-            space['content'][d['uid']] = d
-            print('adding', d['uid'])
+            content[d['uid']] = d
+            space['content'] = content
             space.save()
 
     else:
         # remove item from space
         for item in list(space['content'].values()):
             if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
-                del space['content'][item['uid']]
-                print('removing', item['uid'] , uid)
+                del content[item['uid']]
+        space['content'] = content
         space.save()
 
-    print(space.data)
     return Response()
 
 

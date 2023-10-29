@@ -36,9 +36,11 @@
     <div id="results" class="overflow-x-auto h-96">
     </div>
     <div class="modal-action">
-        <input name="search" value="Search" class="btn" type="submit" />
-        <input name="current" value="Current" class="btn" type="submit" />
-        <label for="detail_modal" class="btn">Close</label>
+        <input name="search" value="Search" class="btn btn-sm" type="submit" />
+        <input name="current" value="Current" class="btn btn-sm" type="submit" />
+        <!-- <label  class="btn">Close</label> -->
+        <a for="detail_modal" class="btn btn-sm" href="/space/{{spacename}}">Close</a>
+
     </div>
 </form>
 {% endblock %}
