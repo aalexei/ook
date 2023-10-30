@@ -425,13 +425,50 @@ async def ItemListChange(request):
 
 
 async def expand(request):
-    data = [
-        {'data': {'id': 'a', 'kind': 'Document', 'label': 'Document A'}},
-        {'data': {'id': 'w1', 'kind': 'Document', 'label': 'Document W1'}},
-        {'data': {'id': 'w2', 'kind': 'Document', 'label': 'Document W2'}},
-        {'data': {'id': 'e1', 'source': 'w1', 'target': 'w2', 'label': 'In'}},
-        {'data': {'id': 'e2', 'source': 'a', 'target': 'w1', 'label': 'Extends'}},
-        ]
+
+    uid = request.path_params.get('uid',None)
+
+    G = request.app.state.G
+    node = G.getuid(uid)
+
+    print(uid)
+    data = []
+
+    for e in node.inE():
+        datum = {
+            'id':e['uid'],
+            'kind':e['kind'],
+            'source':e['startuid'],
+            'target':e['enduid'],
+            'label': e['kind'],
+        }
+        data.append({'data':datum})
+        n = e.start
+        datum = {
+            'id':n['uid'],
+            'kind':n['kind'],
+            'label': util.defaultNodeLabel(n),
+        }
+        data.append({'data':datum})
+
+    for e in node.outE():
+        datum = {
+            'id':e['uid'],
+            'kind':e['kind'],
+            'source':e['startuid'],
+            'target':e['enduid'],
+            'label': e['kind'],
+        }
+        data.append({'data':datum})
+        n = e.end
+        datum = {
+            'id':n['uid'],
+            'kind':n['kind'],
+            'label': n['kind'],
+            'label': util.defaultNodeLabel(n),
+        }
+        data.append({'data':datum})
+
 
     return JSONResponse(data)
 
@@ -589,7 +626,7 @@ routes = [
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route('/x/detail', detail, methods=["GET","POST"]),
-    Route('/x/expand', expand),
+    Route('/x/expand/{uid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
     Route('/x/space/view/{name}', spaceControlView, methods=["GET"]),
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),

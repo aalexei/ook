@@ -240,15 +240,12 @@
      }},
  ];
 
- cy.cxtmenu({
-     selector: 'node[kind="Document"]',
-     commands: [
-         ...basemenu,
+ const basemenu2 = [
          { content: 'Expand',
            // Show nearest neighbours
            select: async function(ele){
                // TODO should be called nn?
-               let response = await fetch('/x/expand', {});
+               let response = await fetch('/x/expand/'+ele.id(), {});
                let data = await response.json();
                console.log(data);
                // lock current elements so layout doesn't move them
@@ -257,6 +254,13 @@
                cy.elements().layout({name:'cose'}).run();
                cy.elements().unlock();
          }},
+ ];
+
+ cy.cxtmenu({
+     selector: 'node[kind="Document"]',
+     commands: [
+         ...basemenu,
+         ...basemenu2,
          { content: 'PDF',
            select: function(ele){
                cy.$().unselect();
@@ -265,6 +269,7 @@
                window.open("/pdf/"+ele.id());
          }},
  ]});
+
 
  cy.cxtmenu({
      selector: 'edge',
@@ -276,6 +281,7 @@
      selector: 'node[kind!="Document"]',
      commands: [
          ...basemenu,
+         ...basemenu2,
  ]});
 
 
@@ -283,16 +289,26 @@
      selector: 'core',
 
      commands: [
-         { content: 'Fit',
+         { content: 'Fit View',
            select: function(){
                cy.fit();
          }},
 
-         { content: 'Re-lay',
+         { content: 'Lay All',
            select: function(){
                var layout = cy.elements().layout({name: 'cose'});
                layout.run();
                console.log( 'Run Layout' );
+         }},
+
+
+         { content: 'Lay Selected',
+           select: function(){
+               var layout = cy.elements().layout({name: 'cose'});
+               cy.elements(':unselected').lock();
+               layout.run();
+               cy.elements().unlock();
+               console.log( 'Run Layout on selected' );
          }}
  ]});
 
