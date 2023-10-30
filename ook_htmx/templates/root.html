@@ -296,19 +296,31 @@
 
          { content: 'Lay All',
            select: function(){
-               var layout = cy.elements().layout({name: 'cose'});
-               layout.run();
                console.log( 'Run Layout' );
+               var layout = cy.elements().layout({name: 'cose'});
+               layout.pon('layoutstop').then(function( event ){
+                   // Once layout is complete use callback to save positions
+                   // console.log('postlayout', cy.elements().jsons());
+                   const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+                   sendData('/x/position', data);
+               });
+               layout.run();
          }},
 
 
          { content: 'Lay Selected',
            select: function(){
+               console.log( 'Run Layout on selected' );
                var layout = cy.elements().layout({name: 'cose'});
+               layout.pon('layoutstop').then(function( event ){
+                   // Once layout is complete use callback to save positions
+                   // console.log('postlayout', cy.elements().jsons());
+                   const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+                   sendData('/x/position', data);
+               });
                cy.elements(':unselected').lock();
                layout.run();
                cy.elements().unlock();
-               console.log( 'Run Layout on selected' );
          }}
  ]});
 
