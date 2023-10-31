@@ -208,12 +208,24 @@
  // });
  //
 
- function  sendData(to, json_data) {
+ function sendData(to, json_data) {
      htmx.ajax('POST', to,
                {handler: function(arg) {},
                 swap:'none',
                 values:{spaceid:spaceid, data:JSON.stringify(json_data)}
      });
+ }
+
+function runLayoutAndSave(elements, layout) {
+     var layout = elements.layout(layout);
+     layout.pon('layoutstop').then(function( event ){
+         // Once layout is complete use callback to save positions
+         // console.log('postlayout', cy.elements().jsons());
+         // TODO filter out only nodes?
+         const data = elements.jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+         sendData('/x/position', data);
+     });
+     layout.run();
  }
 
  cy.on('dragfree', function(ev){
@@ -244,7 +256,7 @@
          { content: 'Expand',
            // Show nearest neighbours
            select: async function(ele){
-               // TODO should be called nn?
+               // TODO should be called nn? Nearest Neighbours?
                let response = await fetch('/x/expand/'+ele.id(), {});
                let data = await response.json();
                console.log(data);
@@ -297,45 +309,53 @@
          { content: 'Lay All',
            select: function(){
                console.log( 'Run Layout' );
-               var layout = cy.elements().layout({name: 'cose'});
-               layout.pon('layoutstop').then(function( event ){
-                   // Once layout is complete use callback to save positions
-                   // console.log('postlayout', cy.elements().jsons());
-                   const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-                   sendData('/x/position', data);
-               });
-               layout.run();
+               runLayoutAndSave(cy.elements(), {name: 'cose'});
+               // var layout = cy.elements().layout({name: 'cose'});
+               // layout.pon('layoutstop').then(function( event ){
+               //     // Once layout is complete use callback to save positions
+               //     // console.log('postlayout', cy.elements().jsons());
+               //     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+               //     sendData('/x/position', data);
+               // });
+               // layout.run();
          }},
 
 
          { content: 'Lay Selected',
            select: function(){
                console.log( 'Run Layout on selected' );
-               var layout = cy.elements().layout({name: 'cose'});
-               layout.pon('layoutstop').then(function( event ){
-                   // Once layout is complete use callback to save positions
-                   // console.log('postlayout', cy.elements().jsons());
-                   const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-                   sendData('/x/position', data);
-               });
-               cy.elements(':unselected').lock();
-               layout.run();
+               // var layout = cy.elements().layout({name: 'cose'});
+               // layout.pon('layoutstop').then(function( event ){
+               //     // Once layout is complete use callback to save positions
+               //     // console.log('postlayout', cy.elements().jsons());
+               //     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+               //     sendData('/x/position', data);
+               // });
+               let selected = cy.elements('node:unselected');
+               selected.lock();
+               // eed all elements for layout to figure structure
+               runLayoutAndSave(cy.elements(), {name: 'cose'});
+               // elements.select();
+               // layout.run();
+               // elements.unlock();
                cy.elements().unlock();
+               selected.select(); // TODO this doesn't select thme
          }}
  ]});
 
  window.onload = function() {
      {% if runlayout %}
      // If we animate a layout need to wait till it's finished to get positions
-     var layout = cy.elements().layout({name: 'cose', animate: false});
-     layout.pon('layoutstop').then(function( event ){
-         // Once layout is complete use callback to save positions
-         // console.log('postlayout', cy.elements().jsons());
-         const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-         sendData('/x/position', data);
-     });
-
-     layout.run();
+    runLayoutAndSave(cy.elements(), {name: 'cose', animate: false});
+     // var layout = cy.elements().layout({name: 'cose', animate: false});
+     // layout.pon('layoutstop').then(function( event ){
+     //     // Once layout is complete use callback to save positions
+     //     // console.log('postlayout', cy.elements().jsons());
+     //     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+     //     sendData('/x/position', data);
+     // });
+     //
+     // layout.run();
      {% endif %}
  };
 </script>
