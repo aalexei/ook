@@ -244,12 +244,14 @@ async def setRating(request):
 async def positionUpdate(request):
 
     form = await request.form()
-    print(json.loads(form['data']), form['spaceid'], request.user.username)
+    print('position update:', json.loads(form['data']) )
 
     G = request.app.state.G
 
     space = G.getuid(form['spaceid'])
     content = space['content']
+
+    # TODO only of selected move and save
 
     for d in json.loads(form['data']):
         if d['id'] in content:

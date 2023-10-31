@@ -228,8 +228,10 @@ function runLayoutAndSave(elements, layout) {
      layout.run();
  }
 
- cy.on('dragfree', function(ev){
-     sendData('/x/position', [{id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')}]);
+ cy.on('dragfreeon', function(ev){
+     const data = cy.elements(':selected').jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+     sendData('/x/position', data );
+     // sendData('/x/position', [{id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')}]);
      // console.log('position sent');
  });
 
