@@ -149,7 +149,7 @@ async def spaceView(request):
     context = {
         "request": request,
         "elements": elements,
-        "spaceid": current_space['uid'],
+        "spaceuid": current_space['uid'],
         "spacename": current_space['name'],
         "spaces": spaces,
         "runlayout": runlayout,
@@ -248,7 +248,7 @@ async def positionUpdate(request):
 
     G = request.app.state.G
 
-    space = G.getuid(form['spaceid'])
+    space = G.getuid(form['spaceuid'])
     content = space['content']
 
     # TODO only of selected move and save
@@ -278,7 +278,7 @@ async def spaceControlView(request):
     context = {
         "request": request,
         "spacename": space['name'],
-        "spaceid": space['uid'],
+        "spaceuid": space['uid'],
     }
     return templates.TemplateResponse("space_view.html", context)
 
@@ -297,7 +297,7 @@ async def spaceControlNewName(request):
         "request": request,
     #    "spacename": space['name'],
         #"spaceid": space['uid'],
-        "spaceid": uid,
+        "spaceuid": uid,
     }
     return templates.TemplateResponse("space_edit.html", context)
 
@@ -309,7 +309,7 @@ async def spaceControlCreate(request):
 
     form = await request.form()
     new_name = form['name']
-    space_id = form['spaceid']
+    space_id = form['spaceuid']
     # TODO check authorisation
     # TODO error returns and feedback
 
@@ -350,6 +350,29 @@ async def spaceControlCreate(request):
     # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
     return response
 
+@requires('authenticated', redirect='login')
+async def spaceHideItems(request):
+    '''
+    Remove items and connected edges from space
+    '''
+    form = await request.form()
+    print('hide items:', json.loads(form['data']) )
+    space = G.getuid(form['spaceuid'])
+    content = space['content']
+    changed = False
+    for n in json.loads(form['data']):
+        # remove item from space and all edges
+        uid = n['id']
+        for item in list(content.values()):
+            if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
+                del content[item['uid']]
+                changed = True
+
+    if changed:
+        space['content'] = content
+        space.save()
+
+    return Response()
 
 @requires('authenticated', redirect='login')
 async def ItemList(request):
@@ -649,6 +672,7 @@ routes = [
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
     Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),
+    Route('/x/space/hide', spaceHideItems, methods=["POST"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),

@@ -175,7 +175,7 @@
      layout: {name: 'preset'}
  });
 
- const spaceid = "{{spaceid}}";
+ const spaceuid = "{{spaceuid}}";
  // cy.on('tap', function(ev){
  //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
  //      htmx.trigger(htmx.find('body'), "tap", {'target':target});
@@ -208,14 +208,17 @@
  // });
  //
 
+ // AJAX POST handler
+ // space uid is automatically passed in as a parameter
  function sendData(to, json_data) {
      htmx.ajax('POST', to,
                {handler: function(arg) {},
                 swap:'none',
-                values:{spaceid:spaceid, data:JSON.stringify(json_data)}
+                values:{spaceuid:spaceuid, data:JSON.stringify(json_data)}
      });
  }
 
+// Helper function to rerun the layout and store all positions
 function runLayoutAndSave(elements, layout) {
      var layout = elements.layout(layout);
      layout.pon('layoutstop').then(function( event ){
@@ -228,57 +231,68 @@ function runLayoutAndSave(elements, layout) {
      layout.run();
  }
 
+// Update positions of dragged item and all selected
+// dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
-     // Update positions of dragged item and all selected
-     // dragfreeon will only report the item pointer is on
      const data = cy.elements(':selected').jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-     // Add current item in case not selected
+     // Add current item in case item not selected when dragged
      data.push({id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
      sendData('/x/position', data );
  });
 
- // Menu items common to all
+ // Menu items common to all nodes and edges
  const basemenu = [
+     // Select this node and nearest neighbours
      { content: 'Select Nearest',
        select: function(ele){
            ele.neighborhood().select();
            ele.select();
      }},
+
+     // Remove node from space
      { content: 'Hide',
        // remove element from graph
        select: function(ele){
+           let data = [{id:ele.data("id")}];
+           sendData('/x/space/hide', data);
            ele.remove();
            // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
      }},
-     { content: 'Edit',
-       // Edit content of element
-       select: function(ele){
-           window.location.href = "/edit/"+ele.id();
+
+     // Edit node
+     // { content: 'Edit',
+     //   // Edit content of element
+     //   select: function(ele){
+     //       window.location.href = "/edit/"+ele.id();
+     // }},
+ ];
+
+ // Extra menu items common to nodes
+ const basemenu2 = [
+     // Add nearest neighbours of node
+     { content: 'Expand',
+       select: async function(ele){
+           // TODO should be called nn? Nearest Neighbours?
+           let response = await fetch('/x/expand/{{spacename}}/'+ele.id(), {});
+           let data = await response.json();
+           console.log(data);
+           // lock current elements so layout doesn't move them
+           cy.elements().lock();
+           let eles = cy.add(data);
+           runLayoutAndSave(cy.elements(), {name: 'cose'});
+           // Unlock all
+           cy.elements().unlock();
      }},
  ];
 
- const basemenu2 = [
-         { content: 'Expand',
-           // Show nearest neighbours
-           select: async function(ele){
-               // TODO should be called nn? Nearest Neighbours?
-               let response = await fetch('/x/expand/{{spacename}}/'+ele.id(), {});
-               let data = await response.json();
-               console.log(data);
-               cy.elements().lock();
-               let eles = cy.add(data);
-               runLayoutAndSave(cy.elements(), {name: 'cose'});
-               // lock current elements so layout doesn't move them
-               // cy.elements().layout({name:'cose'}).run();
-               cy.elements().unlock();
-         }},
- ];
-
+ // Menu on Document nodes
  cy.cxtmenu({
      selector: 'node[kind="Document"]',
      commands: [
          ...basemenu,
          ...basemenu2,
+
+         // Open pdf in another tab
          { content: 'PDF',
            select: function(ele){
                cy.$().unselect();
@@ -288,13 +302,7 @@ function runLayoutAndSave(elements, layout) {
          }},
  ]});
 
-
- cy.cxtmenu({
-     selector: 'edge',
-     commands: [
-         ...basemenu,
- ]});
-
+ // Menu on other nodes
  cy.cxtmenu({
      selector: 'node[kind!="Document"]',
      commands: [
@@ -302,67 +310,59 @@ function runLayoutAndSave(elements, layout) {
          ...basemenu2,
  ]});
 
+// Edge menu
+ cy.cxtmenu({
+     selector: 'edge',
+     commands: [
+         ...basemenu,
+ ]});
 
+// Background menu
  cy.cxtmenu({
      selector: 'core',
 
      commands: [
+        // Pan and Zoom view to fit all nodes
          { content: 'Fit View',
            select: function(){
                cy.fit();
          }},
 
+         // Rerun layout for all nodes
          { content: 'Lay All',
            select: function(){
                console.log( 'Run Layout' );
                runLayoutAndSave(cy.elements(), {name: 'cose'});
-               // var layout = cy.elements().layout({name: 'cose'});
-               // layout.pon('layoutstop').then(function( event ){
-               //     // Once layout is complete use callback to save positions
-               //     // console.log('postlayout', cy.elements().jsons());
-               //     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-               //     sendData('/x/position', data);
-               // });
-               // layout.run();
          }},
 
-
+         // Rerun layout on selected nodes (keeping rest fixed)
          { content: 'Lay Selected',
            select: function(){
                console.log( 'Run Layout on selected' );
-               // var layout = cy.elements().layout({name: 'cose'});
-               // layout.pon('layoutstop').then(function( event ){
-               //     // Once layout is complete use callback to save positions
-               //     // console.log('postlayout', cy.elements().jsons());
-               //     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-               //     sendData('/x/position', data);
-               // });
                let selected = cy.elements('node:unselected');
                selected.lock();
-               // eed all elements for layout to figure structure
+               // Need all elements for layout to figure structure
                runLayoutAndSave(cy.elements(), {name: 'cose'});
-               // elements.select();
-               // layout.run();
-               // elements.unlock();
                cy.elements().unlock();
                selected.select(); // TODO this doesn't select thme
-         }}
+         }},
+
+        // Remove selected nodes from space
+        { content: 'Hide Selected',
+        // remove element from graph
+        select: function(ele){
+            let selected = cy.elements(':selected');
+            const data = selected.jsons().map(D => {return {id:D.data.id};});
+            sendData('/x/space/hide', data);
+            selected.remove();
+        }},
  ]});
 
  window.onload = function() {
-    {% if runlayout %}
+ {% if runlayout %}
     // If we animate a layout need to wait till it's finished to get positions
     runLayoutAndSave(cy.elements(), {name: 'cose', animate: false});
-     // var layout = cy.elements().layout({name: 'cose', animate: false});
-     // layout.pon('layoutstop').then(function( event ){
-     //     // Once layout is complete use callback to save positions
-     //     // console.log('postlayout', cy.elements().jsons());
-     //     const data = cy.elements("node").jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-     //     sendData('/x/position', data);
-     // });
-     //
-     // layout.run();
-     {% endif %}
+ {% endif %}
  };
 </script>
 
