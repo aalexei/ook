@@ -177,7 +177,7 @@ async def detail(request):
         if n is not None:
             items.append(n)
         else:
-            logging.warn(f'Item {id} not in DB')
+            logging.warning(f'Item {id} not in DB')
 
     # print(request.app.state, request.state)
     # Depending on exactly what is selected we display different info
@@ -427,14 +427,20 @@ async def ItemListChange(request):
 async def expand(request):
 
     uid = request.path_params.get('uid',None)
+    space_name = request.path_params.get('spacename',None)
 
     G = request.app.state.G
     node = G.getuid(uid)
 
-    print(uid)
+    space = getSpace(G, request.user.username, space_name)
+
+    # TODO get space and append to that also.
     data = []
 
-    for e in node.inE():
+    def addEdgeAndNode(e,n,data,content):
+        '''
+        Helper function to add edge and node
+        '''
         datum = {
             'id':e['uid'],
             'kind':e['kind'],
@@ -443,32 +449,41 @@ async def expand(request):
             'label': e['kind'],
         }
         data.append({'data':datum})
-        n = e.start
+        if e['uid'] not in content:
+            content[e['uid']] = {
+                'obj': 'edge',
+                'uid': e['uid'],
+                'kind': e['kind'],
+                'source': e['startuid'],
+                'target': e['enduid'],
+            }
+
         datum = {
             'id':n['uid'],
             'kind':n['kind'],
             'label': util.defaultNodeLabel(n),
         }
         data.append({'data':datum})
+        if n['uid'] not in content:
+            content[n['uid']] = {
+                'obj': 'node',
+                'kind': n['kind'],
+                'uid': n['uid'],
+                'x': 0.0,
+                'y': 0.0,
+            }
+
+    content = space['content']
+
+    for e in node.inE():
+        addEdgeAndNode(e, e.start, data, content)
 
     for e in node.outE():
-        datum = {
-            'id':e['uid'],
-            'kind':e['kind'],
-            'source':e['startuid'],
-            'target':e['enduid'],
-            'label': e['kind'],
-        }
-        data.append({'data':datum})
-        n = e.end
-        datum = {
-            'id':n['uid'],
-            'kind':n['kind'],
-            'label': n['kind'],
-            'label': util.defaultNodeLabel(n),
-        }
-        data.append({'data':datum})
+        addEdgeAndNode(e, e.end, data, content)
 
+    space['content'] = content
+
+    space.save()
 
     return JSONResponse(data)
 
@@ -626,7 +641,7 @@ routes = [
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route('/x/detail', detail, methods=["GET","POST"]),
-    Route('/x/expand/{uid}', expand, methods=["GET"]),
+    Route('/x/expand/{spacename}/{uid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
     Route('/x/space/view/{name}', spaceControlView, methods=["GET"]),
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),

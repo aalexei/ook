@@ -235,8 +235,9 @@ function runLayoutAndSave(elements, layout) {
 
  // Menu items common to all
  const basemenu = [
-     { content: 'Select',
+     { content: 'Select Nearest',
        select: function(ele){
+           ele.neighborhood().select();
            ele.select();
      }},
      { content: 'Hide',
@@ -257,13 +258,14 @@ function runLayoutAndSave(elements, layout) {
            // Show nearest neighbours
            select: async function(ele){
                // TODO should be called nn? Nearest Neighbours?
-               let response = await fetch('/x/expand/'+ele.id(), {});
+               let response = await fetch('/x/expand/{{spacename}}/'+ele.id(), {});
                let data = await response.json();
                console.log(data);
-               // lock current elements so layout doesn't move them
                cy.elements().lock();
                let eles = cy.add(data);
-               cy.elements().layout({name:'cose'}).run();
+               runLayoutAndSave(cy.elements(), {name: 'cose'});
+               // lock current elements so layout doesn't move them
+               // cy.elements().layout({name:'cose'}).run();
                cy.elements().unlock();
          }},
  ];
@@ -344,8 +346,8 @@ function runLayoutAndSave(elements, layout) {
  ]});
 
  window.onload = function() {
-     {% if runlayout %}
-     // If we animate a layout need to wait till it's finished to get positions
+    {% if runlayout %}
+    // If we animate a layout need to wait till it's finished to get positions
     runLayoutAndSave(cy.elements(), {name: 'cose', animate: false});
      // var layout = cy.elements().layout({name: 'cose', animate: false});
      // layout.pon('layoutstop').then(function( event ){
