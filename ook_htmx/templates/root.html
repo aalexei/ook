@@ -229,10 +229,12 @@ function runLayoutAndSave(elements, layout) {
  }
 
  cy.on('dragfreeon', function(ev){
+     // Update positions of dragged item and all selected
+     // dragfreeon will only report the item pointer is on
      const data = cy.elements(':selected').jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+     // Add current item in case not selected
+     data.push({id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
      sendData('/x/position', data );
-     // sendData('/x/position', [{id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')}]);
-     // console.log('position sent');
  });
 
  // Menu items common to all
