@@ -3,6 +3,6 @@
     <button class="btn btn-sm" hx-get="/x/space/new/" hx-target="#spacecontrol">New</button>
     <button class="btn btn-sm" hx-get="/x/space/new/{{spaceuid}}" hx-target="#spacecontrol">Duplicate</button>
     {% if spacename != "Scratch" %}
-    <button class="btn btn-ghost btn-sm">Delete</button>
+    <button hx-delete="/x/space/delete/{{spaceuid}}" hx-confirm="Delete space '{{spacename}}'?" class="btn btn-ghost btn-sm">Delete</button>
     {% endif %}
 </div>

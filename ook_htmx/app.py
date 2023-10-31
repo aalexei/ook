@@ -350,6 +350,19 @@ async def spaceControlCreate(request):
     # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
     return response
 
+
+@requires('authenticated', redirect='login')
+async def spaceControlDelete(request):
+    G = request.app.state.G
+    uid = request.path_params.get('uid','')
+
+    space = G.getuid(uid)
+    space.delete(disconnect=True)
+
+    response = Response()
+    response.headers['HX-Redirect'] = '/space/'
+    return response
+
 @requires('authenticated', redirect='login')
 async def spaceHideItems(request):
     '''
@@ -672,6 +685,7 @@ routes = [
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
     Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),
+    Route('/x/space/delete/{uid}', spaceControlDelete, methods=["DELETE"]),
     Route('/x/space/hide', spaceHideItems, methods=["POST"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
