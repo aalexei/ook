@@ -464,13 +464,12 @@ async def ItemListChange(request):
 
 async def expand(request):
 
-    uid = request.path_params.get('uid',None)
-    space_name = request.path_params.get('spacename',None)
+    node_uid = request.path_params.get('nodeuid',None)
+    space_uid = request.path_params.get('spaceuid',None)
 
     G = request.app.state.G
-    node = G.getuid(uid)
-
-    space = getSpace(G, request.user.username, space_name)
+    node = G.getuid(node_uid)
+    space = G.getuid(space_uid)
 
     # TODO get space and append to that also.
     data = []
@@ -679,7 +678,7 @@ routes = [
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route('/x/detail', detail, methods=["GET","POST"]),
-    Route('/x/expand/{spacename}/{uid}', expand, methods=["GET"]),
+    Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
     Route('/x/space/view/{name}', spaceControlView, methods=["GET"]),
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),

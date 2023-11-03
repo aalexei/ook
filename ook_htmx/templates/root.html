@@ -273,7 +273,7 @@ function runLayoutAndSave(elements, layout) {
      { content: 'Expand',
        select: async function(ele){
            // TODO should be called nn? Nearest Neighbours?
-           let response = await fetch('/x/expand/{{spacename}}/'+ele.id(), {});
+           let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
            let data = await response.json();
            console.log(data);
            // lock current elements so layout doesn't move them
