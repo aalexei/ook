@@ -1,5 +1,13 @@
 {% extends "detail_base.html" %}
 
 {% block detail_content %}
-<p><i>Generic view for</i> {{ item }}</p>
+<div>
+    <span class="text-xl italic text-yellow-50">
+        Missing: {{ item['citekey'] }}
+    </span>
+    <span>
+        {{ item['reference'] }}
+    </span>
+</div>
+<div>Cited by: {{item.get('var_cite_count',0)}}</div>
 {% endblock %}

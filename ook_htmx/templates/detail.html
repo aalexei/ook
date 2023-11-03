@@ -1,15 +1,83 @@
-<div class="p-4">
+<div>
 {% if items|length==1 %}
 {% set item = items[0] %}
-    {% if item['kind']=='Document' %}
-    <h3 class="text-xl">{{ item['title'] }}</h3>
-        <p><b>{{ item.get('date',[0])[0] }}</b></p>
-        {% elif item['kind']=='Group' %}
-        Label: <i>{{item['name']}}</i>
-        {% else %}
-        Detail for {{item}}
-        {% endif %}
+{% if item['kind']=='Document' %}
+<div class="text-xl italic text-yellow-50">
+    <span class="btn btn-sm badge" onclick="navigator.clipboard.writeText('{{item['citekey']}}')">
+        {{item['citekey']}}
+    </span>
+    {{ item['title'] }}
+</div>
+<div>{% for author in item['_authors'] %}
+    <span>{{ author['full'] }}</span>{{ ", " if not loop.last else "" }}
+    {% endfor %}
+    {{ item['_ref']['name'] }} {{item['_ref']['ref'] | safe }} </div>
+<form id="rating_{{item['uid']}}" hx-post="/x/rating" hx-swap="outerHTML" hx-trigger='click'  class="rating rating-sm">
+    <input type="hidden" name="uid" value="{{item['uid']}}"/>
+    <input type="radio" name="rating" value="0" class="rating-hidden" {% if item.get('rating',0)==0 %} checked {% endif %}  />
+    {% for i in range(1,6) %}
+    <input type="radio" name="rating" value="{{i}}" class="mask mask-star-2 bg-orange-400" {% if item.get('rating',0)==i %} checked {% endif %}  />
+    {% endfor %}
+</form>
+{% elif item['kind']=='Group' %}
+        <div class="text-xl italic text-yellow-50">
+            Group: {{ item['name'] }}
+        </div>
+        <div>Papers: {{item.get('var_doc_count',0)}}</div>
+        {{ item['fgcolor'] }} {{ item['bgcolor'] }}
+
+
+{% elif item['kind']=='Missing' %}
+        <div>
+            <span class="text-xl italic text-yellow-50">
+                Missing: {{ item['citekey'] }}
+            </span>
+            <span>
+                {{ item['reference'] }}
+            </span>
+        </div>
+        <div>Cited by: {{item.get('var_cite_count',0)}}</div>
+
+
+{% elif item['kind']=='Source' %}
+        <div class="text-xl italic text-yellow-50">
+            Source: {{ item['name'] }}
+        </div>
+        <div>Papers: {{item.get('var_doc_count',0)}}</div>
+
+
+{% elif item['kind']=='Person' %}
+        <div class="text-xl italic text-yellow-50">
+            {% for n in item['given'] %}<span>{{ n }}</span> {% endfor %} <span>{{ item['family'] }}</span>
+        </div>
+        <div>Papers: {{item.get('var_doc_count',0)}}</div>
+
+
 {% else %}
-List {{items}}
+        Detail for {{item}}
+{% endif %}
+<div class="flex flex-wrap gap-x-2">
+    {% for nn in item['_neighbourhood'] %}
+    <div class="flex items-center">
+        <input type="checkbox" class="checkbox checkbox-xs"  {% if nn.present %} checked {% endif %}/>
+        <div>{% if nn.direction==1 %}▶{% else %}◀{% endif %}</div>
+        <div>{{ nn.edge['kind'] }}:{{ nn.node['kind'] }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<ul>
+{% for item in items %}
+    {% if item['kind'] == 'Document' %}
+    <li><span class="badge badge-ghost">D</span> {{ item['title'] }}</li>
+    {% elif item['kind'] == 'Group' %}
+    <li><span class="badge badge-ghost">G</span> {{ item['name'] }}</li>
+    {% elif 'startuid' in item %}
+    <li><span class="badge badge-ghost">E</span> {{ item['kind'] }}</li>
+    {% else %}
+    <li><span class="badge badge-ghost">O</span> {{ item }}</li>
+    {% endif %}
+{% endfor %}
+</ul>
 {% endif %}
 </div>

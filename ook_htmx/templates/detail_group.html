@@ -1,5 +1,9 @@
 {% extends "detail_base.html" %}
 
 {% block detail_content %}
-Group: <i>{{ item['name'] }}</i>
+<div class="text-xl italic text-yellow-50">
+    Group: {{ item['name'] }}
+</div>
+<div>Papers: {{item.get('var_doc_count',0)}}</div>
+{{ item['fgcolor'] }} {{ item['bgcolor'] }}
 {% endblock %}

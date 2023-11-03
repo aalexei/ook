@@ -34,7 +34,6 @@ import util
 #AUTOLOGINUSER = None
 AUTOLOGINUSER = "alexei@entropy.energy"
 
-
 logger = logging.getLogger()
 handler = logging.FileHandler('/tmp/ook.log')
 formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
@@ -152,6 +151,7 @@ async def spaceView(request):
         "spaceuid": current_space['uid'],
         "spacename": current_space['name'],
         "spaces": spaces,
+        "stats": G.stats,
         "runlayout": runlayout,
     }
     return templates.TemplateResponse(template, context)
@@ -165,62 +165,89 @@ async def test_click(request):
 
 @requires('authenticated', redirect='login')
 async def detail(request):
-    #nid = request.query_params.get('selected', None)
     form = await request.form()
     ids = form['selected'].split(',')
 
     # Grab list of items if in DB
     G = request.app.state.G
+
+    space = G.getuid(form['spaceuid'])
+
     items = []
     for id in ids:
         n = G.getuid(id)
         if n is not None:
+            util.enhanceItem(n)
+            for i in n['_neighbourhood']:
+                if i.node['uid'] in space['content']:
+                    i.present=True
             items.append(n)
         else:
             logging.warning(f'Item {id} not in DB')
 
-    # print(request.app.state, request.state)
-    # Depending on exactly what is selected we display different info
-
-    # Single item views, attach extra info as necessary
-    if len(items) == 1:
-        item = items[0]
-        kind = item['kind']
-
-        if kind == 'Document':
-            item['_authors'] = ook.getAuthorList(item)
-            item['_ref'] = ook.formatReference(item)
-            template = "detail_document.html"
-            # context['authors'] = ook.getAuthorList(item)
-            # print(context['authors'])
-
-        elif kind == 'Person':
-            template = "detail_person.html"
-
-        elif kind == 'Group':
-            template = "detail_group.html"
-
-        elif kind == 'File':
-            template = "detail_file.html"
-
-        elif kind == 'Source':
-            template = "detail_source.html"
-
-        elif kind == 'Missing':
-            template = "detail_missing.html"
-
-        else:
-            template = "detail_item.html"
-
-        context = {"request": request, "item": item}
-
-    else:
-        context = {"request": request, "items": items}
-        template = "detail_items.html"
-    #print(nid, form)
-    #print(request.path_params, request.headers, request.url)
-    #print(await request.form())
+    context = {"request": request, "items": items}
+    template = "detail.html"
     return templates.TemplateResponse(template, context)
+
+# @requires('authenticated', redirect='login')
+# async def detail2(request):
+#     #nid = request.query_params.get('selected', None)
+#     form = await request.form()
+#     ids = form['selected'].split(',')
+
+#     # Grab list of items if in DB
+#     G = request.app.state.G
+#     items = []
+#     for id in ids:
+#         n = G.getuid(id)
+#         if n is not None:
+#             items.append(n)
+#         else:
+#             logging.warning(f'Item {id} not in DB')
+
+#     # print(request.app.state, request.state)
+#     # Depending on exactly what is selected we display different info
+
+#     # Single item views, attach extra info as necessary
+#     if len(items) == 1:
+#         item = items[0]
+#         kind = item['kind']
+
+#         util.enhanceItem(item)
+#         if kind == 'Document':
+#             item['_authors'] = ook.getAuthorList(item)
+#             item['_ref'] = ook.formatReference(item)
+#             template = "detail_document.html"
+#             # context['authors'] = ook.getAuthorList(item)
+#             # print(context['authors'])
+
+#         elif kind == 'Person':
+#             template = "detail_person.html"
+
+#         elif kind == 'Group':
+#             template = "detail_group.html"
+
+#         elif kind == 'File':
+#             template = "detail_file.html"
+
+#         elif kind == 'Source':
+#             template = "detail_source.html"
+
+#         elif kind == 'Missing':
+#             template = "detail_missing.html"
+
+#         else:
+#             template = "detail_item.html"
+
+#         context = {"request": request, "item": item}
+
+#     else:
+#         context = {"request": request, "items": items}
+#         template = "detail_items.html"
+#     #print(nid, form)
+#     #print(request.path_params, request.headers, request.url)
+#     #print(await request.form())
+#     return templates.TemplateResponse(template, context)
 
 
 @requires('authenticated', redirect='login')

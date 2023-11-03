@@ -79,6 +79,17 @@
         {% endif %}
         {% endfor %}
     </ul>
+    <div class="divider">Stats</div>
+    <div class="stats shadow">
+        <div class="stat">
+            <div class="stat-title">Nodes</div>
+            <div class="stat-value">{{ stats['Total nodes'] }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Edges</div>
+            <div class="stat-value">{{ stats['Total edges'] }}</div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
@@ -186,7 +197,7 @@
      var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
      console.log('select', selected);
-     htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected}})
+     htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
      //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 
@@ -194,7 +205,7 @@
      var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
      console.log('select', selected);
-     htmx.ajax('POST', '/x/detail', {target:'#dummy', values:{selected:selected}})
+     htmx.ajax('POST', '/x/detail', {target:'#dummy', values:{selected:selected, spaceuid:spaceuid}})
      //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 

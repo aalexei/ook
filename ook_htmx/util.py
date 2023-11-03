@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-
+from ook_core import ook
 import string
 
 def defaultNodeLabel(n):
@@ -31,3 +31,32 @@ def cleanTitle(text):
     punc = """ !"#$%&()*+,-./:;<=>?@[\]^_`{|}~."""
     allowed = string.ascii_letters+string.digits+punc
     return ''.join(x for x in text if x in allowed)
+
+class Link:
+
+    def __init__(self, edge=None, node=None, direction=0, present=False):
+        self.node = node
+        self.edge = edge
+        self.direction = direction
+        self.present = False
+
+def enhanceItem(item):
+    '''
+    Add extra info to node or edge
+    '''
+    G = item.graph
+    kind = item['kind']
+
+    # neighbourhood
+    neighbourhood = []
+    if 'startuid' not in item:
+        for e in item.inE():
+            neighbourhood.append(Link(e, e.start, -1))
+        for e in item.outE():
+            neighbourhood.append(Link(e, e.end, 1))
+    item['_neighbourhood'] = neighbourhood
+
+    # spcialised info
+    if kind == 'Document':
+        item['_authors'] = ook.getAuthorList(item)
+        item['_ref'] = ook.formatReference(item)
