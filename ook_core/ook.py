@@ -124,7 +124,7 @@ def makeCitekey(node):
     year = node.get('date', [0])[0]
     if year == 0:
         year = '_'
-       
+
     author=''
     try:
         if 'author' in node:
@@ -378,11 +378,11 @@ def getAnnotatedOrSelf(fnode):
         return fnode
 
 
-def getSpaces(unode):
+def getSpaces(user_node):
     '''
-    get User's spaces. If default space is missing, create it.
+    Get User's spaces. If scratch space is missing, create it.
     '''
-    spaces = unode.outN('n.kind = "Space"')
+    spaces = user_node.outN('n.kind = "Space"')
     scratch = None
     ordered_spaces = []
     for space in spaces:
@@ -390,15 +390,15 @@ def getSpaces(unode):
             if scratch is None:
                 scratch = space
             else:
-                raise Exception(f'Multiple Scratch spaces for user {unode["uid"]}')
+                raise Exception(f'Multiple Scratch spaces for user {user_node["uid"]}')
         else:
             ordered_spaces.append(space)
 
     if scratch is None:
         # Create scratch space
-        scratch = unode.graph.Node('Space', name='Scratch')
+        scratch = user_node.graph.Node('Space', name='Scratch')
         scratch.save()
-        unode.graph.Edge(unode, 'Has', scratch).save()
+        user_node.graph.Edge(user_node, 'Has', scratch).save()
 
     ordered_spaces.insert(0, scratch)
     return ordered_spaces
@@ -546,7 +546,7 @@ def fetchMeta(dnode, save=True):
         dnode.save()
 
     return {'status':'ok'}
-    
+
 
 def copyMetaKeys(fnode, dnode):
     '''
@@ -653,7 +653,7 @@ def addFileStats(filenode, source):
 
     # Used on file import
     # Also used to update stats after annotation
-   
+
     ext = source.suffix.lower()
     filenode['ext'] = ext
 
@@ -1267,7 +1267,7 @@ def updatePostEdit(node):
         for n in node.outN('n.kind = "File"'):
             updateVarFile(n)
             n.save()
-       
+
         updateVarDocument(node)
         node.save()
         node.updatefts(**ftsDocument(node))
