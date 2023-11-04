@@ -34,11 +34,15 @@ import util
 #AUTOLOGINUSER = None
 AUTOLOGINUSER = "alexei@entropy.energy"
 
+# Application level logging?
 logger = logging.getLogger()
-handler = logging.FileHandler('/tmp/ook.log')
-formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
-handler.setFormatter(formatter)
-logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)
+
+# logger = logging.getLogger()
+# handler = logging.FileHandler('/tmp/ook.log')
+# formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
+# handler.setFormatter(formatter)
+# logger.addHandler(handler)
 
 templates = Jinja2Templates(directory='templates')
 config = Config('.env')
@@ -275,16 +279,18 @@ async def setRating(request):
 async def positionUpdate(request):
 
     form = await request.form()
-    print('position update:', json.loads(form['data']) )
+    data = json.loads(form['data'])
+
+    logging.debug('position update: %s', str(data))
 
     G = request.app.state.G
 
-    space = G.getuid(form['spaceuid'])
+    space = G.getuid(data['spaceuid'])
     content = space['content']
 
     # TODO only of selected move and save
 
-    for d in json.loads(form['data']):
+    for d in data['positions']:
         if d['id'] in content:
             content[d['id']]['x'] = d['x']
             content[d['id']]['y'] = d['y']

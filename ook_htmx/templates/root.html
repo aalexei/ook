@@ -199,17 +199,15 @@
  cy.on('select', function(ev){
      let selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
-     console.log('select', selected);
+     console.log('select event', selected);
      htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
-     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  });
 
  cy.on('unselect', function(ev){
      let selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
-     console.log('select', selected);
-     htmx.ajax('POST', '/x/detail', {target:'#dummy', values:{selected:selected, spaceuid:spaceuid}})
-     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+     console.log('unselect event', selected);
+     htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
  });
 
  // cy.on('dblclick', function(ev){
@@ -221,16 +219,6 @@
  //     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
  // });
  //
-
- // AJAX POST handler
- // space uid is automatically passed in as a parameter
- function sendData(to, json_data) {
-     htmx.ajax('POST', to,
-               {handler: function(arg) {},
-                swap:'none',
-                values:{spaceuid:spaceuid, data:JSON.stringify(json_data)}
-     });
- }
 
  // AJAX POST handler
  // data will be encoded in 'data' field as json string
@@ -249,8 +237,8 @@ function runLayoutAndSave(elements, layoutdetail) {
          // Once layout is complete use callback to save positions
          // console.log('postlayout', cy.elements().jsons());
          // TODO filter out only nodes?
-         let data = elements.jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
-         sendData('/x/position', data);
+         let positions = elements.filter('node').map(D => {return {id:D.data().id, x:D.position().x, y:D.position().y}});
+         postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
      });
      layout.run();
  }
@@ -258,10 +246,10 @@ function runLayoutAndSave(elements, layoutdetail) {
 // Update positions of dragged item and all selected
 // dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
-     let data = cy.elements(':selected').jsons().map(D => {return {id:D.data.id, x:D.position.x, y:D.position.y};});
+     let positions = cy.nodes(':selected').map(D => {return {id:D.data().id, x:D.position().x, y:D.position().y}});
      // Add current item in case item not selected when dragged
-     data.push({id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
-     sendData('/x/position', data );
+     positions.push({id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
+     postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
  });
 
  // Menu items common to all nodes and edges
@@ -300,19 +288,9 @@ function runLayoutAndSave(elements, layoutdetail) {
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
            let data = await response.json();
-           // console.log(data);
-           // lock current elements so layout doesn't move them
-           // cy.elements().lock();
-           // let fixed2 = cy.elements().jsons().map(D => {return {nodeId:D.data.id, position:{x:D.position.x, y:D.position.y}}});
            let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:{x:D.position().x, y:D.position().y}}});
-           // let eles = cy.add(data);
            cy.add(data);
-           // runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
-           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
-           // this locks it up:
-           // runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
-           // Unlock all
-           //cy.elements().unlock();
+           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
      }},
  ];
 
@@ -370,14 +348,10 @@ function runLayoutAndSave(elements, layoutdetail) {
          { content: 'Lay Selected',
            select: function(){
                console.log( 'Run Layout on selected' );
-               //let selected = cy.elements('node:unselected');
-               //selected.lock();
                let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:{x:D.position().x, y:D.position().y}}});
-               // let fixed = selected.jsons().map(D => {return {nodeId:D.data.id, position:{x:D.position.x, y:D.position.y}}});
                // Need all elements for layout to figure structure
                runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
-               // cy.elements().unlock();
-               //selected.select(); // TODO this doesn't select thme
+               //selected.select(); // TODO this doesn't select them, need to be run after layout save?
          }},
 
         // Remove selected nodes from space
@@ -385,16 +359,11 @@ function runLayoutAndSave(elements, layoutdetail) {
         // remove element from graph
         select: function(ele){
             let selected = cy.elements(':selected');
-            //const data = selected.jsons().map(D => {return {id:D.data.id};});
-            // const data = selected.jsons().map(D => {return D.data.id});
-            // let items = selected.jsons().map(D => {return D.data.id});
-            let items = selected.jsons().map(D => D.data.id);
-            // console.log(data);
-            // sendData('/x/space/hide', items);
+            let items = selected.map(D => D.data().id);
             postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});
             selected.remove();
         }},
-            ]});
+    ]});
 
  window.onload = function() {
  {% if runlayout %}
