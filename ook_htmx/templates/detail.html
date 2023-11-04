@@ -58,9 +58,8 @@
 {% endif %}
 <div class="flex flex-wrap gap-x-2">
     {% for nn in item['_neighbourhood'] %}
-    <div class="flex items-center btn btn-xs" hx-vals="js:{items:['{{ nn.node['uid'] }}'], spaceuid:'{{ spaceuid }}'}"
-    hx-post="/x/space/hide" >
-        <!-- <input type="checkbox" class="checkbox checkbox-xs"  {% if nn.present %} checked {% endif %}/> -->
+    <div class="flex items-center btn btn-xs" hx-vals="js:{item:'{{ nn.node['uid'] }}', spaceuid:'{{ spaceuid }}'}"
+    hx-post="/x/space/toggle" hx-swap="none">
         {% if nn.present %}
         <div class="mr-1">
         {% if nn.direction==1 %}

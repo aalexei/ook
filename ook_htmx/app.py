@@ -2,7 +2,7 @@
 import uvicorn
 import argparse, logging
 from pathlib import Path
-import sys, time
+import sys, time, random
 import json
 from starlette.applications import Starlette
 from starlette.config import Config
@@ -398,19 +398,20 @@ async def spaceControlDelete(request):
 async def spaceHideItems(request):
     '''
     Remove items and connected edges from space
-    Expects form with
+    Expects form with json 'data' field with:
     - spaceuid: the uid of the space
-    - items: JSON list of uids for items to hide
+    - items: list of uids for items to hide
     '''
+    G = request.app.state.G
     form = await request.form()
-    print(form)
-    items = form.getlist('items')
-    spaceuid = form['spaceuid']
+    # print(form)
+    # items = form.getlist('items')
+    # spaceuid = form['spaceuid']
     # print('items:',form.getlist('items'))
-    # data = json.loads(form['data'])
-    # print(data)
-    # spaceuid = data['spaceuid']
-    # items = data['items']
+    data = json.loads(form['data'])
+    print("Received data:", data)
+    spaceuid = data['spaceuid']
+    items = data['items']
 
     space = G.getuid(spaceuid)
     content = space['content']
@@ -427,6 +428,53 @@ async def spaceHideItems(request):
         space.save()
 
     return Response()
+
+@requires('authenticated', redirect='login')
+async def spaceToggleItem(request):
+    '''
+    Toggle item and connected edges from space
+    Expects form with fields:
+    - spaceuid: the uid of the space
+    - item: uid of item
+    '''
+    G = request.app.state.G
+    form = await request.form()
+    print(form)
+    spaceuid = form['spaceuid']
+    uid = form['item']
+
+    space = G.getuid(spaceuid)
+    content = space['content']
+
+    changed = False
+    if uid in content:
+        # Remove item and edges
+        print('Remove item')
+        pass
+    else:
+        # Add item and edge? Which edge?
+        print('Add item')
+        pass
+
+    # content = space['content']
+    # changed = False
+    # for uid in items:
+    #     # remove item from space and all edges
+    #     for item in list(content.values()):
+    #         if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
+    #             del content[item['uid']]
+    #             changed = True
+
+    # Update space content
+    if changed:
+        space['content'] = content
+        space.save()
+        # TODO update graphs
+
+    # TODO return updated button
+    # actually if reselect it would update the detail
+    return Response()
+
 
 @requires('authenticated', redirect='login')
 async def ItemList(request):
@@ -547,8 +595,8 @@ async def expand(request):
                 'obj': 'node',
                 'kind': n['kind'],
                 'uid': n['uid'],
-                'x': 0.0,
-                'y': 0.0,
+                'x': random.uniform(-10.0, 10.0),
+                'y': random.uniform(-10.0, 10.0),
             }
 
     content = space['content']
@@ -560,7 +608,7 @@ async def expand(request):
         addEdgeAndNode(e, e.end, data, content)
 
     space['content'] = content
-
+    print('data', data)
     space.save()
 
     return JSONResponse(data)
@@ -727,6 +775,7 @@ routes = [
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),
     Route('/x/space/delete/{uid}', spaceControlDelete, methods=["DELETE"]),
     Route('/x/space/hide', spaceHideItems, methods=["POST"]),
+    Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
