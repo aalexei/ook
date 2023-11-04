@@ -58,9 +58,24 @@
 {% endif %}
 <div class="flex flex-wrap gap-x-2">
     {% for nn in item['_neighbourhood'] %}
-    <div class="flex items-center">
-        <input type="checkbox" class="checkbox checkbox-xs"  {% if nn.present %} checked {% endif %}/>
-        <div>{% if nn.direction==1 %}▶{% else %}◀{% endif %}</div>
+    <div class="flex items-center btn btn-xs" hx-vals="js:{items:['{{ nn.node['uid'] }}'], spaceuid:'{{ spaceuid }}'}"
+    hx-post="/x/space/hide" >
+        <!-- <input type="checkbox" class="checkbox checkbox-xs"  {% if nn.present %} checked {% endif %}/> -->
+        {% if nn.present %}
+        <div class="mr-1">
+        {% if nn.direction==1 %}
+            <svg width="13.618034px" height="13.618034px" viewBox="0 0 13.618034 13.618034" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"> <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"> <polygon id="Path-Copy-3" stroke="#808080" fill="#808080" points="0.5 0.809016994 0.5 12.809017 12.5 6.80901699"></polygon> </g> </svg>
+        {% else %}
+            <svg width="13.618034px" height="13.618034px" viewBox="0 0 13.618034 13.618034" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"> <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"> <polygon id="Path-Copy-2" stroke="#808080" fill="#808080" transform="translate(7.118, 6.809) scale(-1, 1) translate(-7.118, -6.809)" points="1.11803399 0.809016994 1.11803399 12.809017 13.118034 6.80901699"></polygon> </g> </svg>
+        {% endif %}</div>
+        {% else %}
+        <div class="mr-1">
+        {% if nn.direction==1 %}
+            <svg width="13.618034px" height="13.618034px" viewBox="0 0 13.618034 13.618034" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"> <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"> <polygon id="Path" stroke="#808080" points="0.5 0.809016994 0.5 12.809017 12.5 6.80901699"></polygon> </g> </svg>
+        {% else %}
+            <svg width="13.618034px" height="13.618034px" viewBox="0 0 13.618034 13.618034" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"> <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"> <polygon id="Path-Copy" stroke="#808080" transform="translate(7.118, 6.809) scale(-1, 1) translate(-7.118, -6.809)" points="1.11803399 0.809016994 1.11803399 12.809017 13.118034 6.80901699"></polygon> </g> </svg>
+        {% endif %}</div>
+        {% endif %}
         <div>{{ nn.edge['kind'] }}:{{ nn.node['kind'] }}</div>
     </div>
     {% endfor %}

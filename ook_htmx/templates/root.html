@@ -229,6 +229,14 @@
      });
  }
 
+ function postData(to, json_data) {
+     htmx.ajax('POST', to,
+               {handler: function(arg) {},
+                swap:'none',
+                values:{data:JSON.stringify(json_data)},
+     });
+ }
+
 // Helper function to rerun the layout and store all positions
 function runLayoutAndSave(elements, layout) {
      var layout = elements.layout(layout);
@@ -264,8 +272,9 @@ function runLayoutAndSave(elements, layout) {
      { content: 'Hide',
        // remove element from graph
        select: function(ele){
-           let data = [{id:ele.data("id")}];
-           sendData('/x/space/hide', data);
+           // let data = [{id:ele.data("id")}];
+           let data = {spaceuid:spaceuid, items:[ele.data("id")]};
+           postData('/x/space/hide', data);
            ele.remove();
            // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
      }},
@@ -363,11 +372,14 @@ function runLayoutAndSave(elements, layout) {
         // remove element from graph
         select: function(ele){
             let selected = cy.elements(':selected');
-            const data = selected.jsons().map(D => {return {id:D.data.id};});
-            sendData('/x/space/hide', data);
+            //const data = selected.jsons().map(D => {return {id:D.data.id};});
+            // const data = selected.jsons().map(D => {return D.data.id});
+            let items = selected.jsons().map(D => {return D.data.id});
+            // console.log(data);
+            sendData('/x/space/hide', items);
             selected.remove();
         }},
- ]});
+            ]});
 
  window.onload = function() {
  {% if runlayout %}

@@ -185,7 +185,11 @@ async def detail(request):
         else:
             logging.warning(f'Item {id} not in DB')
 
-    context = {"request": request, "items": items}
+    context = {
+        "request": request,
+        "items": items,
+        "spaceuid": space['uid'],
+    }
     template = "detail.html"
     return templates.TemplateResponse(template, context)
 
@@ -394,15 +398,25 @@ async def spaceControlDelete(request):
 async def spaceHideItems(request):
     '''
     Remove items and connected edges from space
+    Expects form with
+    - spaceuid: the uid of the space
+    - items: JSON list of uids for items to hide
     '''
     form = await request.form()
-    print('hide items:', json.loads(form['data']) )
-    space = G.getuid(form['spaceuid'])
+    print(form)
+    items = form.getlist('items')
+    spaceuid = form['spaceuid']
+    # print('items:',form.getlist('items'))
+    # data = json.loads(form['data'])
+    # print(data)
+    # spaceuid = data['spaceuid']
+    # items = data['items']
+
+    space = G.getuid(spaceuid)
     content = space['content']
     changed = False
-    for n in json.loads(form['data']):
+    for uid in items:
         # remove item from space and all edges
-        uid = n['id']
         for item in list(content.values()):
             if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
                 del content[item['uid']]
