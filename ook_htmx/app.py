@@ -4,6 +4,7 @@ import argparse, logging
 from pathlib import Path
 import sys, time, random
 import json
+import base64
 from starlette.applications import Starlette
 from starlette.config import Config
 from starlette.exceptions import HTTPException
@@ -673,6 +674,63 @@ async def PDF(request):
     }
     return templates.TemplateResponse("adobepdf.html", context)
 
+@requires('authenticated', redirect='login')
+async def PDFsave(request):
+
+    form = await request.form()
+    uid = form['file_uid']
+    print(form['file_uid'])
+
+    G = request.app.state.G
+    fnode = G.getuid(uid)
+
+    if fnode is None:
+        logging.error(f"UID of annotated file {fnode} not in DB!")
+        return Response()
+
+    # Check node is an annotated file
+    ine = fnode.inE('e.kind = "Annotated"')
+    # if len(ine)==0:
+    #     # this is not an annotated file
+    #     outN = fnode.outN('e.kind = "Annotated"').one
+    #     if outN is not None:
+    #         # go to annotated file
+    #         logging.debug("Adjusting to child annotated file")
+    #         fnode = outN
+    #     else:
+    #         # create new annotated file
+    #         logging.info("Creating new child annotated file")
+
+    #         fpath = G.filepath(fnode)
+    #         # first copy filenode under new uid
+    #         out = ook.addFile(G, fpath, allow_duplicates=True)
+    #         if out['status'] == 'error':
+    #             logging.warning("Unable to add annotation copy, error %s", out['error'])
+    #             return Response()
+
+    #         anode = out['node']
+    #         G.Edge(fnode,'Annotated',anode).save()
+
+    #         # now treat new file as the target
+    #         fnode = anode
+    # else:
+    #     logging.info(f'Saving annotations into node {fnode}')
+
+    # fpath = G.filepath(fnode)
+
+    #fp = fpath.open('wb')
+    fp = Path('/tmp/test.pdf').open('wb')
+    content = base64.b64decode(form['file_content'])
+    fp.write(content)
+    fp.close()
+
+    #ook.addFileStats(fnode, fpath)
+
+    #fnode.save()
+
+    #ook.updatePostEdit(fnode)
+
+    return Response()
 
 async def login(request):
     """
@@ -786,6 +844,7 @@ routes = [
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
     Route('/file/{uid}', endpoint=serveFile),
+    Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route('/pdf/{uid}', endpoint=PDF),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
