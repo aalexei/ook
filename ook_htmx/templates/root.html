@@ -288,7 +288,8 @@ function runLayoutAndSave(elements, layoutdetail) {
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
            let data = await response.json();
-           let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:{x:D.position().x, y:D.position().y}}});
+           let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
+           //console.log(ele.position());
            cy.add(data);
            runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
      }},
@@ -337,21 +338,21 @@ function runLayoutAndSave(elements, layoutdetail) {
                cy.fit();
          }},
 
-         // Rerun layout for all nodes
-         { content: 'Lay All',
+         // Rerun layout
+         { content: 'Lay (selected)',
            select: function(){
-               console.log( 'Run Layout' );
-               runLayoutAndSave(cy.elements(), {name: 'fcose'});
-         }},
-
-         // Rerun layout on selected nodes (keeping rest fixed)
-         { content: 'Lay Selected',
-           select: function(){
-               console.log( 'Run Layout on selected' );
-               let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:{x:D.position().x, y:D.position().y}}});
-               // Need all elements for layout to figure structure
-               runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
-               //selected.select(); // TODO this doesn't select them, need to be run after layout save?
+               let selected = cy.nodes(':selected');
+               if (selected.length>0) {
+                   // Rerun layout on selected nodes (keeping rest fixed)
+                    console.log( 'Run Layout on selected' );
+                    let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                    // Need all elements for layout to figure structure
+                    runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
+                    //selected.select(); // TODO this doesn't select them, need to be run after layout save?
+               } else {
+                   console.log( 'Run Layout on all' );
+                   runLayoutAndSave(cy.elements(), {name: 'fcose'});
+               }
          }},
 
         // Remove selected nodes from space
