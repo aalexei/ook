@@ -84,10 +84,16 @@ async def spaceView(request):
     """
     Base url.
     """
-    template = "root.html"
     G = request.app.state.G
 
     space_name = request.path_params.get('space','Scratch')
+
+    form = await request.form()
+    if 'uids' in form:
+        print(form['uids'])
+        uids = form['uids']
+        print(uids)
+        # TODO replace all items with items in uid list if scratch
 
     # Get user and requested space
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
@@ -150,6 +156,7 @@ async def spaceView(request):
 
             elements.append({'data': ele})
 
+    template = "root.html"
     context = {
         "request": request,
         "elements": elements,
@@ -851,7 +858,7 @@ routes = [
     # Route("/{space}", endpoint=root),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
-    Route("/space/", endpoint=spaceView),
+    Route("/space/", endpoint=spaceView, methods=["GET","POST"]),
     Route("/space/{space}", endpoint=spaceView),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/pdf/{uid}', endpoint=PDF),

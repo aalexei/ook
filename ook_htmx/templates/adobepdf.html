@@ -15,9 +15,12 @@
 {% block side %}
 <ul class="menu p-4 w-80 bg-base-100 text-base-content">
     <!-- Sidebar content here -->
-    <li><a href="/space/{{duid}}">Document</a></li>
-    <li><a>Sidebar Item 2</a></li>
-
+    <li>
+        <form action="/space/" method="post">
+            <input type="hidden" name="uids" value="['{{duid}}']">
+        <input type="submit" value="Document" class="menu"/>
+    </form>
+    </li>
 </ul>
 {% endblock %}
 

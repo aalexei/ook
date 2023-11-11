@@ -280,10 +280,7 @@ function runLayoutAndSave(elements, layoutdetail) {
      // }},
  ];
 
- // Extra menu items common to nodes
- const basemenu2 = [
-     // Add nearest neighbours of node
-     { content: 'Expand',
+const menu_expand = { content: 'Expand',
        select: async function(ele){
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
@@ -292,33 +289,14 @@ function runLayoutAndSave(elements, layoutdetail) {
            //console.log(ele.position());
            cy.add(data);
            runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
-     }},
- ];
-
-
- // Menu on Document nodes
- // cy.cxtmenu({
- //     selector: 'node[kind="Document"]',
- //     commands: [
- //         ...basemenu,
- //         ...basemenu2,
- //
- //         // Open pdf in another tab
- //         { content: 'PDF',
- //           select: function(ele){
- //               cy.$().unselect();
- //               ele.select();
- //               // window.open("/pdf/"+ele.id(), '_blank');
- //               window.open("/pdf/"+ele.id());
- //         }},
- // ]});
+ }}
 
   // Menu on Document nodes
  cy.cxtmenu({
      selector: 'node[kind="Document"],node[kind="File"]',
      commands: [
          ...basemenu,
-         ...basemenu2,
+         menu_expand,
 
          // Open pdf in another tab
          { content: 'Annotate',
@@ -344,7 +322,7 @@ function runLayoutAndSave(elements, layoutdetail) {
      selector: 'node[kind!="Document"][kind!="File"]',
      commands: [
          ...basemenu,
-         ...basemenu2,
+         menu_expand,
  ]});
 
  // Edge menu
