@@ -653,23 +653,43 @@ async def serveFile(request):
 
 @requires('authenticated', redirect='login')
 async def PDF(request):
-
+    '''
+    Serve up a PDF for annotation
+    The supplied uid could be the Document, the pdf, or the annotated pdf
+    Find or create the annotated pdf and serve that up
+    '''
     G = request.app.state.G
 
+    # This
     uid = request.path_params['uid']
 
     item = G.getuid(uid)
 
-    # if item['kind'] == 'Document':
-    # fnode = item.outN('n.kind=="File"', ORDER='e.data.order').one
-    name = item.get('citekey', 'Document')+".pdf"
+    # TODO sync with any annotated dir
+
+    # TOD this seems frigile
+    if item['kind'] == "Document":
+        # Get or create annotation?
+        dnode = item
+        # Main PDF or annotated if it exists
+        fnode = ook.getAnnotatedOrMain(dnode)
+
+    elif item['kind'] == "File":
+        # Does this have an annotated version?
+        fnode = ook.getAnnotatedOrSelf(item)
+        dnode = ook.getDocumentParent(item)
+    else:
+        raise Exception("UID %s is not annotatable "%uid)
+
+    name = dnode.get('citekey', 'Document')+".pdf"
 
     APIKey = "31f06deb7bdf42ddb058dfc36613230b"
 
     context = {
         "request": request,
         "fileName": name,
-        "uid": item['uid'],
+        "duid": dnode['uid'],
+        "fuid": fnode['uid'],
         "APIKey": APIKey,
     }
     return templates.TemplateResponse("adobepdf.html", context)
@@ -679,7 +699,6 @@ async def PDFsave(request):
 
     form = await request.form()
     uid = form['file_uid']
-    print(form['file_uid'])
 
     G = request.app.state.G
     fnode = G.getuid(uid)
@@ -687,48 +706,52 @@ async def PDFsave(request):
     if fnode is None:
         logging.error(f"UID of annotated file {fnode} not in DB!")
         return Response()
+    elif fnode['kind'] != 'File':
+        logging.error(f"Node {fnode} is not a File!")
+        return Response()
 
     # Check node is an annotated file
     ine = fnode.inE('e.kind = "Annotated"')
-    # if len(ine)==0:
-    #     # this is not an annotated file
-    #     outN = fnode.outN('e.kind = "Annotated"').one
-    #     if outN is not None:
-    #         # go to annotated file
-    #         logging.debug("Adjusting to child annotated file")
-    #         fnode = outN
-    #     else:
-    #         # create new annotated file
-    #         logging.info("Creating new child annotated file")
+    if len(ine)==0:
+        # this is not an annotated file
+        outN = fnode.outN('e.kind = "Annotated"').one
+        if outN is not None:
+            # go to annotated file
+            logging.debug("Adjusting to child annotated file")
+            fnode = outN
+        else:
+            # create new annotated file
+            logging.info("Creating new child annotated file")
 
-    #         fpath = G.filepath(fnode)
-    #         # first copy filenode under new uid
-    #         out = ook.addFile(G, fpath, allow_duplicates=True)
-    #         if out['status'] == 'error':
-    #             logging.warning("Unable to add annotation copy, error %s", out['error'])
-    #             return Response()
+            fpath = G.filepath(fnode)
+            # first copy filenode under new uid
+            out = ook.addFile(G, fpath, allow_duplicates=True)
+            if out['status'] == 'error':
+                logging.warning("Unable to add annotation copy, error %s", out['error'])
+                return Response()
 
-    #         anode = out['node']
-    #         G.Edge(fnode,'Annotated',anode).save()
+            anode = out['node']
+            G.Edge(fnode,'Annotated',anode).save()
 
-    #         # now treat new file as the target
-    #         fnode = anode
-    # else:
-    #     logging.info(f'Saving annotations into node {fnode}')
+            # now treat new file as the target
+            fnode = anode
+    else:
+        logging.info(f'Saving annotations into node {fnode}')
 
-    # fpath = G.filepath(fnode)
+    fpath = G.filepath(fnode)
 
-    #fp = fpath.open('wb')
-    fp = Path('/tmp/test.pdf').open('wb')
+    fp = fpath.open('wb')
+    # fp = Path('/tmp/test.pdf').open('wb')
     content = base64.b64decode(form['file_content'])
     fp.write(content)
     fp.close()
 
-    #ook.addFileStats(fnode, fpath)
+    ook.addFileStats(fnode, fpath)
 
-    #fnode.save()
+    fnode.save()
 
-    #ook.updatePostEdit(fnode)
+    ook.updatePostEdit(fnode)
+    # TODO push to annotated directory
 
     return Response()
 
@@ -826,10 +849,12 @@ exception_handlers = {
 routes = [
     # Route("/", endpoint=root),
     # Route("/{space}", endpoint=root),
-    Route("/space/", endpoint=spaceView),
-    Route("/space/{space}", endpoint=spaceView),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
+    Route("/space/", endpoint=spaceView),
+    Route("/space/{space}", endpoint=spaceView),
+    Route('/file/{uid}', endpoint=serveFile),
+    Route('/pdf/{uid}', endpoint=PDF),
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
@@ -843,9 +868,7 @@ routes = [
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
-    Route('/file/{uid}', endpoint=serveFile),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
-    Route('/pdf/{uid}', endpoint=PDF),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
 ]

@@ -15,7 +15,7 @@
 {% block side %}
 <ul class="menu p-4 w-80 bg-base-100 text-base-content">
     <!-- Sidebar content here -->
-    <li><a>Sidebar Item 1</a></li>
+    <li><a href="/space/{{duid}}">Document</a></li>
     <li><a>Sidebar Item 2</a></li>
 
 </ul>
@@ -42,7 +42,7 @@ document.addEventListener("adobe_dc_view_sdk.ready", function()
         downloadWithCredentials: true,
     });
     adobeDCView.previewFile({
-        content: {location: {url: "/file/{{uid}}"}},
+        content: {location: {url: "/file/{{fuid}}"}},
         metaData: {fileName: "{{fileName}}"}
     },{
         showPrintPDF: false,
@@ -61,7 +61,7 @@ document.addEventListener("adobe_dc_view_sdk.ready", function()
                       {handler: function(arg) {},
                        swap:'none',
                        values:{
-                           'file_uid': "{{uid}}",
+                           'file_uid': "{{fuid}}",
                            'file_content': arrayBufferToBase64(content),
                        },
             });

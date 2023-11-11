@@ -295,32 +295,59 @@ function runLayoutAndSave(elements, layoutdetail) {
      }},
  ];
 
+
  // Menu on Document nodes
+ // cy.cxtmenu({
+ //     selector: 'node[kind="Document"]',
+ //     commands: [
+ //         ...basemenu,
+ //         ...basemenu2,
+ //
+ //         // Open pdf in another tab
+ //         { content: 'PDF',
+ //           select: function(ele){
+ //               cy.$().unselect();
+ //               ele.select();
+ //               // window.open("/pdf/"+ele.id(), '_blank');
+ //               window.open("/pdf/"+ele.id());
+ //         }},
+ // ]});
+
+  // Menu on Document nodes
  cy.cxtmenu({
-     selector: 'node[kind="Document"]',
+     selector: 'node[kind="Document"],node[kind="File"]',
      commands: [
          ...basemenu,
          ...basemenu2,
 
          // Open pdf in another tab
-         { content: 'PDF',
+         { content: 'Annotate',
            select: function(ele){
                cy.$().unselect();
                ele.select();
                // window.open("/pdf/"+ele.id(), '_blank');
                window.open("/pdf/"+ele.id());
          }},
+
+         // Download pdf in another tab
+         { content: 'File',
+           select: function(ele){
+               cy.$().unselect();
+               ele.select();
+               // window.open("/pdf/"+ele.id(), '_blank');
+               window.open("/file/"+ele.id());
+         }},
  ]});
 
  // Menu on other nodes
  cy.cxtmenu({
-     selector: 'node[kind!="Document"]',
+     selector: 'node[kind!="Document"][kind!="File"]',
      commands: [
          ...basemenu,
          ...basemenu2,
  ]});
 
-// Edge menu
+ // Edge menu
  cy.cxtmenu({
      selector: 'edge',
      commands: [
