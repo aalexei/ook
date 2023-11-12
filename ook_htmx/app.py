@@ -88,29 +88,47 @@ async def spaceView(request):
     # Get user and requested space
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                    email=request.user.username).one
-
     space_name = request.path_params.get('space')
     if space_name is None:
         # This is the scratch space.
         space_name = ''
-        # See if items have been sent
-        form = await request.form()
-        if 'uids' in form:
-            print(form['uids'])
-            uids = form['uids']
-            print(uids)
-            # TODO replace all items with items in uid list if scratch
 
     spaces = ook.getSpaces(user)
     current_space = None
     for space in spaces:
         if space['name']==space_name:
             current_space = space
+            break
     if current_space is None:
         raise HTTPException(status_code=404)
 
-    content = current_space.get('content', None)
+    form = await request.form()
+    if current_space['name']=='' and 'uids' in form:
+        # Update scatch with new items
+        new_items = json.loads(form['uids'])
+        content = dict()
+        print('here')
+        for item in new_items:
+            gitem = G.getuid(item['uid'])
+            print(item,gitem)
+            if gitem is not None:
+                d = {'uid':gitem['uid'], 'kind':gitem['kind']}
+                if 'startuid' in gitem:
+                    d['obj'] = 'edge'
+                    d['source'] = gitem['startuid']
+                    d['target'] = gitem['enduid']
+                else:
+                    d['obj'] = 'node'
+                    d['x'] = item.get('x',0.0)
+                    d['y'] = item.get('y',0.0)
+                content[d['uid']] = d
+        if len(content)>0:
+            current_space['content'] = content
+            logging.info("Saving new scartch space")
+            current_space.save()
+
     runlayout = False
+    content = current_space.get('content', dict())
     # if content is None:
     #     print("REFRESH!")
     #     runlayout = True
@@ -332,7 +350,7 @@ async def spaceControlView(request):
 @requires('authenticated', redirect='login')
 async def spaceControlNewName(request):
 
-    uid = request.path_params.get('uid','')
+    uid = request.path_params.get('spaceuid','')
     #G = request.app.state.G
 
     # TODO check authorisation
@@ -369,7 +387,7 @@ async def spaceControlCreate(request):
         new_space['content'] = old_space['content'].copy()
     else:
         # Create new space
-        new_space['content'] = {}
+        new_space['content'] = dict()
 
     # Get user
 
@@ -401,7 +419,7 @@ async def spaceControlCreate(request):
 @requires('authenticated', redirect='login')
 async def spaceControlDelete(request):
     G = request.app.state.G
-    uid = request.path_params.get('uid','')
+    uid = request.path_params.get('spaceuid','')
 
     space = G.getuid(uid)
     space.delete(disconnect=True)
@@ -869,10 +887,10 @@ routes = [
     Route('/x/position', positionUpdate, methods=["POST"]),
     Route('/x/space/view/', spaceControlView, methods=["GET"]),
     Route('/x/space/view/{spacename}', spaceControlView, methods=["GET"]),
-    Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
+    Route('/x/space/new/{spaceuid}', spaceControlNewName, methods=["GET"]),
     Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),
-    Route('/x/space/delete/{uid}', spaceControlDelete, methods=["DELETE"]),
+    Route('/x/space/delete/{spaceuid}', spaceControlDelete, methods=["DELETE"]),
     Route('/x/space/hide', spaceHideItems, methods=["POST"]),
     Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),

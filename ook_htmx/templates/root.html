@@ -21,9 +21,9 @@
 
 {% block titlebar %}
 {% if spacename=='' %}
-<i>Scratch</i> Space
+<span class="mr-1 italic text-accent">Scratch</span><span>Space</span>
 {% else %}
-{{spacename}} Space
+<span class="mr-1">{{spacename}}</span><span>Space</span>
 {% endif %}
 {% endblock %}
 
@@ -82,7 +82,7 @@
         {% if s['name']!=spacename %}
         <li><a class="btn w-full" href="/space/{{ s['name'] }}">
             {% if s['name']=='' %}
-            <i>Scratch</i>
+            <span class="italic text-accent">Scratch</span>
             {% else %}
             {{ s['name'] }}
             {% endif %}
