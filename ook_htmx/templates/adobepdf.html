@@ -17,7 +17,7 @@
     <!-- Sidebar content here -->
     <li>
         <form action="/space/" method="post">
-            <input type="hidden" name="uids" value="['{{duid}}']">
+            <input type="hidden" name="uids" value='[{"uid":"{{duid}}"}]'>
         <input type="submit" value="Document" class="menu"/>
     </form>
     </li>
@@ -89,7 +89,7 @@ document.addEventListener("adobe_dc_view_sdk.ready", function()
              })
          },
          {
-             // autoSaveFrequency: 5,
+             autoSaveFrequency: 5,
              // enableFocusPolling: false,
              // showSaveButton: false,
      });
