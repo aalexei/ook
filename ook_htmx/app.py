@@ -85,19 +85,21 @@ async def spaceView(request):
     Base url.
     """
     G = request.app.state.G
-
-    space_name = request.path_params.get('space','Scratch')
-
-    form = await request.form()
-    if 'uids' in form:
-        print(form['uids'])
-        uids = form['uids']
-        print(uids)
-        # TODO replace all items with items in uid list if scratch
-
     # Get user and requested space
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                    email=request.user.username).one
+
+    space_name = request.path_params.get('space')
+    if space_name is None:
+        # This is the scratch space.
+        space_name = ''
+        # See if items have been sent
+        form = await request.form()
+        if 'uids' in form:
+            print(form['uids'])
+            uids = form['uids']
+            print(uids)
+            # TODO replace all items with items in uid list if scratch
 
     spaces = ook.getSpaces(user)
     current_space = None
@@ -109,38 +111,39 @@ async def spaceView(request):
 
     content = current_space.get('content', None)
     runlayout = False
-    if content is None:
-        print("REFRESH!")
-        runlayout = True
+    # if content is None:
+    #     print("REFRESH!")
+    #     runlayout = True
 
-        # grab last modified nodes
-        nodes, edges = ook.getRecentDocuments(G)
-        content = {}
-        for n in nodes:
-            d = {}
-            d['obj'] = 'node'
-            kind = n['kind']
-            d['uid'] = n['uid']
-            d['kind'] = kind
-            d['x'] = 0.0
-            d['y'] = 0.0
-            # d['label'] = util.defaultNodeLabel(n)
-            content[d['uid']] = d
+    #     # grab last modified nodes
+    #     nodes, edges = ook.getRecentDocuments(G)
+    #     content = {}
+    #     for n in nodes:
+    #         d = {}
+    #         d['obj'] = 'node'
+    #         kind = n['kind']
+    #         d['uid'] = n['uid']
+    #         d['kind'] = kind
+    #         d['x'] = 0.0
+    #         d['y'] = 0.0
+    #         # d['label'] = util.defaultNodeLabel(n)
+    #         content[d['uid']] = d
 
-        for e in edges:
-            d = {}
-            d['obj'] = 'edge'
-            d['uid'] = e['uid']
-            d['kind'] = e['kind']
-            # d['label'] = kind
-            d['source'] = e['startuid']
-            d['target'] = e['enduid']
-            content[d['uid']] = d
+    #     for e in edges:
+    #         d = {}
+    #         d['obj'] = 'edge'
+    #         d['uid'] = e['uid']
+    #         d['kind'] = e['kind']
+    #         # d['label'] = kind
+    #         d['source'] = e['startuid']
+    #         d['target'] = e['enduid']
+    #         content[d['uid']] = d
 
-        current_space['content'] = content
-        current_space.save()
+    #     current_space['content'] = content
+    #     current_space.save()
 
-    # fetch actual elements to ensure they exist?
+    # Collect data for graph
+    # TODO fetch actual elements to ensure they exist?
     elements = []
     for d in content.values():
         ele = {'id': d['uid'], 'kind': d['kind']}
@@ -299,9 +302,9 @@ async def positionUpdate(request):
     # TODO only of selected move and save
 
     for d in data['positions']:
-        if d['id'] in content:
-            content[d['id']]['x'] = d['x']
-            content[d['id']]['y'] = d['y']
+        if d['uid'] in content:
+            content[d['uid']]['x'] = d['x']
+            content[d['uid']]['y'] = d['y']
     # this will tag the content as changing
     space['content'] = content
     space.save()
@@ -311,11 +314,10 @@ async def positionUpdate(request):
 @requires('authenticated', redirect='login')
 async def spaceControlView(request):
 
-    space_name = request.path_params['name']
+    space_name = request.path_params.get('spacename','')
     G = request.app.state.G
 
     space = getSpace(G, request.user.username, space_name)
-
     # TODO check authorisation
 
     #space = G.getuid(uid)
@@ -865,7 +867,8 @@ routes = [
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
-    Route('/x/space/view/{name}', spaceControlView, methods=["GET"]),
+    Route('/x/space/view/', spaceControlView, methods=["GET"]),
+    Route('/x/space/view/{spacename}', spaceControlView, methods=["GET"]),
     Route('/x/space/new/{uid}', spaceControlNewName, methods=["GET"]),
     Route('/x/space/new/', spaceControlNewName, methods=["GET"]),
     Route('/x/space/create', spaceControlCreate, methods=["POST"]),

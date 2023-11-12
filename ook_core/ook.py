@@ -386,7 +386,7 @@ def getSpaces(user_node):
     scratch = None
     ordered_spaces = []
     for space in spaces:
-        if space['name'] == 'Scratch':
+        if space['name'] == '':
             if scratch is None:
                 scratch = space
             else:
@@ -396,7 +396,7 @@ def getSpaces(user_node):
 
     if scratch is None:
         # Create scratch space
-        scratch = user_node.graph.Node('Space', name='Scratch')
+        scratch = user_node.graph.Node('Space', name='', content=dict())
         scratch.save()
         user_node.graph.Edge(user_node, 'Has', scratch).save()
 

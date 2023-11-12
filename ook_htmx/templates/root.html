@@ -20,7 +20,11 @@
 {% endblock %}
 
 {% block titlebar %}
+{% if spacename=='' %}
+<i>Scratch</i> Space
+{% else %}
 {{spacename}} Space
+{% endif %}
 {% endblock %}
 
 {% block detailbutton %}
@@ -77,7 +81,11 @@
         {% for s in spaces %}
         {% if s['name']!=spacename %}
         <li><a class="btn w-full" href="/space/{{ s['name'] }}">
+            {% if s['name']=='' %}
+            <i>Scratch</i>
+            {% else %}
             {{ s['name'] }}
+            {% endif %}
         </a></li>
         {% endif %}
         {% endfor %}
@@ -237,7 +245,7 @@ function runLayoutAndSave(elements, layoutdetail) {
          // Once layout is complete use callback to save positions
          // console.log('postlayout', cy.elements().jsons());
          // TODO filter out only nodes?
-         let positions = elements.filter('node').map(D => {return {id:D.data().id, x:D.position().x, y:D.position().y}});
+         let positions = elements.filter('node').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
          postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
      });
      layout.run();
@@ -248,7 +256,7 @@ function runLayoutAndSave(elements, layoutdetail) {
  cy.on('dragfreeon', function(ev){
      let positions = cy.nodes(':selected').map(D => {return {id:D.data().id, x:D.position().x, y:D.position().y}});
      // Add current item in case item not selected when dragged
-     positions.push({id:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
+     positions.push({uid:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
      postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
  });
 
