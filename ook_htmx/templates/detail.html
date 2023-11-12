@@ -1,6 +1,9 @@
 <div>
 {% if items|length==1 %}
+<!-- Detailed Views -->
 {% set item = items[0] %}
+
+<!-- Detailed Document View -->
 {% if item['kind']=='Document' %}
 <div class="text-xl italic text-yellow-50">
     <span class="btn btn-sm badge" onclick="navigator.clipboard.writeText('{{item['citekey']}}')">
@@ -19,6 +22,8 @@
     <input type="radio" name="rating" value="{{i}}" class="mask mask-star-2 bg-orange-400" {% if item.get('rating',0)==i %} checked {% endif %}  />
     {% endfor %}
 </form>
+
+<!-- Detailed Group View -->
 {% elif item['kind']=='Group' %}
         <div class="text-xl italic text-yellow-50">
             Group: {{ item['name'] }}
@@ -26,7 +31,7 @@
         <div>Papers: {{item.get('var_doc_count',0)}}</div>
         {{ item['fgcolor'] }} {{ item['bgcolor'] }}
 
-
+<!-- Detailed Missing View -->
 {% elif item['kind']=='Missing' %}
         <div>
             <span class="text-xl italic text-yellow-50">
@@ -38,24 +43,26 @@
         </div>
         <div>Cited by: {{item.get('var_cite_count',0)}}</div>
 
-
+<!-- Detailed Source View -->
 {% elif item['kind']=='Source' %}
         <div class="text-xl italic text-yellow-50">
             Source: {{ item['name'] }}
         </div>
         <div>Papers: {{item.get('var_doc_count',0)}}</div>
 
-
+<!-- Detailed Person View -->
 {% elif item['kind']=='Person' %}
         <div class="text-xl italic text-yellow-50">
             {% for n in item['given'] %}<span>{{ n }}</span> {% endfor %} <span>{{ item['family'] }}</span>
         </div>
         <div>Papers: {{item.get('var_doc_count',0)}}</div>
 
-
+<!-- Detailed Generic View -->
 {% else %}
         Detail for {{item}}
 {% endif %}
+
+<!-- Common for Detailed View -->
 <div class="flex flex-wrap gap-x-2">
     {% for nn in item['_neighbourhood'] %}
     <div class="flex items-center btn btn-xs" hx-vals="js:{item:'{{ nn.node['uid'] }}', spaceuid:'{{ spaceuid }}'}"
@@ -80,12 +87,21 @@
     {% endfor %}
 </div>
 {% else %}
+<!-- List View -->
 <ul>
 {% for item in items %}
     {% if item['kind'] == 'Document' %}
-    <li><span class="badge badge-ghost">D</span> {{ item['title'] }}</li>
+    <li><span class="badge badge-ghost">D</span>  {{ item['citekey'] }}: {{ item['title'] }}</li>
+    {% elif item['kind'] == 'Person' %}
+    <li><span class="badge badge-ghost">P</span> {{ item['var_name'] }}</li>
     {% elif item['kind'] == 'Group' %}
     <li><span class="badge badge-ghost">G</span> {{ item['name'] }}</li>
+    {% elif item['kind'] == 'Source' %}
+    <li><span class="badge badge-ghost">S</span> {{ item['name'] }}</li>
+    {% elif item['kind'] == 'File' %}
+    <li><span class="badge badge-ghost">F</span> {{ item['mime_type'] }}</li>
+    {% elif item['kind'] == 'Missing' %}
+    <li><span class="badge badge-ghost">M</span> {{ item['citekey'] }}: {{ item['reference'] }}</li>
     {% elif 'startuid' in item %}
     <li><span class="badge badge-ghost">E</span> {{ item['kind'] }}</li>
     {% else %}

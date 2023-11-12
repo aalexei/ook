@@ -1,8 +1,0 @@
-{% extends "detail_base.html" %}
-
-{% block detail_content %}
-<div class="text-xl italic text-yellow-50">
-Source: {{ item['name'] }}
-</div>
-<div>Papers: {{item.get('var_doc_count',0)}}</div>
-{% endblock %}
