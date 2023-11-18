@@ -78,6 +78,12 @@ class OokGraph(graphydb.Graph):
     @property
     def trashpath(self):
         return self.dbdirpath/"TRASH"
+    @property
+    def inboxpath(self):
+        return self.dbdirpath/"INBOX"
+    @property
+    def annotatepath(self):
+        return self.dbdirpath/"ANNOTATE"
 
 # from https://stackoverflow.com/a/14996816
 suffixes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']

@@ -5,6 +5,7 @@ from pathlib import Path
 import sys, time, random
 import json
 import base64
+import asyncio
 from starlette.applications import Starlette
 from starlette.config import Config
 from starlette.exceptions import HTTPException
@@ -27,7 +28,7 @@ import security
 from security import requires
 
 sys.path.insert(0, '..')
-from ook_core import ook, eek
+from ook_core import ook, eek, files
 import util
 
 
@@ -72,12 +73,12 @@ def getSpace(G, username, space_name):
 
 #@requires('authenticated', redirect='login')
 async def root(request):
-    response = Response()
-    response.headers['HX-Redirect'] = '/space/'
+    #response = Response()
+    #response.headers['HX-Redirect'] = '/space/'
     # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
-    return response
+    #return response
 
-    # return RedirectResponse(url='/space/', status_code=301)
+    return RedirectResponse(url='/space/', status_code=301)
 
 @requires('authenticated', redirect='login')
 async def spaceView(request):
@@ -874,7 +875,7 @@ exception_handlers = {
 }
 
 routes = [
-    # Route("/", endpoint=root),
+    Route("/", endpoint=root),
     # Route("/{space}", endpoint=root),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
@@ -905,7 +906,22 @@ middleware = [
     Middleware(AuthenticationMiddleware, backend=security.CookieAuthBackend()),
 ]
 
-# app = Starlette(routes=routes, middleware=middleware, exception_handlers=exception_handlers)
+async def backgroundTasks(G):
+    '''
+    Periodically run background tasks in import docs and sync annotations
+    '''
+    while True:
+        await asyncio.sleep(20)
+        logging.info("Background tasks running...")
+        await files.syncAnnotations(G)
+        await files.scanInbox(G)
+
+async def startBackground():
+    '''
+    Create the recuring background tasks
+    '''
+    G = app.state.G
+    asyncio.create_task(backgroundTasks(G))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Ook reference manager')
@@ -919,14 +935,16 @@ if __name__ == "__main__":
     if not dbdirpath.exists():
         raise Exception('db does not exist')
 
+    G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
+    eek.collectEeks(G.ookeekdir)
+
     app = Starlette(debug=True,
                     routes=routes,
                     middleware=middleware,
-                    exception_handlers=exception_handlers)
+                    exception_handlers=exception_handlers,
+                    on_startup=[startBackground],
+                    )
     app.state.allowed={}
-
-    G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
-    eek.collectEeks(G.ookeekdir)
 
     app.state.G = G
 
