@@ -30,15 +30,22 @@
 {% block detailbutton %}
 <div class="flex-none">
     <label class="btn btn-square btn-ghost" for="detail_modal">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block w-5 h-5 stroke-current"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path fill-rule="evenodd" clip-rule="evenodd" d="M20.7703 12C20.7703 11.6412 20.5762 11.4056 20.188 10.9343C18.768 9.21014 15.6357 6 12 6C8.36428 6 5.23207 9.21014 3.81198 10.9343C3.42382 11.4056 3.22974 11.6412 3.22974 12C3.22974 12.3588 3.42382 12.5944 3.81198 13.0657C5.23207 14.7899 8.36428 18 12 18C15.6357 18 18.768 14.7899 20.188 13.0657C20.5762 12.5944 20.7703 12.3588 20.7703 12ZM12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3432 9 9.00002 10.3431 9.00002 12C9.00002 13.6569 10.3432 15 12 15Z" fill="#c0c0c0"></path> </g></svg>
+        <!-- <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block w-5 h-5 stroke-current"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path fill-rule="evenodd" clip-rule="evenodd" d="M20.7703 12C20.7703 11.6412 20.5762 11.4056 20.188 10.9343C18.768 9.21014 15.6357 6 12 6C8.36428 6 5.23207 9.21014 3.81198 10.9343C3.42382 11.4056 3.22974 11.6412 3.22974 12C3.22974 12.3588 3.42382 12.5944 3.81198 13.0657C5.23207 14.7899 8.36428 18 12 18C15.6357 18 18.768 14.7899 20.188 13.0657C20.5762 12.5944 20.7703 12.3588 20.7703 12ZM12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3432 9 9.00002 10.3431 9.00002 12C9.00002 13.6569 10.3432 15 12 15Z" fill="#c0c0c0"></path> </g></svg> -->
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"  class="inline-block w-5 h-5 stroke-current"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M14.9536 14.9458L21 21M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z" stroke="fff000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
     </label>
 </div>
 {% endblock %}
 
 {% block modal %}
-<h3 class="font-bold text-lg pb-3">Manage Items in <i>{{spacename}}</i></h3>
+<h3 class="font-bold text-lg pb-3">Manage Items in
+    {% if spacename=='' %}
+    <span class="mr-1 italic text-accent">Scratch</span><span>Space</span>
+    {% else %}
+    <span class="mr-1">{{spacename}}</span><span>space</span>
+    {% endif %}
+</h3>
 <form hx-post="/x/items/" hx-target="#results" hx-trigger="submit">
-    <input type="text" name="query" placeholder="Search" class="input input-bordered w-full" />
+    <input type="text" name="query" placeholder="Search (empty for recently changed)" class="input input-bordered w-full" />
     <input id="spacename" type="hidden" name="spacename" value="{{spacename}}" />
     <div id="results" class="overflow-x-auto h-96">
     </div>
@@ -69,7 +76,7 @@
 {% endblock %}
 
 {% block side %}
-<div class="flex flex-col p-3 w-80 bg-base-100 ">
+<div class="flex flex-col p-3 w-80 bg-base-100 justify-start">
     <div class="divider">Current Space</div>
     <div class="card w-full bg-base-300 shadow-xl card-compact">
         <div id="spacecontrol" class="card-body items-center text-center">
@@ -91,7 +98,7 @@
         {% endfor %}
     </ul>
     <div class="divider">Stats</div>
-    <div class="stats shadow">
+    <div class="stats shadow items-end">
         <div class="stat">
             <div class="stat-title">Nodes</div>
             <div class="stat-value">{{ stats['Total nodes'] }}</div>
@@ -113,7 +120,7 @@
 <script>
  Split(['#split0', '#split1'], {
      direction: 'vertical',
-     sizes: [75, 25],
+     sizes: [70, 30],
      minSize: 100,
      snapOffset: 10,
      gutterAlign: 'end',
@@ -141,13 +148,13 @@
                 'text-valign':'center'}},
 
      {'selector': 'node[kind="Document"]',
-      'style': {'shape': 'rectangle',
+      'style': {'shape': 'round-rectangle',
                 'background-color':'#D6EED6',
                 'text-outline-color':'#D6EED6',
      }},
 
      {'selector': 'node[kind="Group"]',
-      'style': {'shape': 'hexagon',
+      'style': {'shape': 'round-hexagon',
                 'background-color':'#92B3A6',
                 'text-outline-color':'#92B3A6',
      }},
@@ -159,20 +166,20 @@
      }},
 
      {'selector': 'node[kind="Source"]',
-      'style': {'shape': 'octagon',
+      'style': {'shape': 'round-octagon',
                 'background-color':'#A3A4C2',
                 'text-outline-color':'#A3A4C2',
      }},
 
      {'selector': 'node[kind="File"]',
       'style': {'background-color': '#eee',
-                'shape': 'diamond',
+                'shape': 'round-diamond',
                 'text-outline-color':'#eee',
      }},
 
      {'selector': 'node[kind="Missing"]',
       'style': {'background-color': '#ffcc99',
-                'shape': 'round-triangle',
+                'shape': 'diamond',
                 'text-outline-color':'#ffcc99',
      }},
 

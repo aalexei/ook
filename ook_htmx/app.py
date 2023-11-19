@@ -108,10 +108,8 @@ async def spaceView(request):
         # Update scatch with new items
         new_items = json.loads(form['uids'])
         content = dict()
-        print('here')
         for item in new_items:
             gitem = G.getuid(item['uid'])
-            print(item,gitem)
             if gitem is not None:
                 d = {'uid':gitem['uid'], 'kind':gitem['kind']}
                 if 'startuid' in gitem:
@@ -522,6 +520,7 @@ async def ItemList(request):
 
     items = []
     if 'current' in form:
+        # Find all the documents that are in the space
         for item in space['content'].values():
             if item['obj'] == 'node':
                 node = G.getuid(item['uid'])
@@ -530,8 +529,10 @@ async def ItemList(request):
     else:
         query = form['query']
         if len(query.strip())==0:
+            # Get a list of recently changed documents
             nodes, edges = ook.getRecentDocuments(G)
         else:
+            # Perform query and order by last changed
             nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
 
         for node in nodes:

@@ -17,6 +17,8 @@ def defaultNodeLabel(n):
         label = n.get('name', '???')
     elif n['kind']=='File':
         label = n.get('mime_type', '???')
+    elif n['kind']=='Missing':
+        label = n.get('citekey', '???')
     else:
         label = '???'
 
@@ -60,3 +62,9 @@ def enhanceItem(item):
     if kind == 'Document':
         item['_authors'] = ook.getAuthorList(item)
         item['_ref'] = ook.formatReference(item)
+
+    elif kind == 'Missing':
+        context = []
+        for e in item.inE():
+            context.extend(e.get('context',[]))
+        item['_context'] = context

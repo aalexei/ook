@@ -42,6 +42,11 @@
             </span>
         </div>
         <div>Cited by: {{item.get('var_cite_count',0)}}</div>
+        <ul class="flex flex-wrap list-disc list-inside">
+            {% for context in item.get('_context', []) %}
+            <li>{{ context }}</li>
+            {% endfor %}
+        </ul>
 
 <!-- Detailed Source View -->
 {% elif item['kind']=='Source' %}
@@ -63,7 +68,7 @@
 {% endif %}
 
 <!-- Common for Detailed View -->
-<div class="flex flex-wrap gap-x-2">
+<div class="flex flex-wrap gap-x-2 mt-2">
     {% for nn in item['_neighbourhood'] %}
     <div class="flex items-center btn btn-xs" hx-vals="js:{item:'{{ nn.node['uid'] }}', spaceuid:'{{ spaceuid }}'}"
     hx-post="/x/space/toggle" hx-swap="none">
