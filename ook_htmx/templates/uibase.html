@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="flex flex-col items-center justify-center pa-0 py-0 h-screen">
+<!-- <div class="flex flex-col items-center justify-center pa-0 py-0 h-screen"> -->
+<div class="flex flex-col items-center pa-0 py-0 h-screen">
     <div class="navbar bg-base-100">
         <div class="flex-none">
             <label class="btn btn-square btn-ghost drawer-button"  for="my-drawer" >
@@ -15,7 +16,7 @@
     </div>
     <div class="drawer">
         <input id="my-drawer" type="checkbox" class="drawer-toggle" />
-        <div class="drawer-content">
+        <div class="drawer-content h-screen v-screen">
             <input type="checkbox" id="detail_modal" class="modal-toggle" />
             <div class="modal">
                 <div id="modal-box" class="modal-box w-11/12 max-w-7xl">

@@ -2,7 +2,8 @@
 
 {% block head_end %}
 <!-- split.js from https://github.com/nathancahill/split -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script>
+<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script> -->
+<script src="/static/js/split.min.js"></script>
 <style>
 #cy {
     float:left;
@@ -12,11 +13,15 @@
     /* border: 1px solid #cccccc; */
 }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script>
+<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script> -->
+<script src="/static/js/cytoscape.min.js"></script>
 <script src="/static/js/cytoscape-cxtmenu.js"></script>
-<script src="https://unpkg.com/layout-base/layout-base.js"></script>
-<script src="https://unpkg.com/cose-base/cose-base.js"></script>
-<script src="https://unpkg.com/cytoscape-fcose/cytoscape-fcose.js"></script>
+<script src="/static/js/layout-base.js"></script>
+<script src="/static/js/cose-base.js"></script>
+<script src="/static/js/cytoscape-fcose.js"></script>
+<!-- <script src="https://unpkg.com/layout-base/layout-base.js"></script>
+     <script src="https://unpkg.com/cose-base/cose-base.js"></script>
+     <script src="https://unpkg.com/cytoscape-fcose/cytoscape-fcose.js"></script> -->
 {% endblock %}
 
 {% block titlebar %}
@@ -60,7 +65,8 @@
 {% endblock %}
 
 {% block content %}
-<div class="split flex flex-col w-full h-full">
+<!-- <div class="split flex flex-col w-full h-full"> -->
+<div class="split flex flex-col h-full w-full">
     <div id="split0" class="p-2">
         <!-- Top Panel -->
         <div id="cy" class=""></div>
@@ -76,7 +82,7 @@
 {% endblock %}
 
 {% block side %}
-<div class="flex flex-col p-3 w-80 bg-base-100 justify-start">
+<div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
     <div class="divider">Current Space</div>
     <div class="card w-full bg-base-300 shadow-xl card-compact">
         <div id="spacecontrol" class="card-body items-center text-center">
@@ -87,7 +93,7 @@
     <ul class="menu menu-xs bg-base-300 w-full box">
         {% for s in spaces %}
         {% if s['name']!=spacename %}
-        <li><a class="btn w-full" href="/space/{{ s['name'] }}">
+        <li><a class="btn w-full text-lg" href="/space/{{ s['name'] }}">
             {% if s['name']=='' %}
             <span class="italic text-accent">Scratch</span>
             {% else %}
@@ -98,7 +104,7 @@
         {% endfor %}
     </ul>
     <div class="divider">Stats</div>
-    <div class="stats shadow items-end">
+    <div class="stats shadow">
         <div class="stat">
             <div class="stat-title">Nodes</div>
             <div class="stat-value">{{ stats['Total nodes'] }}</div>
@@ -114,7 +120,8 @@
 {% block body_end %}
 <style>
  .gutter {
-     background-color: hsl(var(--b1));
+     background-color: oklch(var(--b1));
+     cursor: row-resize;
  }
 </style>
 <script>
