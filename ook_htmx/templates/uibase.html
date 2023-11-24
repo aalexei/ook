@@ -17,12 +17,12 @@
     <div class="drawer">
         <input id="my-drawer" type="checkbox" class="drawer-toggle" />
         <div class="drawer-content h-screen v-screen">
-            <input type="checkbox" id="detail_modal" class="modal-toggle" />
-            <div class="modal">
+            <!-- <input type="checkbox" id="detail_modal" class="modal-toggle" /> -->
+            <dialog id="search_modal" class="modal">
                 <div id="modal-box" class="modal-box w-11/12 max-w-7xl">
-                  {% block modal %}{% endblock %}
+                    {% block modal %}{% endblock %}
                 </div>
-            </div>
+            </dialog>
             {% block content %}{% endblock %}
         </div>
         <div class="drawer-side">
