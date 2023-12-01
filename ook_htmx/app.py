@@ -590,6 +590,39 @@ async def ItemListChange(request):
 
     return Response()
 
+@requires('authenticated', redirect='login')
+async def spaceManage(request):
+    '''
+    Show dialog to manage space items
+    '''
+    G = request.app.state.G
+    space_uid = request.path_params.get('spaceuid',None)
+
+    space = G.getuid(space_uid)
+
+    context = {
+        "request": request,
+        "spaceuid": space_uid,
+        "spacename": space['name'],
+    }
+    return templates.TemplateResponse("space_manage.html", context)
+
+
+@requires('authenticated', redirect='login')
+async def spaceManageClose(request):
+    '''
+    Close dialog
+    '''
+    G = request.app.state.G
+    space_uid = request.path_params.get('spaceuid',None)
+
+    space = G.getuid(space_uid)
+
+    # refresh space
+    response = Response()
+    response.headers['HX-Redirect'] = '/space/'+space['name']
+    return response
+
 
 async def expand(request):
 
@@ -635,8 +668,8 @@ async def expand(request):
                 'obj': 'node',
                 'kind': n['kind'],
                 'uid': n['uid'],
-                'x': random.uniform(-10.0, 10.0),
-                'y': random.uniform(-10.0, 10.0),
+                'x': random.uniform(-initial_spread, initial_spread),
+                'y': random.uniform(-initial_spread, initial_spread),
             }
 
     content = space['content']
@@ -899,6 +932,8 @@ routes = [
     Route('/x/space/delete/{spaceuid}', spaceControlDelete, methods=["DELETE"]),
     Route('/x/space/hide', spaceHideItems, methods=["POST"]),
     Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
+    Route('/x/space/manage/{spaceuid}', spaceManage, methods=["GET"]),
+    Route('/x/space/manage/{spaceuid}/close', spaceManageClose, methods=["GET"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
