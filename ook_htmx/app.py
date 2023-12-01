@@ -49,6 +49,10 @@ logger.setLevel(logging.DEBUG)
 templates = Jinja2Templates(directory='templates')
 config = Config('.env')
 
+# spread when randomply placing content
+initial_spread = 50
+
+
 # TODO is this class used anywhere?
 class Space:
 
@@ -118,8 +122,8 @@ async def spaceView(request):
                     d['target'] = gitem['enduid']
                 else:
                     d['obj'] = 'node'
-                    d['x'] = item.get('x',0.0)
-                    d['y'] = item.get('y',0.0)
+                    d['x'] = item.get('x', random.uniform(-initial_spread, initial_spread))
+                    d['y'] = item.get('y', random.uniform(-initial_spread, initial_spread))
                 content[d['uid']] = d
         if len(content)>0:
             current_space['content'] = content
@@ -530,10 +534,10 @@ async def ItemList(request):
         query = form['query']
         if len(query.strip())==0:
             # Get a list of recently changed documents
-            nodes, edges = ook.getRecentDocuments(G)
+            nodes, edges = ook.getRecentDocuments(G, include_groups=False)
         else:
             # Perform query and order by last changed
-            nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=100)
+            nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=200)
 
         for node in nodes:
             node['_selected'] = node['uid'] in space['content']
@@ -570,8 +574,8 @@ async def ItemListChange(request):
                 d['target'] = item['enduid']
             else:
                 d['obj'] = 'node'
-                d['x'] = 0.0
-                d['y'] = 0.0
+                d['x'] = random.uniform(-initial_spread, initial_spread)
+                d['y'] = random.uniform(-initial_spread, initial_spread)
             content[d['uid']] = d
             space['content'] = content
             space.save()

@@ -1,0 +1,37 @@
+<table class="table table-xs table-pin-rows table-zebra w-full mt-4">
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <th><label><form>
+                <input name="on" hx-post="/x/items/change" hx-trigger="change" hx-include="#spacename" hx-swap="none" type="checkbox" class="checkbox" {% if item['_selected'] %} checked {% endif %} />
+                <input name="uid" type="hidden" value="{{ item['uid'] }}" />
+            </form></label></th>
+            <td>
+                {% if item['kind']=='Document' %}
+                <span class="badge badge-ghost">{{ item['citekey'] }}</span> {{ item.get('title','?') }}
+                <!-- <br/>
+                     <span class="badge badge-ghost">{{ item['citekey'] }}</span> -->
+                {% elif item['kind']=='Group' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+                {% elif item['kind']=='Source' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+                {% elif item['kind']=='File' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('mime_type','?') }}
+                {% elif item['kind']=='Person' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('var_name','?') }}
+                {% elif item['kind']=='Missing' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item['citekey'] }}: {{ item['reference'] }}
+                {% else %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+                {% endif %}
+            </td>
+            <td>
+                <form action="/space/" method="post">
+                    <input type="hidden" name="uids" value='[{"uid":"{{ item['uid'] }}"}]' />
+                    <button type="submit" class="btn btn-ghost btn-xs">Scratch this</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

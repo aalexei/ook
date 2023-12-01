@@ -18,8 +18,9 @@
         <input id="my-drawer" type="checkbox" class="drawer-toggle" />
         <div class="drawer-content h-screen v-screen">
             <!-- <input type="checkbox" id="detail_modal" class="modal-toggle" /> -->
+            <!-- modal-open -->
             <dialog id="search_modal" class="modal">
-                <div id="modal-box" class="modal-box w-11/12 max-w-7xl">
+                <div id="modal-box" class="modal-box max-w-full max-h-full">
                     {% block modal %}{% endblock %}
                 </div>
             </dialog>

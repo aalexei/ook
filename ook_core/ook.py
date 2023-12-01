@@ -410,7 +410,7 @@ def getSpaces(user_node):
     return ordered_spaces
 
 
-def getRecentDocuments(G, include_groups=True, limit=100):
+def getRecentDocuments(G, include_groups=True, limit=200):
     """
     Get a list of recently modified Documents.
     """

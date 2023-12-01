@@ -42,27 +42,22 @@
 {% endblock %}
 
 {% block modal %}
-<h3 class="font-bold text-lg pb-3">Manage Items in
-    {% if spacename=='' %}
-    <span class="mr-1 italic text-accent">Scratch</span><span>Space</span>
-    {% else %}
-    <span class="mr-1">{{spacename}}</span><span>space</span>
-    {% endif %}
-</h3>
 <form hx-post="/x/items/" hx-target="#results" hx-trigger="submit">
-    <input type="text" name="query" placeholder="Search (empty for recently changed)" class="input input-bordered w-full" />
     <input id="spacename" type="hidden" name="spacename" value="{{spacename}}" />
-    <div id="results" class="overflow-x-auto h-96 mt-4">
+    <div class="flex flex-row gap-x-2">
+        <div class="btn btn-disabled bg-base-200">
+            {% if spacename=='' %}
+            <span class="italic text-accent">Scratch</span>
+            {% else %}
+            <span class="">{{spacename}}</span>
+            {% endif %}
+        </div>
+        <input type="text" name="query" placeholder="Search (leave empty for recently changed)" class="input input-bordered w-full" />
+        <input name="search" value="Search" class="btn" type="submit" />
+        <input name="current" value="Current" class="btn" type="submit" />
+        <form method="dialog"> <a class="btn" href="/space/{{spacename}}">Close</a> </form>
     </div>
-    <div class="modal-action">
-        <input name="search" value="Search" class="btn btn-sm" type="submit" />
-        <input name="current" value="Current" class="btn btn-sm" type="submit" />
-        <!-- <label  class="btn">Close</label> -->
-        <!-- <a for="detail_modal" class="btn btn-sm" href="/space/{{spacename}}">Close</a> -->
-        <form method="dialog">
-            <a class="btn btn-sm"" href="/space/{{spacename}}">Close</a>
-        </form>
-    </div>
+    <div id="results" class="overflow-x-auto h-96 mt-4"></div>
 </form>
 {% endblock %}
 
@@ -270,7 +265,7 @@ function runLayoutAndSave(elements, layoutdetail) {
 // Update positions of dragged item and all selected
 // dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
-     let positions = cy.nodes(':selected').map(D => {return {id:D.data().id, x:D.position().x, y:D.position().y}});
+     let positions = cy.nodes(':selected').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
      // Add current item in case item not selected when dragged
      positions.push({uid:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
      postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
