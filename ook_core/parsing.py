@@ -83,6 +83,7 @@ class Document(NODEBASE):
     title: str = None
     author: List[NameDict] = None
     citekey: str = None
+    citekeymanual: str = None
 
     # TODO move crossref to ookdev
     crossref: dict = None
@@ -290,6 +291,7 @@ awkwardfields=['references', 'citations']
 class EditValidateError(Exception):
     pass
 
+
 def parse(text):
     '''
     Parse free-form text into fields and values
@@ -303,18 +305,24 @@ def parse(text):
             continue
         key = p1[2:]
         value = pieces.pop(0).strip()
-        try:
-            value = ast.literal_eval(value)
-        except SyntaxError:
-            pass
-        except ValueError:
-            pass
+
+        # Skip evaluation for keys that should be strings but might be code
+        if key not in ['startpage', 'endpage', 'number', 'volume', 'isbn', 'issn', 'preprintid']:
+            try:
+                value = ast.literal_eval(value)
+            except SyntaxError:
+                pass
+            except ValueError:
+                pass
 
         fields[key]=value
 
     if 'kind' not in fields:
         raise EditValidateError('kind\n  field "kind" must be present')
     kind = fields['kind']
+
+    if 'isbn' in fields:
+        fields['isbn'] = [f.strip() for f in fields['isbn'].split()]
 
     for k in ['author','editor']:
         if k in fields:
@@ -353,7 +361,10 @@ def unparse(data):
     for key,value in data.items():
         if key in skipfields or key.startswith('var_'):
             continue
-        if isinstance(value, str) and '\n' in value:
+        if key=="isbn":
+            # isbn is a list of strings just add then as space delimited strings
+            out.append('@@isbn '+' '.join(value))
+        elif isinstance(value, str) and '\n' in value:
             out.append('@@{}\n{}'.format(key, value))
         else:
             out.append('@@{} {}'.format(key, value))

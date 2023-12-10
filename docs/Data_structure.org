@@ -152,6 +152,17 @@ Common fields:
 | mime_type | e.g. application/pdf                                              |
 | ext       | The file extension with leading '.'. e.g. '.pdf'                  |
 
+doi
+src_isbn
+isbn
+
+source  TODO source should not be here for file
+'src_preprint'
+ 'preprintversion'
+ 'preprintclass']
+ 'preprintid'] = s
+'date'
+
 *** blake2b
      string of blake2b hash (32-bit encoding so more compact than hex)
      e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
