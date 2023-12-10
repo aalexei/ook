@@ -307,7 +307,7 @@ def parse(text):
         value = pieces.pop(0).strip()
 
         # Skip evaluation for keys that should be strings but might be code
-        if key not in ['startpage', 'endpage', 'number', 'volume', 'isbn', 'issn', 'preprintid']:
+        if key not in ['startpage', 'endpage', 'number', 'volume', 'isbn', 'issn', 'preprintid', 'issue', 'articleid']:
             try:
                 value = ast.literal_eval(value)
             except SyntaxError:

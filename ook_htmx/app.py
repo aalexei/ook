@@ -2,7 +2,7 @@
 import uvicorn
 import argparse, logging
 from pathlib import Path
-import sys, time, random
+import sys, time, random, urllib
 import json
 import base64
 import asyncio
@@ -109,11 +109,20 @@ async def spaceView(request):
         raise HTTPException(status_code=404)
 
     form = await request.form()
-    if current_space['name']=='' and 'uids' in form:
+    print(form)
+    if 'uids' in request.query_params:
+        uids = json.loads(urllib.parse.unquote_plus(request.query_params['uids']))
+    elif 'uids' in form:
+        uids = json.loads(form['uids'])
+    else:
+        uids = []
+
+    print(uids)
+    if current_space['name']=='' and len(uids)>0:
         # Update scatch with new items
-        new_items = json.loads(form['uids'])
+        # new_items = json.loads(form['uids'])
         content = dict()
-        for item in new_items:
+        for item in uids:
             gitem = G.getuid(item['uid'])
             if gitem is not None:
                 d = {'uid':gitem['uid'], 'kind':gitem['kind']}
@@ -126,6 +135,7 @@ async def spaceView(request):
                     d['x'] = item.get('x', random.uniform(-initial_spread, initial_spread))
                     d['y'] = item.get('y', random.uniform(-initial_spread, initial_spread))
                 content[d['uid']] = d
+        print(content)
         if len(content)>0:
             current_space['content'] = content
             logging.info("Saving new scartch space")

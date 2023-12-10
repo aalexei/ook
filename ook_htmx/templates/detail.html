@@ -77,6 +77,9 @@
 
 <!-- Common for Detailed View -->
 <div class="flex flex-wrap gap-x-2 mt-2">
+    <span class="btn btn-xs badge" onclick="navigator.clipboard.writeText('{{item['uid']}}')">
+        {{item['uid']}}
+    </span>
     {% for nn in item['_neighbourhood'] %}
     <div class="flex items-center btn btn-xs" hx-vals="js:{item:'{{ nn.node['uid'] }}', spaceuid:'{{ spaceuid }}'}"
     hx-post="/x/space/toggle" hx-swap="none">
