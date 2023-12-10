@@ -109,7 +109,6 @@ async def spaceView(request):
         raise HTTPException(status_code=404)
 
     form = await request.form()
-    print(form)
     if 'uids' in request.query_params:
         uids = json.loads(urllib.parse.unquote_plus(request.query_params['uids']))
     elif 'uids' in form:
@@ -117,7 +116,6 @@ async def spaceView(request):
     else:
         uids = []
 
-    print(uids)
     if current_space['name']=='' and len(uids)>0:
         # Update scatch with new items
         # new_items = json.loads(form['uids'])
@@ -487,7 +485,6 @@ async def spaceToggleItem(request):
     '''
     G = request.app.state.G
     form = await request.form()
-    print(form)
     spaceuid = form['spaceuid']
     uid = form['item']
 
@@ -709,6 +706,22 @@ async def itemBulkEdit(request):
             feedback.append('Changed: [{}]'.format(', '.join(changed)))
         if len(deleted)>0:
             feedback.append('Deleted: [{}]'.format(', '.join(deleted)))
+
+        if 'meta' in form:
+            # lookup metadata for item
+            status = ook.fetchMeta(item, save=True)
+            logging.info(str(status))
+            feedback.append('Fetched Metadata.')
+
+        if 'link' in form:
+            ook.linkOrCreatePeople(item)
+            ook.linkOrCreateSource(item)
+            feedback.append('Relinked people and sources.')
+
+        item['citekey']=ook.makeCitekey(item)
+        item.save()
+        itemcontent = parsing.unparse(item)
+
 
         if len(feedback)==0:
             feedback = "No changes"
@@ -1082,6 +1095,9 @@ if __name__ == "__main__":
         raise Exception('db does not exist')
 
     G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
+
+    # since we are off by a sub-dir
+    G.ookeekdir = G.ookeekdir.parent.parent/"eeks"
     eek.collectEeks(G.ookeekdir)
 
     app = Starlette(debug=True,

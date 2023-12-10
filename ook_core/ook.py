@@ -290,7 +290,7 @@ def linkOrCreatePeople(dnode):
         # remove edges and search again
         # This assumes there is no data stored in the edges beside author order
         # so can be deleted without loss of data
-        currentedges = dnode.outE('e.kind = "{}"'.format(role))
+        currentedges = dnode.outE('e.kind == "{}"'.format(role))
         for e in currentedges:
             e.delete()
 
