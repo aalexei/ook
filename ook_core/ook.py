@@ -124,12 +124,15 @@ def stripNonAlnum(text):
 
 def makeCitekey(node):
     '''
-    Generate a citekey
+    Generate a 10-character citekey
     '''
+
+    if 'citekeymanual' in node:
+        return node['citekeymanual']
 
     year = node.get('date', [0])[0]
     if year == 0:
-        year = '_'
+        year = '____'
 
     author=''
     try:
@@ -140,7 +143,9 @@ def makeCitekey(node):
     except:
         pass
     if author == '':
-        author = '_'
+        author = '___'
+    else:
+        author = author[:3]
 
     # something that can be determined from a princed reference to make key pseudo-unique
     num = ''
@@ -152,11 +157,14 @@ def makeCitekey(node):
          # go for title if we don;t have id (eg book)
          num=''.join([l[0].upper() for l in node.get('title','').split() if l[0].isalnum()])
     if num == '':
-        num = '_'
+        num = '___'
+    else:
+        num = num[-3:]
 
     citekey = "{}{}{}".format(year, author, num)
 
     return citekey
+
 
 def formatReference(doc):
 
