@@ -26,9 +26,10 @@ from starlette.responses import (
     )
 import security
 from security import requires
+from pydantic import ValidationError
 
 sys.path.insert(0, '..')
-from ook_core import ook, eek, files
+from ook_core import ook, eek, files, parsing
 import util
 
 
@@ -623,11 +624,105 @@ async def spaceManageClose(request):
     response.headers['HX-Redirect'] = '/space/'+space['name']
     return response
 
+@requires('authenticated', redirect='login')
+async def itemBulkEdit(request):
+    '''
+    Show dialog to manage space items
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    if request.method == 'GET':
+        # Return items content for editing
+        itemcontent = parsing.unparse(item)
+
+        context = {
+            "request": request,
+            "uid": uid,
+            "itemcontent": itemcontent,
+            "feedback": "",
+        }
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        response = Response()
+        response.headers['HX-Refresh'] = 'true'
+        return response
+
+    elif request.method == 'PATCH':
+        # Update item (or return error)
+        form = await request.form()
+        itemcontent = form['itemcontent']
+
+        try:
+            params = parsing.parse(itemcontent)
+        except ValidationError as error:
+            # TODO catch parsing.EditValidateError e.g. if kind is missing
+            errorlist = []
+            for e in error.errors():
+                errorlist.append(str(e['loc'])+": "+e['msg'])
+            errortxt = ', '.join(errorlist)
+            feedback = f'<div class="alert alert-warning"><span>{errortxt}</span></div>'
+            context = {
+                "request": request,
+                "uid": uid,
+                "itemcontent": itemcontent,
+                "feedback": feedback,
+            }
+            return templates.TemplateResponse("bulk_edit.html", context)
+
+
+        datakeys = list(item.data.keys())
+        added = []
+        changed = []
+        deleted = []
+        for key in datakeys:
+            if key in parsing.skipfields or key.startswith('var_'):
+                continue
+            elif key not in params:
+                deleted.append(key)
+                del item.data[key]
+            elif item[key]!=params[key]:
+                changed.append(key)
+                item[key]=params[key]
+
+        for key in params.keys():
+            if key not in datakeys:
+                item[key] = params[key]
+                added.append(key)
+
+        feedback = []
+        if len(added)>0:
+            feedback.append('Added: [{}]'.format(', '.join(added)))
+        if len(changed)>0:
+            feedback.append('Changed: [{}]'.format(', '.join(changed)))
+        if len(deleted)>0:
+            feedback.append('Deleted: [{}]'.format(', '.join(deleted)))
+
+        if len(feedback)==0:
+            feedback = "No changes"
+        else:
+            feedback = ' '.join(feedback)
+
+        feedback = f'<div class="alert alert-success"><span>{feedback}</span></div>'
+        item.save()
+
+        context = {
+            "request": request,
+            "uid": uid,
+            "feedback": feedback,
+            "itemcontent": itemcontent,
+        }
+
+
+    return templates.TemplateResponse("bulk_edit.html", context)
+
 
 async def expand(request):
 
-    node_uid = request.path_params.get('nodeuid',None)
-    space_uid = request.path_params.get('spaceuid',None)
+    node_uid = request.path_params.get('nodeuid', None)
+    space_uid = request.path_params.get('spaceuid', None)
 
     G = request.app.state.G
     node = G.getuid(node_uid)
@@ -937,6 +1032,7 @@ routes = [
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
+    Route('/x/items/edit/{uid}', itemBulkEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
