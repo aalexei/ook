@@ -2,7 +2,7 @@
 from ook_core import ook
 import string
 
-def defaultNodeLabel(n):
+def defaultItemLabel(n):
     '''
     Set the node labels
     '''
@@ -19,8 +19,14 @@ def defaultNodeLabel(n):
         label = n.get('mime_type', '???')
     elif n['kind']=='Missing':
         label = n.get('citekey', '???')
+    elif n['kind']=='Author':
+        label = f"Author {n.get('order','?')}"
+    elif n['kind']=='Editor':
+        label = f"Editor {n.get('order','?')}"
+    elif n['kind']=='Attached':
+        label = f"Attached {n.get('order','?')}"
     else:
-        label = '???'
+        label = n['kind']
 
     return label
 

@@ -133,7 +133,7 @@ async def spaceView(request):
                     d['x'] = item.get('x', random.uniform(-initial_spread, initial_spread))
                     d['y'] = item.get('y', random.uniform(-initial_spread, initial_spread))
                 content[d['uid']] = d
-        print(content)
+        # print(content)
         if len(content)>0:
             current_space['content'] = content
             logging.info("Saving new scartch space")
@@ -176,18 +176,20 @@ async def spaceView(request):
     # TODO fetch actual elements to ensure they exist?
     elements = []
     for d in content.values():
-        ele = {'id': d['uid'], 'kind': d['kind']}
-        if d['obj'] == 'node':
-            ele['group'] = 'nodes'
-            ele['label'] = util.defaultNodeLabel(G.getuid(d['uid']))
-            elements.append({'data': ele, 'position': {'x': d['x'], 'y': d['y']}})
-        elif d['obj'] == 'edge':
-            ele['group'] = 'edges'
-            ele['label'] = d['kind']
-            ele['source'] = d['source']
-            ele['target'] = d['target']
+        item = G.getuid(d['uid'])
+        if item is not None:
+            ele = {'id': d['uid'], 'kind': d['kind']}
+            if d['obj'] == 'node':
+                ele['group'] = 'nodes'
+                ele['label'] = util.defaultItemLabel(item)
+                elements.append({'data': ele, 'position': {'x': d['x'], 'y': d['y']}})
+            elif d['obj'] == 'edge':
+                ele['group'] = 'edges'
+                ele['label'] = util.defaultItemLabel(item)
+                ele['source'] = d['source']
+                ele['target'] = d['target']
 
-            elements.append({'data': ele})
+                elements.append({'data': ele})
 
     template = "root.html"
     context = {
@@ -640,6 +642,11 @@ async def itemBulkEdit(request):
     uid = request.path_params.get('uid', None)
     item = G.getuid(uid)
 
+    if item['kind'] == 'Document':
+        isdoc = True
+    else:
+        isdoc = False
+
     if request.method == 'GET':
         # Return items content for editing
         itemcontent = parsing.unparse(item)
@@ -647,6 +654,7 @@ async def itemBulkEdit(request):
         context = {
             "request": request,
             "uid": uid,
+            "isdoc": isdoc,
             "itemcontent": itemcontent,
             "feedback": "",
         }
@@ -674,6 +682,7 @@ async def itemBulkEdit(request):
             context = {
                 "request": request,
                 "uid": uid,
+                "isdoc": isdoc,
                 "itemcontent": itemcontent,
                 "feedback": feedback,
             }
@@ -718,7 +727,8 @@ async def itemBulkEdit(request):
             ook.linkOrCreateSource(item)
             feedback.append('Relinked people and sources.')
 
-        item['citekey']=ook.makeCitekey(item)
+        if item['kind'] == "Document":
+            item['citekey']=ook.makeCitekey(item)
         item.save()
         itemcontent = parsing.unparse(item)
 
@@ -731,9 +741,11 @@ async def itemBulkEdit(request):
         feedback = f'<div class="alert alert-success"><span>{feedback}</span></div>'
         item.save()
 
+
         context = {
             "request": request,
             "uid": uid,
+            "isdoc": isdoc,
             "feedback": feedback,
             "itemcontent": itemcontent,
         }
@@ -763,7 +775,7 @@ async def expand(request):
             'kind':e['kind'],
             'source':e['startuid'],
             'target':e['enduid'],
-            'label': e['kind'],
+            'label': util.defaultItemLabel(e),
         }
         data.append({'data':datum})
         if e['uid'] not in content:
@@ -778,7 +790,7 @@ async def expand(request):
         datum = {
             'id':n['uid'],
             'kind':n['kind'],
-            'label': util.defaultNodeLabel(n),
+            'label': util.defaultItemLabel(n),
         }
         data.append({'data':datum})
         if n['uid'] not in content:
