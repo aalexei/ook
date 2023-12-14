@@ -275,14 +275,13 @@ function runLayoutAndSave(elements, layoutdetail) {
      }},
 
      // Edit node
-     // { content: 'Edit',
-     //   // Edit content of element
-     //   select: function(ele){
-     //       window.location.href = "/edit/"+ele.id();
-     // }},
+     { content: 'Edit',
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/edit/'+ele.id(), '#peri_modal')
+     }},
  ];
 
-const menu_expand = { content: 'Expand',
+const menu_reveal = { content: 'Reveal',
        select: async function(ele){
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
@@ -298,7 +297,7 @@ const menu_expand = { content: 'Expand',
      selector: 'node[kind="Document"],node[kind="File"]',
      commands: [
          ...basemenu,
-         menu_expand,
+         menu_reveal,
 
          // Open pdf in another tab
          { content: 'Annotate',
@@ -324,7 +323,7 @@ const menu_expand = { content: 'Expand',
      selector: 'node[kind!="Document"][kind!="File"]',
      commands: [
          ...basemenu,
-         menu_expand,
+         menu_reveal,
  ]});
 
  // Edge menu
