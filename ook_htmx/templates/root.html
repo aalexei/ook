@@ -281,7 +281,7 @@ function runLayoutAndSave(elements, layoutdetail) {
      }},
  ];
 
-const menu_reveal = { content: 'Reveal',
+const menu_reveal = { content: 'Reveal Connected',
        select: async function(ele){
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
@@ -316,6 +316,12 @@ const menu_reveal = { content: 'Reveal',
                // window.open("/pdf/"+ele.id(), '_blank');
                window.open("/file/"+ele.id());
          }},
+
+        // Edit citations
+        { content: 'Citations',
+        select: function(ele){
+            htmx.ajax('GET', '/x/items/citations/'+ele.id(), '#peri_modal')
+        }},
  ]});
 
  // Menu on other nodes

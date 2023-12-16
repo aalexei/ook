@@ -1044,45 +1044,72 @@ def relinkCitations(node):
     '''
     Relink the citations based on the 'citations' field of a Document node
     '''
+    # Citation links we want
     citations = parseCitations(node.get('citations',''))
 
-    # first remove any Cite links
-    citeedges =node.outE('e.kind = "Cite"')
-    logging.debug('Removing %d Cite links', len(citeedges))
-    for e in citeedges:
-        e.delete()
+    # Citation links we have
+    citeedges = node.outE('e.kind = "Cite"')
 
-    # now create links to existing documents and record where documents are missing
+    # Collect existing cite links that are still relevant
+    # Remove if redundant or duplicate
+    existing = {}
+    for e in citeedges:
+        target = e.end
+        citekey = target['citekey']
+        if citekey not in citations or citekey in existing:
+            # Remove link
+            e.delete()
+
+            # Remove target if Missing and unlinked
+            if target['kind'] == 'Missing' and target.inE(COUNT=True)==0:
+                target.delete()
+
+        else:
+            existing[citekey] = (e,target)
+
+
     g = node.graph
-    missing = []
     for citekey, data in citations.items():
         dnode = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
-        if dnode is None:
-            missing.append(citekey)
-        else:
-            g.Edge(node,'Cite',dnode, context=data['context']).save()
-    logging.debug('Added %d Cite links to existing items', len(citations)-len(missing))
-
-    # Add missing references
-    newmissing = 0
-    for citekey in missing:
         mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
-        if mnode is None:
-            mnode = g.Node('Missing', citekey=citekey)
-            # TODO what if there are multiple references to same citekey?
-            mnode['reference']=citations[citekey]['reference']
-            mnode.save()
-            newmissing+=1
+        check = None
 
-        g.Edge(node,'Cite',mnode, context=citations[citekey]['context']).save()
-    logging.debug('Added %d Cite links to Missing items, created %d Missing items', len(missing), newmissing)
+        # Ensure intended target of edge is correct
+        if dnode is not None:
+            # target is a Document in database
+            target = dnode
+        else:
+            # Target is a Missing item
+            if mnode is not None:
+                # There is an existing Missing item
+                target = mnode
+            else:
+                # Create new Missing item
+                target = g.Node('Missing', citekey=citekey)
+            # Update reference
+            target['reference'] = data['reference']
+            target.save()
 
+        # Ensure edge is linked correctly
+        if citekey in existing:
+            e,n = existing[citekey]
+            # Update context of edge
+            e['context'] = data['context']
+            # Fix up end point if necessary
+            if n['uid'] != target['uid']:
+                # Record old target in case it needs deletion later
+                check = n['uid']
+                e['enduid'] = target['uid']
+            e.save()
 
-    # Remove unlinked missing references
-    for mnode in g.fetch('(n:Missing)'):
-        if mnode.inE(COUNT=True)==0:
-            mnode.delete()
+        else:
+            # Create new edge to target
+            g.Edge(node, 'Cite', target, context=data['context']).save()
 
+        # Remove any orphaned Missing items
+        for n in [check, mnode]:
+            if n is not None and n['kind']=='Missing' and n.inE(COUNT=True)==0:
+                n.delete()
 
     # TODO update all affected Document nodes too?
 

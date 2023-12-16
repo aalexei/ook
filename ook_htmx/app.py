@@ -729,6 +729,7 @@ async def itemBulkEdit(request):
 
         if item['kind'] == "Document":
             item['citekey']=ook.makeCitekey(item)
+
         item.save()
         itemcontent = parsing.unparse(item)
 
@@ -753,6 +754,54 @@ async def itemBulkEdit(request):
 
     return templates.TemplateResponse("bulk_edit.html", context)
 
+@requires('authenticated', redirect='login')
+async def citationsEdit(request):
+    '''
+    Show dialog to manage space items
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    if request.method == 'GET':
+        # Return items content for editing
+        citations = item.get('citations','')
+
+        context = {
+            "request": request,
+            "item": item,
+            "citations": citations,
+            "feedback": "",
+        }
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        response = Response()
+        response.headers['HX-Refresh'] = 'true'
+        return response
+
+    elif request.method == 'PATCH':
+        # Update item (or return error)
+        form = await request.form()
+        citations = form['citations']
+
+        if 'clean' in form:
+            citations = ook.cleanCitations(citations)
+        else:
+            item['citations'] = citations
+            item.save()
+            # TODO this kills the edges (they are removed from the graph and not readded)
+            # TODO make relinkCitations reuse edges if they exist
+            ook.relinkCitations(item)
+
+        context = {
+            "request": request,
+            "item": item,
+            "citations": citations,
+            "feedback": "",
+        }
+
+    return templates.TemplateResponse("citations_edit.html", context)
 
 async def expand(request):
 
@@ -1068,6 +1117,7 @@ routes = [
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
     Route('/x/items/edit/{uid}', itemBulkEdit, methods=["GET", "PATCH", "POST"]),
+    Route('/x/items/citations/{uid}', citationsEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
