@@ -31,6 +31,7 @@ from pydantic import ValidationError
 sys.path.insert(0, '..')
 from ook_core import ook, eek, files, parsing
 import util
+#import jinja2
 
 
 # if set to an email it will login that user
@@ -48,6 +49,7 @@ logger.setLevel(logging.DEBUG)
 # logger.addHandler(handler)
 
 templates = Jinja2Templates(directory='templates')
+templates.env.filters['humansize'] = ook.humanSize
 config = Config('.env')
 
 # spread when randomply placing content
@@ -175,6 +177,7 @@ async def spaceView(request):
     # Collect data for graph
     # TODO fetch actual elements to ensure they exist?
     elements = []
+    #content_changed = False
     for d in content.values():
         item = G.getuid(d['uid'])
         if item is not None:
@@ -190,6 +193,12 @@ async def spaceView(request):
                 ele['target'] = d['target']
 
                 elements.append({'data': ele})
+        # else:
+        #     # Content item doesn't exist, remove
+        #     del content[d['uid']]
+        #     content_changed = True
+
+    # TODO remove missing items from content
 
     template = "root.html"
     context = {
@@ -538,8 +547,9 @@ async def ItemList(request):
         for item in space['content'].values():
             if item['obj'] == 'node':
                 node = G.getuid(item['uid'])
-                node['_selected'] = True
-                items.append(node)
+                if node is not None:
+                    node['_selected'] = True
+                    items.append(node)
     else:
         query = form['query']
         if len(query.strip())==0:
