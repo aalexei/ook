@@ -64,13 +64,13 @@
 {% block side %}
 <div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
     <div class="divider">Current Space</div>
-    <div class="card w-full bg-base-300 shadow-xl card-compact">
+    <div class="card w-full bg-base-300 shadow-md card-compact">
         <div id="spacecontrol" class="card-body items-center text-center">
             <div hx-get="/x/space/view/{{spacename}}" hx-trigger="load" hx-target="#spacecontrol"></div>
         </div>
     </div>
     <div class="divider">Switch Space</div>
-    <ul class="menu menu-xs bg-base-300 w-full box">
+    <ul class="menu menu-xs bg-base-300 w-full shadow-md">
         {% for s in spaces %}
         {% if s['name']!=spacename %}
         <li><a class="btn w-full text-lg" href="/space/{{ s['name'] }}">
@@ -83,8 +83,21 @@
         {% endif %}
         {% endfor %}
     </ul>
+    <div class="divider">Reveal Linked</div>
+    <label class="label cursor-pointer">
+        <span class="label-text">Citation related</span>
+        <input type="checkbox" checked="checked" class="checkbox" />
+    </label>
+    <label class="label cursor-pointer">
+        <span class="label-text">Grouping related</span>
+        <input type="checkbox" checked="checked" class="checkbox" />
+    </label>
+    <label class="label cursor-pointer">
+        <span class="label-text">Rest</span>
+        <input type="checkbox" checked="checked" class="checkbox" />
+    </label>
     <div class="divider">Stats</div>
-    <div class="stats shadow">
+    <div class="stats shadow-md">
         <div class="stat">
             <div class="stat-title">Nodes</div>
             <div class="stat-value">{{ stats['Total nodes'] }}</div>
