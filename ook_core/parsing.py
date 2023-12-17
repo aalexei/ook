@@ -217,6 +217,7 @@ class User(NODEBASE):
     name: str
     email: str
     hashedpass: str
+    theme: str = None
 
 class Space(NODEBASE):
     name: str

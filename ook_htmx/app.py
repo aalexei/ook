@@ -208,6 +208,7 @@ async def spaceView(request):
         "spacename": current_space['name'],
         "spaces": spaces,
         "stats": G.stats,
+        "theme": user.get('theme','dark'),
         "runlayout": runlayout,
     }
     return templates.TemplateResponse(template, context)
@@ -940,12 +941,16 @@ async def PDF(request):
 
     APIKey = "31f06deb7bdf42ddb058dfc36613230b"
 
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                    email=request.user.username).one
+
     context = {
         "request": request,
         "fileName": name,
         "duid": dnode['uid'],
         "fuid": fnode['uid'],
         "APIKey": APIKey,
+        "theme": user.get('theme','dark'),
     }
     return templates.TemplateResponse("adobepdf.html", context)
 
@@ -1007,6 +1012,18 @@ async def PDFsave(request):
 
     ook.updatePostEdit(fnode)
     # TODO push to annotated directory
+
+    return Response()
+
+@requires('authenticated', redirect='login')
+async def setTheme(request):
+
+    form = await request.form()
+    if 'theme' in form:
+        user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                       email=request.user.username).one
+        user['theme'] = form['theme']
+        user.save()
 
     return Response()
 
@@ -1130,6 +1147,7 @@ routes = [
     Route('/x/items/citations/{uid}', citationsEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
+    Route('/x/theme', setTheme, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
 ]
 

@@ -200,7 +200,7 @@
      elements: {{elements | safe}},
      style: graph_stylesheet,
      minZoom: 0.01,
-     maxZoom: 200,
+     maxZoom: 6,
      layout: {name: 'preset'}
  });
 
@@ -294,7 +294,7 @@ function runLayoutAndSave(elements, layoutdetail) {
      }},
  ];
 
-const menu_reveal = { content: 'Reveal Linked',
+const menu_reveal = { content: 'Reveal',
        select: async function(ele){
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
