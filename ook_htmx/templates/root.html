@@ -281,7 +281,7 @@ function runLayoutAndSave(elements, layoutdetail) {
      }},
  ];
 
-const menu_reveal = { content: 'Reveal Connected',
+const menu_reveal = { content: 'Reveal Linked',
        select: async function(ele){
            // TODO should be called nn? Nearest Neighbours?
            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
