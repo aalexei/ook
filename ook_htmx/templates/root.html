@@ -63,17 +63,17 @@
 
 {% block side %}
 <div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
-    <div class="divider">Current Space</div>
-    <div class="card w-full bg-base-300 shadow-md card-compact">
+    <!-- <div class="divider">Current Space</div> -->
+    <div class="card w-full shadow-md card-compact">
         <div id="spacecontrol" class="card-body items-center text-center">
             <div hx-get="/x/space/view/{{spacename}}" hx-trigger="load" hx-target="#spacecontrol"></div>
         </div>
     </div>
     <div class="divider">Switch Space</div>
-    <ul class="menu menu-xs bg-base-300 w-full shadow-md">
+    <ul class="menu menu-xs bg-base-100 w-full rounded-box shadow-md">
         {% for s in spaces %}
         {% if s['name']!=spacename %}
-        <li><a class="btn w-full text-lg" href="/space/{{ s['name'] }}">
+        <li><a class=" w-full " href="/space/{{ s['name'] }}">
             {% if s['name']=='' %}
             <span class="italic text-accent">Scratch</span>
             {% else %}
@@ -83,19 +83,21 @@
         {% endif %}
         {% endfor %}
     </ul>
-    <div class="divider">Reveal Linked</div>
-    <label class="label cursor-pointer">
-        <span class="label-text">Citation related</span>
+    <div class="divider">Reveal includes</div>
+    <div class="form-control">
+        <label class="label cursor-pointer">
+        <span class="label-text">Citation</span>
         <input type="checkbox" checked="checked" class="checkbox" />
     </label>
     <label class="label cursor-pointer">
-        <span class="label-text">Grouping related</span>
+        <span class="label-text">Grouping</span>
         <input type="checkbox" checked="checked" class="checkbox" />
     </label>
     <label class="label cursor-pointer">
         <span class="label-text">Rest</span>
         <input type="checkbox" checked="checked" class="checkbox" />
     </label>
+    </div>
     <div class="divider">Stats</div>
     <div class="stats shadow-md">
         <div class="stat">
@@ -258,6 +260,7 @@ function runLayoutAndSave(elements, layoutdetail) {
      layout.run();
  }
 
+
 // Update positions of dragged item and all selected
 // dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
@@ -305,7 +308,21 @@ const menu_reveal = { content: 'Reveal',
            runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
  }}
 
-  // Menu on Document nodes
+ // from https://stackoverflow.com/questions/9038625/detect-if-device-is-ios
+ function iOS() {
+     return [
+         'iPad Simulator',
+         'iPhone Simulator',
+         'iPod Simulator',
+         'iPad',
+         'iPhone',
+         'iPod'
+     ].includes(navigator.platform)
+     // iPad on iOS 13 detection
+         || (navigator.userAgent.includes("Mac") && "ontouchend" in document)
+ }
+
+ // Menu on Document nodes
  cy.cxtmenu({
      selector: 'node[kind="Document"],node[kind="File"]',
      commands: [
@@ -318,7 +335,13 @@ const menu_reveal = { content: 'Reveal',
                cy.$().unselect();
                ele.select();
                // window.open("/pdf/"+ele.id(), '_blank');
-               window.open("/pdf/"+ele.id());
+               // window.open("/pdf/"+ele.id(), '_top');
+               if (iOS()) {
+                   // Safari on iOS won't accept '_blank'
+                   window.open("/pdf/"+ele.id(), '_top');
+               } else {
+                   window.open("/pdf/"+ele.id(), '_blank');
+               }
          }},
 
          // Download pdf in another tab
@@ -326,14 +349,22 @@ const menu_reveal = { content: 'Reveal',
            select: function(ele){
                cy.$().unselect();
                ele.select();
-               // window.open("/pdf/"+ele.id(), '_blank');
-               window.open("/file/"+ele.id());
-         }},
+               // setTimeout(() => {
+               //     window.open("/file/"+ele.id(), '_top');
+               // })
+               if (iOS()) {
+                   // Safari on iOS won't accept '_blank'
+                   window.open("/file/"+ele.id(), '_top');
+               } else {
+                   window.open("/file/"+ele.id(), '_blank');
+               }
 
-        // Edit citations
-        { content: 'Citations',
-        select: function(ele){
-            htmx.ajax('GET', '/x/items/citations/'+ele.id(), '#peri_modal')
+           }},
+
+           // Edit citations
+           { content: 'Citations',
+             select: function(ele){
+                 htmx.ajax('GET', '/x/items/citations/'+ele.id(), '#peri_modal')
         }},
  ]});
 
