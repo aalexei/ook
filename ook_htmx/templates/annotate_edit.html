@@ -7,10 +7,10 @@
             </div>
             <input name="filter"
                    hx-post="/x/items/annotate/{{ item['uid'] }}/folders"
-                   hx-trigger="input changed delay:500ms, filter"
+                   hx-trigger="input changed delay:500ms, load"
                    hx-target="#folders"
                    type="text" placeholder="Filter or new"
-                   class="input input-bordered w-full flex-none" />
+                   class="input input-bordered w-full flex-none" autofocus />
             <div id="folders">
             </div>
         </form>

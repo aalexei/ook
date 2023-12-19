@@ -881,6 +881,7 @@ async def annotateFolders(request):
     form = await request.form()
     filt = form.get('filter','')
 
+    print("Folders", form)
     annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
     folders = set()
     for an in annots:
