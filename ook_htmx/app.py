@@ -647,7 +647,7 @@ async def spaceManageClose(request):
 @requires('authenticated', redirect='login')
 async def itemBulkEdit(request):
     '''
-    Show dialog to manage space items
+    Show dialog to edit key-value data in item
     '''
     G = request.app.state.G
     uid = request.path_params.get('uid', None)
@@ -768,7 +768,7 @@ async def itemBulkEdit(request):
 @requires('authenticated', redirect='login')
 async def citationsEdit(request):
     '''
-    Show dialog to manage space items
+    Show dialog to edit citations from this item
     '''
     G = request.app.state.G
     uid = request.path_params.get('uid', None)
@@ -813,6 +813,102 @@ async def citationsEdit(request):
         }
 
     return templates.TemplateResponse("citations_edit.html", context)
+
+@requires('authenticated', redirect='login')
+async def annotateEdit(request):
+    '''
+    Show dialog to set annotation copy
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+    folders = set()
+    for an in annots:
+        folders.add(an['annotate'])
+
+    if request.method == 'GET':
+        # Get list of all current annotation folders
+
+        context = {
+            "request": request,
+            "item": item,
+            "folders": folders,
+            "feedback": "",
+        }
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        response = Response()
+        # response.headers['HX-Refresh'] = 'true'
+        return response
+
+    elif request.method == 'PATCH':
+        # Update item (or return error)
+        form = await request.form()
+        print('Annotate:', form)
+        # citations = form['citations']
+
+        # if 'clean' in form:
+        #     citations = ook.cleanCitations(citations)
+        # else:
+        #     item['citations'] = citations
+        #     item.save()
+        #     # TODO this kills the edges (they are removed from the graph and not readded)
+        #     # TODO make relinkCitations reuse edges if they exist
+        #     ook.relinkCitations(item)
+
+        context = {
+            "request": request,
+            "item": item,
+            "folders": folders,
+            "feedback": "",
+        }
+
+    return templates.TemplateResponse("annotate_edit.html", context)
+
+@requires('authenticated', redirect='login')
+async def annotateFolders(request):
+    '''
+    Return list of annotation folders matching filter
+    '''
+
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    form = await request.form()
+    filt = form.get('filter','')
+
+    annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+    folders = set()
+    for an in annots:
+        folders.add(an['annotate'])
+
+    existing = item.get('annotate')
+    filtered_folders = []
+    for f in folders:
+        if f==existing:
+            pass
+        elif filt in f:
+            filtered_folders.append(f)
+
+    if len(filt)>0 and filt not in folders:
+        new = filt
+    else:
+        new = None
+
+    context = {
+        "request": request,
+        "item": item,
+        "existing": existing,
+        "filteredfolders": filtered_folders,
+        "new": new,
+    }
+
+    return templates.TemplateResponse("annotate_folders.html", context)
+
 
 async def expand(request):
 
@@ -1145,6 +1241,8 @@ routes = [
     Route('/x/rating', setRating, methods=["GET","POST"]),
     Route('/x/items/edit/{uid}', itemBulkEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/items/citations/{uid}', citationsEdit, methods=["GET", "PATCH", "POST"]),
+    Route('/x/items/annotate/{uid}/folders', annotateFolders, methods=["POST"]),
+    Route('/x/items/annotate/{uid}', annotateEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Route('/x/theme', setTheme, methods=["POST"]),
