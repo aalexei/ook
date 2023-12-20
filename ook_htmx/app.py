@@ -1020,14 +1020,11 @@ async def PDF(request):
     '''
     G = request.app.state.G
 
-    # This
     uid = request.path_params['uid']
 
     item = G.getuid(uid)
 
-    # TODO sync with any annotated dir
-
-    # TOD this seems frigile
+    # TODO this seems fragile
     if item['kind'] == "Document":
         # Get or create annotation?
         dnode = item
@@ -1040,6 +1037,10 @@ async def PDF(request):
         dnode = ook.getDocumentParent(item)
     else:
         raise Exception("UID %s is not annotatable "%uid)
+
+    if 'annotate' in dnode:
+        # Update from shared and potentially annottated version
+        files.pullAnnotated(dnode, remove=False)
 
     name = dnode.get('citekey', 'Document')+".pdf"
 
@@ -1115,7 +1116,10 @@ async def PDFsave(request):
     fnode.save()
 
     ook.updatePostEdit(fnode)
-    # TODO push to annotated directory
+
+    if 'annotate' in dnode:
+        # Update from shared annottated version
+        files.pushAnnotated(dnode)
 
     return Response()
 

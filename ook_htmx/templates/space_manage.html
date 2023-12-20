@@ -10,7 +10,7 @@
                     <span class="">{{spacename}}</span>
                     {% endif %}
                 </div>
-                <input type="text" name="query" placeholder="Search (leave empty for recently changed)" class="input input-bordered w-full" />
+                <input type="text" name="query" placeholder="Search (leave empty for recently changed)" class="input input-bordered w-full" autofocus />
                 <input name="search" value="Search" class="btn" type="submit" />
                 <input name="current" value="Current" class="btn" type="submit" />
                 <button class="btn" hx-get="/x/space/manage/{{spaceuid}}/close" hx-target="#peri_modal" hx-boost="true">Close</button>

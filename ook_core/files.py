@@ -28,6 +28,10 @@ def pushAnnotated(dnode):
     Push out document files for annotation
     If already annotated push out annotated file
     '''
+    if 'annotated' not in dnode:
+        logging.info("Node %s doesn't have 'annotated', not pushing out for annotation.", snode['uid'])
+        return
+
     G = dnode.graph
     adir = getAnnotationDir(G, dnode)
 
@@ -58,10 +62,11 @@ def pushAnnotated(dnode):
 
         logging.info("Exporting: %s/%s", adir,name)
 
-def pullAnnotated(dnode):
+def pullAnnotated(dnode, remove=True):
     '''
-    Pull in any annotated versions and remove from annotation dir.
-    If there is no change in annotated version remove from DB
+    Pull in any annotated versions from annotation dir.
+    If remove=True remove annotated file from dir
+    and if there is no change in annotated version remove from DB
     '''
     G = dnode.graph
     # collect the annotated nodes in graph for this Document
@@ -85,14 +90,15 @@ def pullAnnotated(dnode):
                 ook.addFileStats(fnode, fpath)
                 fnode.save()
             # remove annotated file
-            apath.unlink()
+            if remove:
+                apath.unlink()
 
-            # try and remove directory, will only work if empty
-            try:
-                apath.parent.rmdir()
-            except:
-                pass
-    # If there is no change in annotation remove it
+                # try and remove directory, will only work if empty
+                try:
+                    apath.parent.rmdir()
+                except:
+                    pass
+    # If there is no change in annotation remove it (if remove==True)
     # TODO implement ... (or is it more efficient to do it periodically?)
     # May break node deletion code if node is removed here
 
