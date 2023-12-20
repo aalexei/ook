@@ -1,5 +1,7 @@
 {% extends "uibase.html" %}
 
+{% block page_title %}{{ dbname }}-{% if spacename=='' %}Scratch{% else %}{{ spacename }}{% endif %}{% endblock %}
+
 {% block head_end %}
 <!-- split.js from https://github.com/nathancahill/split -->
 <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script> -->
@@ -64,6 +66,7 @@
 {% block side %}
 <div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
     <!-- <div class="divider">Current Space</div> -->
+    <div class="text-lg text-accent-content bg-accent w-full italic p-2 rounded-box text-center">{{ dbname }}</div>
     <div class="card w-full shadow-md card-compact">
         <div id="spacecontrol" class="card-body items-center text-center">
             <div hx-get="/x/space/view/{{spacename}}" hx-trigger="load" hx-target="#spacecontrol"></div>

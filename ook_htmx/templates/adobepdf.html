@@ -1,5 +1,7 @@
 {% extends "uibase.html" %}
 
+{% block page_title %}{{ dbname }}-{{ citekey }}{% endblock %}
+
 {% block head_end %}
 <script src="https://documentcloud.adobe.com/view-sdk/viewer.js"></script>
 {% endblock %}
@@ -15,6 +17,7 @@
 {% block side %}
 <ul class="menu p-4 w-80 bg-base-100 text-base-content min-h-full">
     <!-- Sidebar content here -->
+    <div class="text-lg text-accent-content bg-accent w-full italic p-2 rounded-box text-center">{{ dbname }}</div>
     <li>
         <form action="/space/" method="post">
             <input type="hidden" name="uids" value='[{"uid":"{{duid}}"}]'>

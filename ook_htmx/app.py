@@ -208,6 +208,7 @@ async def spaceView(request):
         "spacename": current_space['name'],
         "spaces": spaces,
         "stats": G.stats,
+        "dbname": G.dbname,
         "theme": user.get('theme','dark'),
         "runlayout": runlayout,
     }
@@ -1052,9 +1053,11 @@ async def PDF(request):
     context = {
         "request": request,
         "fileName": name,
+        "citekey": dnode.get('citekey','???'),
         "duid": dnode['uid'],
         "fuid": fnode['uid'],
         "APIKey": APIKey,
+        "dbname": G.dbname,
         "theme": user.get('theme','dark'),
     }
     return templates.TemplateResponse("adobepdf.html", context)
