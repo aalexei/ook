@@ -23,12 +23,12 @@ def getAnnotationDir(G, dnode):
 
     return annotate_dir
 
-def pushAnnotated(G, dnode):
+def pushAnnotated(dnode):
     '''
     Push out document files for annotation
     If already annotated push out annotated file
     '''
-
+    G = dnode.graph
     adir = getAnnotationDir(G, dnode)
 
     title = dnode.get('title','Unknown Title').title()
@@ -58,11 +58,12 @@ def pushAnnotated(G, dnode):
 
         logging.info("Exporting: %s/%s", adir,name)
 
-def pullAnnotated(G, dnode):
+def pullAnnotated(dnode):
     '''
     Pull in any annotated versions and remove from annotation dir.
     If there is no change in annotated version remove from DB
     '''
+    G = dnode.graph
     # collect the annotated nodes in graph for this Document
     annotatednodes = {}
     for fnode in dnode.outN('n.kind = "File"'):

@@ -823,10 +823,10 @@ async def annotateEdit(request):
     uid = request.path_params.get('uid', None)
     item = G.getuid(uid)
 
-    annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
-    folders = set()
-    for an in annots:
-        folders.add(an['annotate'])
+    # annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+    # folders = set()
+    # for an in annots:
+    #     folders.add(an['annotate'])
 
     if request.method == 'GET':
         # Get list of all current annotation folders
@@ -834,8 +834,6 @@ async def annotateEdit(request):
         context = {
             "request": request,
             "item": item,
-            "folders": folders,
-            "feedback": "",
         }
 
     elif request.method == 'POST':
@@ -847,23 +845,32 @@ async def annotateEdit(request):
     elif request.method == 'PATCH':
         # Update item (or return error)
         form = await request.form()
-        print('Annotate:', form)
-        # citations = form['citations']
+        print('form',form)
+        if 'folder' in form:
+            folder = form['folder']
+            item_annotate = item.get('annotate', None)
 
-        # if 'clean' in form:
-        #     citations = ook.cleanCitations(citations)
-        # else:
-        #     item['citations'] = citations
-        #     item.save()
-        #     # TODO this kills the edges (they are removed from the graph and not readded)
-        #     # TODO make relinkCitations reuse edges if they exist
-        #     ook.relinkCitations(item)
+            if folder == item.get('annotate'):
+                # i.e. button of existing folder clicked
+                logging.info(f'remove annotate from "{item_annotate}"')
+                del item['annotate']
+                item.save()
+                files.pullAnnotated(item)
+            elif item_annotate is None:
+                logging.info(f'new annotate to "{folder}"')
+                item['annotate'] = folder
+                item.save()
+                files.pushAnnotated(item)
+            else:
+                logging.info(f'annotate changed from "{item_annotate}" to "{folder}"')
+                files.pullAnnotated(item)
+                item['annotate'] = folder
+                item.save()
+                files.pushAnnotated(item)
 
         context = {
             "request": request,
             "item": item,
-            "folders": folders,
-            "feedback": "",
         }
 
     return templates.TemplateResponse("annotate_edit.html", context)

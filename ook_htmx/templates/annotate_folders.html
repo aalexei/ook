@@ -1,9 +1,9 @@
 <ul class="menu bg-base-200 p-0 overflow-y-scroll flex-1 mt-2">
     {% if existing is not none %}
-    <li><button name="{{ existing }}" hx-patch="/x/items/annotate/{{ item['uid'] }}" class="bg-base-300 mb-2" >{{ existing }}</button></li>
+    <li><button name="folder" value="{{ existing }}" hx-patch="/x/items/annotate/{{ item['uid'] }}" class="bg-base-300 mb-2" >{{ existing }}</button></li>
     {% endif %}
     {% if new is not none %}
-    <li><button name="{{ new }}" hx-patch="/x/items/annotate/{{ item['uid'] }}" class="mb-2" >{{ new }} <span class="italic text-accent">(new)</span></button></li>
+    <li><button name="folder" value="{{ new }}" hx-patch="/x/items/annotate/{{ item['uid'] }}" class="mb-2" >{{ new }} <span class="italic text-accent">(new)</span></button></li>
     {% endif %}
     {% for folder in filteredfolders %}
     <li><button name="folder" value="{{ folder }}" hx-patch="/x/items/annotate/{{ item['uid'] }}">{{ folder }}</button></li>
