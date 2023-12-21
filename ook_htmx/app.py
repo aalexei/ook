@@ -919,6 +919,114 @@ async def annotateFolders(request):
     return templates.TemplateResponse("annotate_folders.html", context)
 
 
+@requires('authenticated', redirect='login')
+async def groupsEdit(request):
+    '''
+    Show dialog to set an items group
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    # annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
+    # folders = set()
+    # for an in annots:
+    #     folders.add(an['annotate'])
+
+    if request.method == 'GET':
+        context = {
+            "request": request,
+            "item": item,
+        }
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        response = Response()
+        response.headers['HX-Refresh'] = 'true'
+        return response
+
+    elif request.method == 'PATCH':
+        # Update item (or return error)
+        form = await request.form()
+        print('form',form)
+        if 'group' in form:
+            group_name = form['group']
+            existing_groups = item.outN('n.kind == "Group"')
+
+            linked = None
+            for g in existing_groups:
+                if g['name'] == group_name:
+                    linked = g
+                    break
+
+            if linked is not None:
+                # Group existed and is be delinked
+                logging.info(f'remove group "{group_name}" from {item["uid"]}')
+                es = item.outE('e.enduid == :enduid', enduid=linked['uid'])
+                print(es)
+                if es is not None:
+                    es.delete()
+            else:
+                existing_group = G.fetch('(n:Group)', WHERE='n.data.name = :name', name=group_name).one
+                if existing_group is not None:
+                    # Link to existing group
+                    logging.info(f'Add link from {item["uid"]} to "{group_name}"')
+                    G.Edge(item, "In", existing_group).save()
+                else:
+                    # Create new group and link
+                    logging.info(f'new group "{group_name}"')
+                    new_group = G.Node("Group", name=group_name).save()
+                    G.Edge(item, "In", new_group).save()
+
+        context = {
+            "request": request,
+            "item": item,
+        }
+
+    return templates.TemplateResponse("groups_edit.html", context)
+
+@requires('authenticated', redirect='login')
+async def getGroups(request):
+    '''
+    Return list of groups matching filter
+    '''
+
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    form = await request.form()
+    filt = form.get('filter','')
+
+    groups = G.fetch('[n:Group]')
+    group_names = [g['name'] for g in groups]
+
+    existing_groups = item.outN('n.kind == "Group"')
+    existing_group_names = [g['name'] for g in existing_groups]
+
+    filtered_groups = []
+    for f in group_names:
+        if f in existing_group_names:
+            pass
+        elif filt in f:
+            filtered_groups.append(f)
+
+    if len(filt)>0 and filt not in group_names:
+        new = filt
+    else:
+        new = None
+
+    context = {
+        "request": request,
+        "item": item,
+        "existing_groups": existing_group_names,
+        "filtered_groups": filtered_groups,
+        "new": new,
+    }
+
+    return templates.TemplateResponse("group_list.html", context)
+
+
 async def expand(request):
 
     node_uid = request.path_params.get('nodeuid', None)
@@ -1258,6 +1366,8 @@ routes = [
     Route('/x/items/citations/{uid}', citationsEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/items/annotate/{uid}/folders', annotateFolders, methods=["POST"]),
     Route('/x/items/annotate/{uid}', annotateEdit, methods=["GET", "PATCH", "POST"]),
+    Route('/x/items/groups/{uid}/groups', getGroups, methods=["POST"]),
+    Route('/x/items/groups/{uid}', groupsEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Route('/x/theme', setTheme, methods=["POST"]),
