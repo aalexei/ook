@@ -948,7 +948,6 @@ async def groupsEdit(request):
     elif request.method == 'PATCH':
         # Update item (or return error)
         form = await request.form()
-        print('form',form)
         if 'group' in form:
             group_name = form['group']
             existing_groups = item.outN('n.kind == "Group"')
@@ -963,7 +962,6 @@ async def groupsEdit(request):
                 # Group existed and is be delinked
                 logging.info(f'remove group "{group_name}" from {item["uid"]}')
                 es = item.outE('e.enduid == :enduid', enduid=linked['uid'])
-                print(es)
                 if es is not None:
                     es.delete()
             else:
