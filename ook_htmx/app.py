@@ -565,6 +565,9 @@ async def ItemList(request):
             node['_selected'] = node['uid'] in space['content']
             items.append(node)
 
+    for item in items:
+        item['_icon'] = ook.getIcon(item)
+
     context = {
         "request": request,
         "items": items,

@@ -1,4 +1,4 @@
-<table class="table table-xs table-pin-rows table-zebra w-full mt-4">
+<table class="table table-sm table-pin-rows table-zebra w-full mt-4">
     <tbody>
         {% for item in items %}
         <tr>
@@ -6,6 +6,7 @@
                 <input name="on" hx-post="/x/items/change" hx-trigger="change" hx-include="#spacename" hx-swap="none" type="checkbox" class="checkbox" {% if item['_selected'] %} checked {% endif %} />
                 <input name="uid" type="hidden" value="{{ item['uid'] }}" />
             </form></label></th>
+            <td class="w-28"><img width="28" src="/static/img/{{ item['_icon'] }}" class="w-28 object-contain" /> </td>
             <td>
                 {% if item['kind']=='Document' %}
                 <span class="badge badge-ghost">{{ item['citekey'] }}</span> {{ item.get('title','?') }}
@@ -28,7 +29,7 @@
             <td>
                 <form action="/space/" method="post">
                     <input type="hidden" name="uids" value='[{"uid":"{{ item['uid'] }}"}]' />
-                    <button type="submit" class="btn btn-ghost btn-xs">Scratch this</button>
+                    <button type="submit" class="btn btn-ghost btn-xs">Scratch</button>
                 </form>
             </td>
         </tr>
