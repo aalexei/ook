@@ -633,7 +633,8 @@ def addDocumentNodeFromFile(graph, source):
         if 'error' in result:
             logging.error(result['error'])
 
-        copyUserKeys(result['data'], fnode)
+        if 'data' in result:
+            copyUserKeys(result['data'], fnode)
         fnode.save()
         logging.debug("Created new File node %s",fnode)
 

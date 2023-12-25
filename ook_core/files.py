@@ -160,8 +160,16 @@ async def scanInbox(G):
                 logging.warning('Error occured, skipping %s (%s)',fpath, result['error'] )
                 continue
 
-            ook.linkOrCreatePeople(dnode)
-            ook.linkOrCreateSource(dnode)
+            try:
+                ook.linkOrCreatePeople(dnode)
+            except Exception as x:
+                logging.warning('Error occured while linking people', x)
+
+            try:
+                ook.linkOrCreateSource(dnode)
+            except Exception as x:
+                logging.warning('Error occured while linking source', x)
+
             # ook.linkOrCreateGroups(dnode, groups)
             ook.updatePostEdit(dnode)
 
