@@ -751,6 +751,230 @@ def deleteFileNodeAndFile(filenode):
     return {'status':'ok'}
 
 # --------------------------------------------------------------------------
+class DeleteAction:
+    '''
+    Hold specific delete actions to process
+    '''
+    def __init__(self, cmd, item = None, desc = ''):
+        self.cmd = cmd
+        self.item = item
+        self.desc = desc
+    def __repr__(self):
+        return f"DeleteAction('{self.cmd}', '{self.item.get('uid','?')}', '{self.desc}')"
+
+def deleteActions(item):
+    '''
+    Collect actions to delete each node and edge kind.
+    User facing method to give a chance for verification.
+    '''
+    # N.B. Deletion is tricky with lots of consequences
+    # Collect together actions so user can verify
+    # Heal local neighbourhood
+    # Order of operations matters
+
+    kind = item['kind']
+
+    actions = []
+
+    #
+    # NODES
+    #
+    if kind == 'Document':
+        # Remove from annotation dir if in use
+        if 'annotate' in item:
+            actions.append(DeleteAction('deannotate', item, 'Remove file from annotation dir'))
+
+        # Now delete actual Document node
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+
+        # Attached files should be deleted.
+        # Also any annotated files (attached to the Files)
+        actioned = []
+        for fnode in item.outN('n.kind = "File"'):
+            actions.append(DeleteAction('deletefile', fnode, f'Delete attached File {fnode["uid"]}'))
+            actioned.append(fnode)
+
+            for anode in fnode.outN('e.kind = "Annotated"'):
+                actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {anode["uid"]}'))
+                actioned.append(anode)
+
+        # Remove attached Missing items if it is to be orphaned
+        for mnode in item.outN('n.kind = "Missing"'):
+            if mnode.bothE(COUNT=True)==1:
+                actions.append(DeleteAction('deletenode', mnode, f'Delete orphaned Missing node {mnode["uid"]}'))
+                actioned.append(mnode)
+
+        # Update caches on attached nodes (unused kinds get ignored)
+        for g in item.bothN():
+            if g not in actioned:
+                actions.append(DeleteAction('updatevar', g, f'Update cache for {g["kind"]}:{g["uid"]}'))
+
+    elif kind == 'Person':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # LinkOrCreate people on documents
+        for dnode in item.inN('n.kind = "Document"'):
+            actions.append(DeleteAction('relinkpeople', dnode, f'Relink people of {dnode["uid"]}'))
+
+    elif kind == 'Source':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # LinkOrCreate Source on documents
+        for dnode in item.inN('n.kind = "Document"'):
+            actions.append(DeleteAction('relinksource', dnode, f'Relink source of {dnode["uid"]}'))
+
+    elif kind == 'Group':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+
+    elif kind == 'File':
+        # Delete annotated version
+        dnode = ook.getDocumentParent(item)
+        if 'annotate' in dnode:
+            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
+
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # TODO fix others to append
+
+        for anode in item.outN('e.kind = "Annotated"'):
+            actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {item["uid"]}'))
+
+        n = dnode
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Missing':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # Regenerate cite links on connected
+        for dnode in item.inN('n.kind = "Document"'):
+            actions.append(DeleteAction('recite', dnode, f'Redo citations for {dnode["uid"]}'))
+
+    elif kind == 'User':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # Delete attached spaces
+        for snode in item.outN('n.kind = "Space"'):
+            actions.append(DeleteAction('deletenode', snode, f'Delete Space node {snode["uid"]}'))
+
+    elif kind == 'Space':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+
+    #
+    # EDGES
+    #
+    elif kind == 'In':
+        # Document -IN-> Group
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'From':
+        # Document -From-> Source
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('relinksource', item.start, f'Relink Source of {item["startuid"]}'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Author':
+        # Document -Author-> Person
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('relinkpeople', item.start, f'Relink people of {item["startuid"]}'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Editor':
+        # Document -Editor-> Person
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('relinkpeople', item.start, f'Relink people of {item["startuid"]}'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Attached':
+        # Document -Attached-> File
+        dnode = item.start
+        if 'annotate' in dnode:
+            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
+
+        n = item.end
+        actions.append(DeleteAction('deletefile', n, f'Delete attached File {n["uid"]}'))
+        for anode in item.end.outN('e.kind = "Annotated"'):
+            actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {anode["uid"]}'))
+
+        n = dnode
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Cite':
+        # Document -Cite-> Document
+        # Document -Cite-> Missing
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('recite', item.start, f'Redo citations for {item["startuid"]}'))
+        n = item.end
+        if n['kind'] == "Missing" and n.bothE(COUNT=True)==1:
+            actions.append(DeleteAction('deletenode', n, f'Delete orphaned Missing node {n["uid"]}'))
+
+    elif kind == 'Annotated':
+        # File -Annotated-> File
+        dnode = ook.getDocumentParent(item.start)
+        if 'annotate' in dnode:
+            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
+
+        n = item.end
+        actions.append(DeleteAction('deletefile', n, f'Delete attached File {n["uid"]}'))
+
+        n = dnode
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Has':
+        # User -Has-> Space
+        n = item.end
+        actions.append(DeleteAction('deletenode', n, f'Delete Space node {n["uid"]}'))
+
+    else:
+        pass
+
+    return actions
+
+def doDeleteActions(actions):
+    '''
+    Perform delete actions in sequence as provided by deleteActions()
+    '''
+    for action in actions:
+        logging.debug(action.desc)
+
+        if action.cmd == 'deletenode':
+            action.item.delete(disconnect=True)
+
+        elif action.cmd == 'deleteedge':
+            action.item.delete()
+
+        elif action.cmd == 'deletefile':
+            ook.deleteFileNodeAndFile(action.item)
+
+        elif action.cmd == 'deannotate':
+            files.pullAnnotated(action.item, remove=True)
+
+        elif action.cmd == 'relinkpeople':
+            ook.linkOrCreatePeople(action.item)
+
+        elif action.cmd == 'relinksource':
+            ook.linkOrCreateSource(action.item)
+
+        elif action.cmd == 'updatevar':
+            if action.item['kind'] == 'Person':
+                ook.updateVarPerson(action.item)
+            elif action.item['kind'] == 'Source':
+                ook.updateVarSource(action.item)
+            elif action.item['kind'] == 'Missing':
+                ook.updateVarMissing(action.item)
+            elif action.item['kind'] == 'File':
+                ook.updateVarFile(action.item)
+            elif action.item['kind'] == 'Document':
+                ook.updateVarDocument(action.item)
+            action.item.save()
+
+        elif action.cmd == 'recite':
+            ook.relinkCitations(action.item)
+
+        else:
+            raise Exception(f'Unknown delete action {action.cmd}')
+
+
+# --------------------------------------------------------------------------
 def extractText(source, destination, replace=False):
     '''
     Extract text of <source> to <destination> if it doesn't exist or <replace>=True.
@@ -1208,32 +1432,9 @@ def updateVarDocument(n):
 
         pages = f.get('pages',0)
         fdata['pages'] = pages
-        # TODO is 'pages' still used? flatten var_file
-
-        # if n['type']=='preprint':
-        #     if pages <=5:
-        #         fdata['icon']='Preprint1.svg'
-        #     elif pages <=10:
-        #         fdata['icon']='Preprint2.svg'
-        #     elif pages <=15:
-        #         fdata['icon']='Preprint3.svg'
-        #     else:
-        #         fdata['icon']='Preprint4.svg'
-        # elif n['type']=='article':
-        #     if pages <=5:
-        #         fdata['icon']='Paper1.svg'
-        #     elif pages <=10:
-        #         fdata['icon']='Paper2.svg'
-        #     elif pages <=15:
-        #         fdata['icon']='Paper3.svg'
-        #     else:
-        #         fdata['icon']='Paper4.svg'
-        # elif n['type']in ['book','thesis']:
-        #     fdata['icon']='Book.svg'
-    # else:
-    #     fdata['icon']='None.svg'
 
     n['var_file'] = fdata
+    # TODO flatten var_file?
     # TODO search should add the list of files (separate to be clean?)
     # n['var_files'] = files
 
