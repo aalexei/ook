@@ -4,7 +4,7 @@ import sys, os, configparser, subprocess, shutil
 import importlib.util
 import re, ast, inspect, mimetypes
 import hashlib, base64
-from . import graphydb, eek, parsing
+from . import graphydb, eek, parsing, files
 from pprint import pprint
 
 import logging
@@ -132,7 +132,7 @@ def makeCitekey(node):
 
     year = node.get('date', [0])[0]
     if year == 0:
-        year = '____'
+        year = '????'
 
     author=''
     try:
@@ -143,21 +143,22 @@ def makeCitekey(node):
     except:
         pass
     if author == '':
-        author = '___'
+        author = '???'
     else:
         author = author[:3]
 
     # something that can be determined from a princed reference to make key pseudo-unique
     num = ''
-    for k in ['articleid', 'preprintid', 'startpage']:
+    for k in ['preprintid', 'articleid', 'startpage']:
+        # Some preprints have ended up with an articleid too
         if k in node:
             num = stripNonAlnum(node[k])
             break
     else:
-         # go for title if we don;t have id (eg book)
+         # go for title if we don't have id (eg book)
          num=''.join([l[0].upper() for l in node.get('title','').split() if l[0].isalnum()])
     if num == '':
-        num = '___'
+        num = '???'
     else:
         num = num[-3:]
 
@@ -290,6 +291,7 @@ def linkOrCreatePeople(dnode):
         # remove edges and search again
         # This assumes there is no data stored in the edges beside author order
         # so can be deleted without loss of data
+        # TODO reuse edges if possible - less impact on graph
         currentedges = dnode.outE('e.kind == "{}"'.format(role))
         for e in currentedges:
             e.delete()
@@ -581,6 +583,37 @@ def copyMetaKeys(fnode, dnode):
     copyExistingKeys(['doi','issn'], fnode, dnode)
     dnode.save()
 
+def reextractIdsFromFile(item):
+    '''
+    Extract text from document nodes main file and collect id keys like doi, isbn etc.
+    Changes to File and Document nodes saved.
+    '''
+    # Eeeks should be registered before this
+    fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
+    result = {}
+    if fnode is not None:
+        # reextract text
+        fpath = item.graph.filepath(fnode)
+        fdir = fpath.parent
+        logging.info("Extacting text for %s", fpath)
+        result = extractText(fpath, fdir/"text.txt", replace=True)
+        if 'error' in result:
+            logging.error(result['error'])
+
+        result = fileInspection(fnode)
+        if 'error' in result:
+            logging.error(result['error'])
+
+        if 'data' in result:
+            copyUserKeys(result['data'], fnode)
+
+        fnode.save()
+
+        copyMetaKeys(fnode, item)
+        item.save()
+
+    # TODO accumulate results for feedback
+    return result
 
 
 def addDocumentNodeFromFile(graph, source):
@@ -826,7 +859,7 @@ def deleteActions(item):
 
     elif kind == 'File':
         # Delete annotated version
-        dnode = ook.getDocumentParent(item)
+        dnode = getDocumentParent(item)
         if 'annotate' in dnode:
             actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
 
@@ -909,7 +942,7 @@ def deleteActions(item):
 
     elif kind == 'Annotated':
         # File -Annotated-> File
-        dnode = ook.getDocumentParent(item.start)
+        dnode = getDocumentParent(item.start)
         if 'annotate' in dnode:
             actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
 
@@ -943,32 +976,32 @@ def doDeleteActions(actions):
             action.item.delete()
 
         elif action.cmd == 'deletefile':
-            ook.deleteFileNodeAndFile(action.item)
+            deleteFileNodeAndFile(action.item)
 
         elif action.cmd == 'deannotate':
             files.pullAnnotated(action.item, remove=True)
 
         elif action.cmd == 'relinkpeople':
-            ook.linkOrCreatePeople(action.item)
+            linkOrCreatePeople(action.item)
 
         elif action.cmd == 'relinksource':
-            ook.linkOrCreateSource(action.item)
+            linkOrCreateSource(action.item)
 
         elif action.cmd == 'updatevar':
             if action.item['kind'] == 'Person':
-                ook.updateVarPerson(action.item)
+                updateVarPerson(action.item)
             elif action.item['kind'] == 'Source':
-                ook.updateVarSource(action.item)
+                updateVarSource(action.item)
             elif action.item['kind'] == 'Missing':
-                ook.updateVarMissing(action.item)
+                updateVarMissing(action.item)
             elif action.item['kind'] == 'File':
-                ook.updateVarFile(action.item)
+                updateVarFile(action.item)
             elif action.item['kind'] == 'Document':
-                ook.updateVarDocument(action.item)
+                updateVarDocument(action.item)
             action.item.save()
 
         elif action.cmd == 'recite':
-            ook.relinkCitations(action.item)
+            relinkCitations(action.item)
 
         else:
             raise Exception(f'Unknown delete action {action.cmd}')
@@ -977,6 +1010,7 @@ def doDeleteActions(actions):
 # --------------------------------------------------------------------------
 def extractText(source, destination, replace=False):
     '''
+    Run Eeks
     Extract text of <source> to <destination> if it doesn't exist or <replace>=True.
     <source> and <destination> are both Path's
     '''
@@ -994,6 +1028,7 @@ def extractText(source, destination, replace=False):
 # --------------------------------------------------------------------------
 def fileInspection(filenode):
     '''
+    Run Eeks
     Extract extra info from either binary or text of file into filenode
     e.g. number of pages, DOI, arxiv number etc
     '''
@@ -1010,6 +1045,7 @@ def fileInspection(filenode):
 # --------------------------------------------------------------------------
 def metaDiscovery(documentnode):
     '''
+    Run Eeks
     Discover and populate meta info for ducument
     '''
 
