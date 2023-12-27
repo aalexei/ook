@@ -731,7 +731,13 @@ async def itemBulkEdit(request):
         if len(deleted)>0:
             feedback.append('Deleted: [{}]'.format(', '.join(deleted)))
 
-        if 'meta' in form:
+        if 'extract' in form:
+            # lookup metadata for item
+            status = ook.reextractIdsFromFile(item)
+            logging.info(str(status))
+            feedback.append('Extracted text and meta ids.')
+
+        if 'fetch' in form:
             # lookup metadata for item
             status = ook.fetchMeta(item, save=True)
             logging.info(str(status))
@@ -768,6 +774,38 @@ async def itemBulkEdit(request):
 
 
     return templates.TemplateResponse("bulk_edit.html", context)
+
+@requires('authenticated', redirect='login')
+async def itemDelete(request):
+    '''
+    Show dialog to verify deletion actions
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+    actions = ook.deleteActions(item)
+
+    # TODO this assumes the actions remain unchanged between calls
+    if request.method == 'GET':
+        # Get actions to be taken for delete
+        context = {
+            "request": request,
+            "item": item,
+            "actions": actions,
+        }
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        response = Response()
+        form = await request.form()
+        if form.get('action') == 'delete':
+            ook.doDeleteActions(actions)
+            response.headers['HX-Refresh'] = 'true'
+
+        # Cancel just closes the dialog
+        return response
+
+    return templates.TemplateResponse("item_delete.html", context)
 
 @requires('authenticated', redirect='login')
 async def citationsEdit(request):
@@ -1369,6 +1407,7 @@ routes = [
     Route('/x/items/annotate/{uid}', annotateEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/items/groups/{uid}/groups', getGroups, methods=["POST"]),
     Route('/x/items/groups/{uid}', groupsEdit, methods=["GET", "PATCH", "POST"]),
+    Route('/x/items/delete/{uid}', itemDelete, methods=["GET", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Route('/x/theme', setTheme, methods=["POST"]),

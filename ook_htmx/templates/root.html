@@ -298,6 +298,12 @@ function runLayoutAndSave(elements, layoutdetail) {
        select: function(ele){
            htmx.ajax('GET', '/x/items/edit/'+ele.id(), '#peri_modal')
      }},
+
+     // Delete node
+     { content: 'Delete',
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
+     }},
  ];
 
 const menu_reveal = { content: 'Reveal',

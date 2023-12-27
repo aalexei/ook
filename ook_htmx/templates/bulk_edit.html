@@ -7,14 +7,20 @@
                     {% if isdoc %}
                     <div class="flex-none">
                         <label class="label cursor-pointer">
-                            <input name="meta" type="checkbox" class="checkbox" />
-                            <span class="label-text ml-2">Fetch meta</span>
+                            <input name="extract" type="checkbox" class="checkbox" />
+                            <span class="label-text ml-2">Extract</span>
+                        </label>
+                    </div>
+                    <div class="flex-none">
+                        <label class="label cursor-pointer">
+                            <input name="fetch" type="checkbox" class="checkbox" />
+                            <span class="label-text ml-2">Fetch</span>
                         </label>
                     </div>
                     <div class="flex-none">
                         <label class="label cursor-pointer">
                             <input name="link" type="checkbox" class="checkbox" />
-                            <span class="label-text ml-2">Relink</span>
+                            <span class="label-text ml-2">Link</span>
                         </label>
                     </div>
                     {% endif %}

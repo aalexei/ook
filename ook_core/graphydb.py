@@ -883,7 +883,7 @@ class Graph:
                 ## add an item to PARAM with the FTS term so it's SQL escaped
                 valuekey = ftskey+'_value'
                 ## N.B. proper reference using alias has to have table name, e.g. n1_fts.nodefts
-                WHERE.append('{ftskey}.{ftstable} MATCH :{ftsvalue}'.format(
+                WHERE.append("{ftskey}.{ftstable} MATCH :{ftsvalue}".format(
                     ftskey=ftskey, ftstable=aliases[k]['ftstable'], ftsvalue=valuekey))
                 PARAM[valuekey] = PARAM[ftskey]
                 del PARAM[ftskey]
