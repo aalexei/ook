@@ -120,7 +120,6 @@ async def spaceView(request):
 
     if current_space['name']=='' and len(uids)>0:
         # Update scatch with new items
-        # new_items = json.loads(form['uids'])
         content = dict()
         for item in uids:
             gitem = G.getuid(item['uid'])
@@ -143,36 +142,6 @@ async def spaceView(request):
 
     runlayout = False
     content = current_space.get('content', dict())
-    # if content is None:
-    #     print("REFRESH!")
-    #     runlayout = True
-
-    #     # grab last modified nodes
-    #     nodes, edges = ook.getRecentDocuments(G)
-    #     content = {}
-    #     for n in nodes:
-    #         d = {}
-    #         d['obj'] = 'node'
-    #         kind = n['kind']
-    #         d['uid'] = n['uid']
-    #         d['kind'] = kind
-    #         d['x'] = 0.0
-    #         d['y'] = 0.0
-    #         # d['label'] = util.defaultNodeLabel(n)
-    #         content[d['uid']] = d
-
-    #     for e in edges:
-    #         d = {}
-    #         d['obj'] = 'edge'
-    #         d['uid'] = e['uid']
-    #         d['kind'] = e['kind']
-    #         # d['label'] = kind
-    #         d['source'] = e['startuid']
-    #         d['target'] = e['enduid']
-    #         content[d['uid']] = d
-
-    #     current_space['content'] = content
-    #     current_space.save()
 
     # Collect data for graph
     # TODO fetch actual elements to ensure they exist?
@@ -200,10 +169,11 @@ async def spaceView(request):
 
     # TODO remove missing items from content
 
-    template = "root.html"
     context = {
         "request": request,
         "elements": elements,
+        "pan": current_space.get('pan', {'x':0.0, 'y':0.0}),
+        "zoom": current_space.get('zoom', 1.0),
         "spaceuid": current_space['uid'],
         "spacename": current_space['name'],
         "spaces": spaces,
@@ -212,7 +182,7 @@ async def spaceView(request):
         "theme": user.get('theme','dark'),
         "runlayout": runlayout,
     }
-    return templates.TemplateResponse(template, context)
+    return templates.TemplateResponse("root.html", context)
 
 
 @requires('authenticated', redirect='login')
@@ -344,12 +314,17 @@ async def positionUpdate(request):
 
     # TODO only of selected move and save
 
-    for d in data['positions']:
+    for d in data.get('nodes', []):
         if d['uid'] in content:
             content[d['uid']]['x'] = d['x']
             content[d['uid']]['y'] = d['y']
     # this will tag the content as changing
     space['content'] = content
+
+    if 'pan' in data:
+        space['pan'] = data['pan']
+    if 'zoom' in data:
+        space['zoom'] = data['zoom']
     space.save()
 
     return Response()

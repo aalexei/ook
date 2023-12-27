@@ -206,7 +206,7 @@
      style: graph_stylesheet,
      minZoom: 0.01,
      maxZoom: 6,
-     layout: {name: 'preset'}
+     layout: {name: 'preset', fit:false, zoom: {{ zoom }}, pan: {{ pan | safe }} },
  });
 
  const spaceuid = "{{spaceuid}}";
@@ -257,8 +257,8 @@ function runLayoutAndSave(elements, layoutdetail) {
          // Once layout is complete use callback to save positions
          // console.log('postlayout', cy.elements().jsons());
          // TODO filter out only nodes?
-         let positions = elements.filter('node').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
-         postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
+         let nodes = elements.filter('node').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
+         postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodes, zoom:cy.zoom(), pan:cy.pan()});
      });
      layout.run();
  }
@@ -267,10 +267,18 @@ function runLayoutAndSave(elements, layoutdetail) {
 // Update positions of dragged item and all selected
 // dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
-     let positions = cy.nodes(':selected').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
+     let nodes = cy.nodes(':selected').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
      // Add current item in case item not selected when dragged
-     positions.push({uid:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
-     postJsonData('/x/position', {spaceuid:spaceuid, positions:positions});
+     nodes.push({uid:ev.target.data("id"), x:ev.target.position('x'), y:ev.target.position('y')});
+     postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodes, zoom:cy.zoom(), pan:cy.pan()});
+ });
+
+ cy.on('zoom', function(ev){
+     postJsonData('/x/position', {spaceuid:spaceuid, zoom:cy.zoom()});
+ });
+
+ cy.on('pan', function(ev){
+     postJsonData('/x/position', {spaceuid:spaceuid, pan:cy.pan()});
  });
 
  // Menu items common to all nodes and edges
@@ -429,12 +437,26 @@ const menu_reveal = { content: 'Reveal',
             postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});
             selected.remove();
         }},
-    ]});
+
+        // Reveal selected nodes
+        { content: 'Reveal Selected',
+          // remove element from graph
+          select: async function(ele){
+              let selected = cy.elements(':selected');
+              let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
+              for (let i = 0; i < selected.length; i++) {
+                  let response = await fetch('/x/expand/{{spaceuid}}/'+selected[i].id(), {});
+                  let data = await response.json();
+                  cy.add(data);
+           };
+           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+        }},
+ ]});
 
  window.onload = function() {
- {% if runlayout %}
-    // If we animate a layout need to wait till it's finished to get positions
-    runLayoutAndSave(cy.elements(), {name: 'fcose'});
+     {% if runlayout %}
+     // If we animate a layout need to wait till it's finished to get positions
+     // runLayoutAndSave(cy.elements(), {name: 'fcose'});
  {% endif %}
  };
 </script>
