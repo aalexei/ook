@@ -219,14 +219,14 @@
  cy.on('select', function(ev){
      let selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
-     console.log('select event', selected);
+     // console.log('select event', selected);
      htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
  });
 
  cy.on('unselect', function(ev){
      let selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
      // JSON.stringify(selected)
-     console.log('unselect event', selected);
+     // console.log('unselect event', selected);
      htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
  });
 
@@ -417,13 +417,13 @@ const menu_reveal = { content: 'Reveal',
                let selected = cy.nodes(':selected');
                if (selected.length>0) {
                    // Rerun layout on selected nodes (keeping rest fixed)
-                    console.log( 'Run Layout on selected' );
+                   // console.log( 'Run Layout on selected' );
                     let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
                     // Need all elements for layout to figure structure
                     runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
                     //selected.select(); // TODO this doesn't select them, need to be run after layout save?
                } else {
-                   console.log( 'Run Layout on all' );
+                   // console.log( 'Run Layout on all' );
                    runLayoutAndSave(cy.elements(), {name: 'fcose'});
                }
          }},

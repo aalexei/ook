@@ -134,7 +134,6 @@ async def spaceView(request):
                     d['x'] = item.get('x', random.uniform(-initial_spread, initial_spread))
                     d['y'] = item.get('y', random.uniform(-initial_spread, initial_spread))
                 content[d['uid']] = d
-        # print(content)
         if len(content)>0:
             current_space['content'] = content
             logging.info("Saving new scartch space")
@@ -291,7 +290,6 @@ async def setRating(request):
 
     G = request.app.state.G
     doc = G.getuid(uid)
-    print(doc)
     if doc is not None:
         doc['rating'] = rating
         doc.save()
@@ -443,7 +441,6 @@ async def spaceHideItems(request):
     # spaceuid = form['spaceuid']
     # print('items:',form.getlist('items'))
     data = json.loads(form['data'])
-    print("Received data:", data)
     spaceuid = data['spaceuid']
     items = data['items']
 
@@ -862,7 +859,6 @@ async def annotateEdit(request):
     elif request.method == 'PATCH':
         # Update item (or return error)
         form = await request.form()
-        print('form',form)
         if 'folder' in form:
             folder = form['folder']
             item_annotate = item.get('annotate', None)
@@ -905,7 +901,6 @@ async def annotateFolders(request):
     form = await request.form()
     filt = form.get('filter','')
 
-    print("Folders", form)
     annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
     folders = set()
     for an in annots:
@@ -1098,7 +1093,6 @@ async def expand(request):
         addEdgeAndNode(e, e.end, data, content)
 
     space['content'] = content
-    print('data', data)
     space.save()
 
     return JSONResponse(data)
