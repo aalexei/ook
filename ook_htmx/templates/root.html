@@ -309,8 +309,9 @@ function runLayoutAndSave(elements, layoutdetail) {
 
      // Delete node
      { content: 'Delete',
-       select: function(ele){
-           htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
+       fillColor: 'rgba(200, 50, 50, 0.75)',
+         select: function(ele){
+             htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
      }},
  ];
 
