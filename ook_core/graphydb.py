@@ -645,14 +645,14 @@ class Graph:
         if nodefields is not None:
             nodefields = set(nodefields)
             VSTR = ",".join(nodefields) + ",uid UNINDEXED"
-            cursor.execute('CREATE VIRTUAL TABLE IF NOT EXISTS nodefts USING fts5({});'.format(VSTR))
+            cursor.execute("CREATE VIRTUAL TABLE IF NOT EXISTS nodefts USING fts5({}, tokenize = 'trigram');".format(VSTR))
             
             
         ## create edge table
         if edgefields is not None:
             edgefields = set(edgefields)
             ESTR = ",".join(edgefields)+",uid UNINDEXED"
-            cursor.execute('CREATE VIRTUAL TABLE IF NOT EXISTS edgefts USING fts5({});'.format(ESTR))
+            cursor.execute("CREATE VIRTUAL TABLE IF NOT EXISTS edgefts USING fts5({}, tokenize = 'trigram');".format(ESTR))
         
     def getsetting(self, key):
         '''

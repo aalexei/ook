@@ -17,7 +17,7 @@ import logging
 class OokGraph(graphydb.Graph):
 
 
-    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa','ki']
+    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa','ki','an','mi','ra']
     FTSedgefields=None
 
     def __init__(self, path=':memory:'):
@@ -1388,6 +1388,14 @@ def ftsDocument(n):
     data['na'] = ' '.join(['{} {}'.format(' '.join(a.get('given',[])), a.get('family','')) for a in authors])
     data['gr'] = ' '.join([g['name'] for g in n.outN('n.data.kind="Group"')])
     data['re'] = formatReference(n)['plain']
+    data['an'] = n.get('annotate','')
+    mime = ''
+    fnode = n.outN('n.kind = "File"', ORDER='e.data.order').one
+    if fnode is not None:
+        mime = fnode.get('mime_type','')
+    data['mi'] = mime
+    data['an'] = n.get('annotate','')
+    data['ra'] = str(n.get('rating',''))
     return data
 
 def ftsPerson(n):
