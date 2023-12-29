@@ -132,7 +132,7 @@ def makeCitekey(node):
 
     year = node.get('date', [0])[0]
     if year == 0:
-        year = '????'
+        year = '____'
 
     author=''
     try:
@@ -143,7 +143,7 @@ def makeCitekey(node):
     except:
         pass
     if author == '':
-        author = '???'
+        author = '___'
     else:
         author = author[:3]
 
@@ -158,7 +158,7 @@ def makeCitekey(node):
          # go for title if we don't have id (eg book)
          num=''.join([l[0].upper() for l in node.get('title','').split() if l[0].isalnum()])
     if num == '':
-        num = '???'
+        num = '___'
     else:
         num = num[-3:]
 

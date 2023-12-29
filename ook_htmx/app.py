@@ -25,6 +25,7 @@ from starlette.responses import (
     Response,
     )
 import security
+import apsw
 from security import requires
 from pydantic import ValidationError
 
@@ -455,6 +456,8 @@ async def ItemList(request):
 
     space = getSpace(G, request.user.username, space_name)
 
+    error = None
+
     items = []
     if 'current' in form:
         # Find all the documents that are in the space
@@ -471,7 +474,13 @@ async def ItemList(request):
             nodes, edges = ook.getRecentDocuments(G, include_groups=False)
         else:
             # Perform query and order by last changed
-            nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=200)
+            try:
+                nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=200)
+            except apsw.SQLError as x:
+                logging.error(x)
+                error = str(x)
+                nodes = []
+
 
         for node in nodes:
             node['_selected'] = node['uid'] in space['content']
@@ -483,6 +492,7 @@ async def ItemList(request):
     context = {
         "request": request,
         "items": items,
+        "error": error,
     }
     return templates.TemplateResponse("item_list.html", context)
 
