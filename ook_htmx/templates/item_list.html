@@ -6,7 +6,7 @@
                 <input name="on" hx-post="/x/items/change" hx-trigger="change" hx-include="#spacename" hx-swap="none" type="checkbox" class="checkbox" {% if item['_selected'] %} checked {% endif %} />
                 <input name="uid" type="hidden" value="{{ item['uid'] }}" />
             </form></label></th>
-            <td class="w-28"><img width="28" src="/static/img/{{ item['_icon'] }}" class="w-28 object-contain" /> </td>
+            <td class="w-14 min-w-14"><img src="/static/img/{{ item['_icon'] }}" class="object-cover object-center w-full" /> </td>
             <td>
                 {% if item['kind']=='Document' %}
                 <span class="badge badge-ghost">{{ item['citekey'] }}</span> {{ item.get('title','?') }}
