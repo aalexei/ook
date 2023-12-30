@@ -869,7 +869,9 @@ def deleteActions(item):
         for anode in item.outN('e.kind = "Annotated"'):
             actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {item["uid"]}'))
 
+
         n = dnode
+        actions.append(DeleteAction('reorderfiles', n, f'Update order for files of {n["kind"]}:{n["uid"]}'))
         actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
 
     elif kind == 'Missing':
@@ -1002,6 +1004,18 @@ def doDeleteActions(actions):
 
         elif action.cmd == 'recite':
             relinkCitations(action.item)
+
+        elif action.cmd == 'reorderfiles':
+            es = action.item.outE('e.kind == "Attached"')
+
+            # Sort according to order, if missing put at end
+            ess = [(e.get('order',1000), e) for e in es]
+            ess.sort(key=lambda x:x[0])
+            for new_order, oe in enumerate(ess):
+                old_order,e = oe
+                if new_order != old_order:
+                    e['order'] = new_order
+                    e.save()
 
         else:
             raise Exception(f'Unknown delete action {action.cmd}')

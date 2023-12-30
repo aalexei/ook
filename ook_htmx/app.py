@@ -3,6 +3,7 @@ import uvicorn
 import argparse, logging
 from pathlib import Path
 import sys, time, random, urllib
+import tempfile
 import json
 import base64
 import asyncio
@@ -730,6 +731,77 @@ async def itemDelete(request):
     return templates.TemplateResponse("item_delete.html", context)
 
 @requires('authenticated', redirect='login')
+async def itemAddFile(request):
+    '''
+    Show dialog to attach a new file to this document
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+    feedback = None
+
+    if request.method == 'GET':
+        # Return form
+        context = {
+            "request": request,
+            "item": item,
+            "feedback": feedback,
+        }
+        return templates.TemplateResponse("add_file.html", context)
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        response = Response()
+        # response.headers['HX-Refresh'] = 'true'
+        return response
+
+    elif request.method == 'PUT':
+        # Update item (or return error)
+        form = await request.form()
+        if 'file' in form:
+            print(form['file'].filename, form['file'].size)
+            # Save to temporary location
+
+            suffix = Path(form['file'].filename).suffix
+            with tempfile.NamedTemporaryFile(suffix=suffix) as fp:
+                fp.write(await form['file'].read())
+                apath = Path(fp.name)
+
+                result = ook.addFile(G, apath)
+
+                if result['status'] == 'error':
+                    feedback = 'got error on adding file: %s"'%result['error']
+                elif result['status'] == 'exists':
+                    feedback = 'The file is already in the database'
+                else:
+                    fnode = result['node']
+                    fnode['role'] = 'Suplemental'
+
+                    result = ook.fileInspection(fnode)
+                    ook.copyUserKeys(result['data'], fnode)
+                    fnode.save()
+
+                    order = 0
+                    for e in item.outE('e.kind = "Attached"'):
+                        order = max(order, e.get('order',0))
+
+                    G.Edge(item,'Attached',fnode, order=order+1).save()
+
+                    logging.info("Attached file")
+
+        if feedback is None:
+            response = Response()
+            return response
+        else:
+            context = {
+                "request": request,
+                "item": item,
+                "feedback": feedback,
+            }
+        return templates.TemplateResponse("add_file.html", context)
+
+
+@requires('authenticated', redirect='login')
 async def citationsEdit(request):
     '''
     Show dialog to edit citations from this item
@@ -1327,6 +1399,7 @@ routes = [
     Route('/x/items/groups/{uid}/groups', getGroups, methods=["POST"]),
     Route('/x/items/groups/{uid}', groupsEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/items/delete/{uid}', itemDelete, methods=["GET", "POST"]),
+    Route('/x/items/addfile/{uid}', itemAddFile, methods=["GET", "PUT", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Route('/x/theme', setTheme, methods=["POST"]),
