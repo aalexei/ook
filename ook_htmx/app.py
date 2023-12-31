@@ -778,7 +778,7 @@ async def itemAddFile(request):
                     fnode['role'] = 'Suplemental'
 
                     result = ook.fileInspection(fnode)
-                    ook.copyUserKeys(result['data'], fnode)
+                    ook.copyUserKeys(result.get('data',{}), fnode)
                     fnode.save()
 
                     order = 0

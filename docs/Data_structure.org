@@ -211,12 +211,12 @@ A collection of nodes and edges a user works with. Every user has at least a 'Sc
    Edges all have reserved fields /uid/, /startuid/, /enduid/, /mtime/, /ctime/, /kind/.
 
 ** Editor [Document -> Person]
-*** order
+*** order (int)
 (0-based ordering)
     e.g. 2
 
 ** Author [Document -> Person]
-*** order
+*** order (int)
 (0-based ordering)
     e.g. 2
 
@@ -229,14 +229,13 @@ A collection of nodes and edges a user works with. Every user has at least a 'Sc
 An annotated version of the file
 (e.g. pdf annotations)
 ** Cite [Document -> Document] or [Document -> Missing]
-*** context
+*** context ([str])
 List of strings giving the context of the citation
 
 ** Attached [Document -> File]
-*** order
+*** order (int)
 (0-based ordering)
 The 0th file is the main file, subsequent ones are supplemental material / data etc
     e.g. 0
 ** Annotated [File -> File]
-
 ** Has [User -> Space]
