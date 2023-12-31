@@ -116,6 +116,23 @@
 {% endblock %}
 
 {% block body_end %}
+<script>
+ document.getElementById("cy").addEventListener('wheel', (e) => {
+     e.preventDefault();
+     // e.stopPropagation();
+     
+     if (e.ctrlKey) {
+         console.log("ctr-wheel");
+         var delta = Math.max(-1,Math.min(1,e.deltaY)); // cap the delta to [-1,1] for cross browser consistency
+         var scale = cy.zoom();
+         scale -= delta * 0.05 * scale;
+         const rect = document.getElementById("cy").getBoundingClientRect();
+         cy.zoom({level:scale, renderedPosition:{x:e.clientX-rect.left, y:e.clientY-rect.top}});
+     } else {
+         cy.panBy({x:-1.5*e.deltaX, y:-1.5*e.deltaY});
+     }
+ }, {passive: false});
+</script>
 <style>
  .gutter {
      background-color: oklch(var(--b1));
@@ -206,6 +223,7 @@
      style: graph_stylesheet,
      minZoom: 0.01,
      maxZoom: 6,
+     userZoomingEnabled: false,
      layout: {name: 'preset', fit:false, zoom: {{ zoom }}, pan: {{ pan | safe }} },
  });
 
@@ -280,6 +298,8 @@ function runLayoutAndSave(elements, layoutdetail) {
  cy.on('pan', function(ev){
      postJsonData('/x/position', {spaceuid:spaceuid, pan:cy.pan()});
  });
+
+
 
  // Menu items common to all nodes and edges
  const basemenu = [
