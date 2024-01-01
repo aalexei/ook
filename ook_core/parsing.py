@@ -286,7 +286,7 @@ SCHEMA = {
     }
 
 # structural fields we don't want to make user editable
-skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
+skipfields=['uid','ctime','mtime', 'startuid', 'enduid', 'annotate']
 
 # long awkward fields that shouldn't appear in bulk edit
 awkwardfields=['references', 'citations']
@@ -362,7 +362,7 @@ def parse(text):
 def unparse(data):
     out=[]
     for key,value in data.items():
-        if key in skipfields or key.startswith('var_'):
+        if key in skipfields or key in awkwardfields or key.startswith('var_'):
             continue
         if key=="isbn":
             # isbn is a list of strings just add then as space delimited strings
