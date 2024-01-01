@@ -1,0 +1,11 @@
+<ul class="menu p-0 overflow-y-scroll flex-1 mt-2">
+    {% for group in existing_groups %}
+    <li><button name="group" value="{{ group }}" hx-patch="/x/items/groups/{{ item['uid'] }}" class="bg-accent text-accent-content mb-2" >{{ group }}</button></li>
+    {% endfor %}
+    {% if new is not none %}
+    <li><button name="group" value="{{ new }}" hx-patch="/x/items/groups/{{ item['uid'] }}" class="bg-base-100 mb-2" >{{ new }} <span class="italic text-accent">(new)</span></button></li>
+    {% endif %}
+    {% for group in filtered_groups %}
+    <li><button name="group" value="{{ group }}" hx-patch="/x/items/groups/{{ item['uid'] }}" class="bg-base-100">{{ group }}</button></li>
+    {% endfor %}
+</ul>

@@ -1,0 +1,21 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Delete item <span class="text-accent">{{ item['kind'] }}:{{ item['uid'] }}</span>
+{% endblock %}
+
+{% block dialog_buttons %}
+<button name="action" value="delete" class="btn flex-none bg-error error-content" hx-target="#peri_modal" hx-post="/x/items/delete/{{ item['uid'] }}">Delete</button>
+<button name="action" value="cancel" class="btn flex-none" hx-target="#peri_modal" hx-post="/x/items/delete/{{ item['uid'] }}">Cancel</button>
+{% endblock %}
+
+{% block dialog_body %}
+<div>Actions to be taken:</div>
+<div class="m-4">
+    <ol class="list-decimal">
+    {% for a in actions %}
+        <li>{{ a.desc }}</li>
+        {% endfor %}
+    </ol>
+</div>
+{% endblock %}

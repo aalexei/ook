@@ -594,7 +594,6 @@ async def itemBulkEdit(request):
             "uid": uid,
             "isdoc": isdoc,
             "itemcontent": itemcontent,
-            "feedback": "",
         }
 
     elif request.method == 'POST':
@@ -616,13 +615,15 @@ async def itemBulkEdit(request):
             for e in error.errors():
                 errorlist.append(str(e['loc'])+": "+e['msg'])
             errortxt = ', '.join(errorlist)
-            feedback = f'<div class="alert alert-warning"><span>{errortxt}</span></div>'
+            feedback_type = 'alert-warning'
+            feedback = errortxt
             context = {
                 "request": request,
                 "uid": uid,
                 "isdoc": isdoc,
                 "itemcontent": itemcontent,
                 "feedback": feedback,
+                "feedback_type": feedback_type,
             }
             return templates.TemplateResponse("bulk_edit.html", context)
 
@@ -683,7 +684,8 @@ async def itemBulkEdit(request):
         else:
             feedback = ' '.join(feedback)
 
-        feedback = f'<div class="alert alert-success"><span>{feedback}</span></div>'
+        feedback_type = 'alert-success'
+        feedback = feedback
         item.save()
 
 
@@ -692,6 +694,7 @@ async def itemBulkEdit(request):
             "uid": uid,
             "isdoc": isdoc,
             "feedback": feedback,
+            "feedback_type": feedback_type,
             "itemcontent": itemcontent,
         }
 
@@ -745,7 +748,6 @@ async def itemAddFile(request):
         context = {
             "request": request,
             "item": item,
-            "feedback": feedback,
         }
         return templates.TemplateResponse("add_file.html", context)
 
@@ -818,7 +820,6 @@ async def citationsEdit(request):
             "request": request,
             "item": item,
             "citations": citations,
-            "feedback": "",
         }
 
     elif request.method == 'POST':
@@ -845,7 +846,6 @@ async def citationsEdit(request):
             "request": request,
             "item": item,
             "citations": citations,
-            "feedback": "",
         }
 
     return templates.TemplateResponse("citations_edit.html", context)
@@ -885,7 +885,7 @@ async def annotateEdit(request):
             folder = form['folder']
             item_annotate = item.get('annotate', None)
 
-            if folder == item.get('annotate'):
+            if folder == item_annotate:
                 # i.e. button of existing folder clicked
                 logging.info(f'remove annotate from "{item_annotate}"')
                 del item['annotate']
