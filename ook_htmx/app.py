@@ -31,7 +31,7 @@ from security import requires
 from pydantic import ValidationError
 
 sys.path.insert(0, '..')
-from ook_core import ook, eek, files, parsing
+from ook_core import ook, eek, files, parsing, bibtex
 import util
 #import jinja2
 
@@ -1067,10 +1067,15 @@ async def itemFeatures(request):
     uid = request.path_params.get('uid', None)
     item = G.getuid(uid)
 
+    plugins = {p.__class__.__name__:p for p in eek.getEeks("Item Info")}
+    features = [(p.__class__.__name__, p.title) for p in plugins.values()]
+    print(plugins, features)
+
     if request.method == 'GET':
         context = {
             "request": request,
             "item": item,
+            "features": features,
         }
 
     elif request.method == 'POST':
@@ -1080,12 +1085,23 @@ async def itemFeatures(request):
             response = Response()
             return response
 
-        print(form)
+        feature = form.get('feature',  None)
 
-        context = {
-            "request": request,
-            "item": item,
-        }
+        if feature in plugins:
+            data = plugins[feature].run(item)
+            context = {
+                "request": request,
+                "item": item,
+                "feature": "bibtex",
+                "data": data,
+                "features": features,
+            }
+        else:
+            context = {
+                "request": request,
+                "item": item,
+                "features": features,
+            }
 
     return templates.TemplateResponse("item_features.html", context)
 

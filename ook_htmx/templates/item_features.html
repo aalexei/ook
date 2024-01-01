@@ -1,0 +1,19 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Features for <span class="text-accent">{{ item['uid'] }}</span>
+{% endblock %}
+
+{% block dialog_buttons %}
+<select name="feature" class="select select-bordered" hx-post="/x/items/features/{{ item['uid'] }}" hx-target="#peri_modal">
+    <option disabled {% if not feature %}selected{% endif %}>Select one</option>
+    {% for f in features %}
+    <option value="{{ f[0] }}" {% if f[0]==feature %}selected{% endif %}>{{ f[1] }}</option>
+    {% endfor %}
+</select>
+<button class="btn flex-none" hx-target="#peri_modal" hx-params="none" hx-post="/x/items/features/{{ item['uid'] }}">Close</button>
+{% endblock %}
+
+{% block dialog_body %}
+<div>{{ data | safe }}</div>
+{% endblock %}
