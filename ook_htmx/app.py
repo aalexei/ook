@@ -1092,8 +1092,8 @@ async def itemFeatures(request):
             context = {
                 "request": request,
                 "item": item,
-                "feature": "bibtex",
                 "data": data,
+                "feature": feature,
                 "features": features,
             }
         else:
