@@ -28,8 +28,8 @@ def pushAnnotated(dnode):
     Push out document files for annotation
     If already annotated push out annotated file
     '''
-    if 'annotated' not in dnode:
-        logging.info("Node %s doesn't have 'annotated', not pushing out for annotation.", dnode['uid'])
+    if 'annotate' not in dnode:
+        logging.info("Node %s doesn't have 'annotate', not pushing out for annotation.", dnode['uid'])
         return
 
     G = dnode.graph
