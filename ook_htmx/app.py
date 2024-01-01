@@ -1058,6 +1058,38 @@ async def getGroups(request):
     return templates.TemplateResponse("group_list.html", context)
 
 
+@requires('authenticated', redirect='login')
+async def itemFeatures(request):
+    '''
+    Show dialog to get items features and exports
+    '''
+    G = request.app.state.G
+    uid = request.path_params.get('uid', None)
+    item = G.getuid(uid)
+
+    if request.method == 'GET':
+        context = {
+            "request": request,
+            "item": item,
+        }
+
+    elif request.method == 'POST':
+        # Close the dialog and refresh the page
+        form = await request.form()
+        if 'feature' not in form:
+            response = Response()
+            return response
+
+        print(form)
+
+        context = {
+            "request": request,
+            "item": item,
+        }
+
+    return templates.TemplateResponse("item_features.html", context)
+
+
 async def expand(request):
 
     node_uid = request.path_params.get('nodeuid', None)
@@ -1400,6 +1432,7 @@ routes = [
     Route('/x/items/groups/{uid}', groupsEdit, methods=["GET", "PATCH", "POST"]),
     Route('/x/items/delete/{uid}', itemDelete, methods=["GET", "POST"]),
     Route('/x/items/addfile/{uid}', itemAddFile, methods=["GET", "PUT", "POST"]),
+    Route('/x/items/features/{uid}', itemFeatures, methods=["GET", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
     Route("/test/click", endpoint=test_click, methods=["POST"]),
     Route('/x/theme', setTheme, methods=["POST"]),
