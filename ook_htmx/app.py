@@ -933,7 +933,7 @@ async def annotateFolders(request):
     for f in folders:
         if f==existing:
             pass
-        elif filt in f:
+        elif filt.lower() in f.lower():
             filtered_folders.append(f)
 
     if len(filt)>0 and filt not in folders:
@@ -1039,7 +1039,7 @@ async def getGroups(request):
     for f in group_names:
         if f in existing_group_names:
             pass
-        elif filt in f:
+        elif filt.lower() in f.lower():
             filtered_groups.append(f)
 
     if len(filt)>0 and filt not in group_names:
