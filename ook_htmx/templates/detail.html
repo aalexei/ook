@@ -56,12 +56,12 @@
 </span>
     {% if 'doi' in item %}
     <span class="badge badge-ghost">
-                 <a href="{{ item['url'] }}">URL</a>
+        <a href="https://doi.org/{{ item['doi'] }}">DOI</a>
     </span>
     {% endif %}
-    {% if 'url' in item %}
+    {% if 'url' in item and 'doi.org' not in item['url'] %}
     <span class="badge badge-ghost">
-        <a href="https://doi.org/{{ item['doi'] }}" class="url">DOI</a>
+        <a href="{{ item['url'] }}" class="url">URL</a>
     </span>
     {% endif %}
 </div>
