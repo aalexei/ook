@@ -268,8 +268,8 @@
      });
  }
 
-// Helper function to rerun the layout and store all positions
-function runLayoutAndSave(elements, layoutdetail) {
+ // Helper function to rerun the layout and store all positions
+ function runLayoutAndSave(elements, layoutdetail) {
      let layout = elements.layout(layoutdetail);
      layout.pon('layoutstop').then(function( event ){
          // Once layout is complete use callback to save positions
@@ -282,8 +282,8 @@ function runLayoutAndSave(elements, layoutdetail) {
  }
 
 
-// Update positions of dragged item and all selected
-// dragfreeon will only report the item pointer is on
+ // Update positions of dragged item and all selected
+ // dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
      let nodes = cy.nodes(':selected').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
      // Add current item in case item not selected when dragged
@@ -330,20 +330,20 @@ function runLayoutAndSave(elements, layoutdetail) {
      // Delete node
      { content: 'Delete',
        fillColor: 'rgba(200, 50, 50, 0.75)',
-         select: function(ele){
-             htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
      }},
  ];
 
-const menu_reveal = { content: 'Reveal',
-       select: async function(ele){
-           // TODO should be called nn? Nearest Neighbours?
-           let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
-           let data = await response.json();
-           let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
-           //console.log(ele.position());
-           cy.add(data);
-           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+ const menu_reveal = { content: 'Reveal',
+                       select: async function(ele){
+                           // TODO should be called nn? Nearest Neighbours?
+                           let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
+                           let data = await response.json();
+                           let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
+                           //console.log(ele.position());
+                           cy.add(data);
+                           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
  }}
 
  // from https://stackoverflow.com/questions/9038625/detect-if-device-is-ios
@@ -397,13 +397,13 @@ const menu_reveal = { content: 'Reveal',
                    window.open("/file/"+ele.id(), '_blank');
                }
 
-           }},
+         }},
 
-           // Edit citations
-           { content: 'Citations',
-             select: function(ele){
-                 htmx.ajax('GET', '/x/items/citations/'+ele.id(), '#peri_modal')
-        }},
+         // Edit citations
+         { content: 'Citations',
+           select: function(ele){
+               htmx.ajax('GET', '/x/items/citations/'+ele.id(), '#peri_modal')
+         }},
  ]});
 
  // Menu on other nodes
@@ -421,12 +421,12 @@ const menu_reveal = { content: 'Reveal',
          ...basemenu,
  ]});
 
-// Background menu
+ // Background menu
  cy.cxtmenu({
      selector: 'core',
 
      commands: [
-        // Pan and Zoom view to fit all nodes
+         // Pan and Zoom view to fit all nodes
          { content: 'Fit View',
            select: function(){
                cy.fit();
@@ -439,46 +439,46 @@ const menu_reveal = { content: 'Reveal',
                if (selected.length>0) {
                    // Rerun layout on selected nodes (keeping rest fixed)
                    // console.log( 'Run Layout on selected' );
-                    let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
-                    // Need all elements for layout to figure structure
-                    runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
-                    //selected.select(); // TODO this doesn't select them, need to be run after layout save?
+                   let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                   // Need all elements for layout to figure structure
+                   runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
+                   //selected.select(); // TODO this doesn't select them, need to be run after layout save?
                } else {
                    // console.log( 'Run Layout on all' );
                    runLayoutAndSave(cy.elements(), {name: 'fcose'});
                }
          }},
 
-        // Remove selected nodes from space
-        { content: 'Hide Selected',
-        // remove element from graph
-        select: function(ele){
-            let selected = cy.elements(':selected');
-            let items = selected.map(D => D.data().id);
-            postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});
-            selected.remove();
-        }},
+         // Remove selected nodes from space
+         { content: 'Hide Selected',
+           // remove element from graph
+           select: function(ele){
+               let selected = cy.elements(':selected');
+               let items = selected.map(D => D.data().id);
+               postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});
+               selected.remove();
+         }},
 
-        // Reveal selected nodes
-        { content: 'Reveal Selected',
-          // remove element from graph
-          select: async function(ele){
-              let selected = cy.elements(':selected');
-              let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
-              for (let i = 0; i < selected.length; i++) {
-                  let response = await fetch('/x/expand/{{spaceuid}}/'+selected[i].id(), {});
-                  let data = await response.json();
-                  cy.add(data);
-           };
-           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
-        }},
+         // Reveal selected nodes
+         { content: 'Reveal Selected',
+           // remove element from graph
+           select: async function(ele){
+               let selected = cy.elements(':selected');
+               let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
+               for (let i = 0; i < selected.length; i++) {
+                   let response = await fetch('/x/expand/{{spaceuid}}/'+selected[i].id(), {});
+                   let data = await response.json();
+                   cy.add(data);
+               };
+               runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+         }},
  ]});
 
  window.onload = function() {
      {% if runlayout %}
      // If we animate a layout need to wait till it's finished to get positions
      // runLayoutAndSave(cy.elements(), {name: 'fcose'});
- {% endif %}
+     {% endif %}
  };
 </script>
 
