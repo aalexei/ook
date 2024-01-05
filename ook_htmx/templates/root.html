@@ -1,6 +1,6 @@
 {% extends "uibase.html" %}
 
-{% block page_title %}{{ dbname }}-{% if spacename=='' %}Scratch{% else %}{{ spacename }}{% endif %}{% endblock %}
+{% block page_title %}{% if spacename=='' %}Scratch{% else %}{{ spacename }}{% endif %} ({{ dbname }}){% endblock %}
 
 {% block head_end %}
 <!-- split.js from https://github.com/nathancahill/split -->
