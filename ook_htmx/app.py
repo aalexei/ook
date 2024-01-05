@@ -172,16 +172,16 @@ async def spaceView(request):
 
     # Try out compound nodes with named parents
     elements.append({'data': {
-        'label':'Test box',
+        'label':'Test label\n(to play)',
         'group':'nodes',
-        'obj':'box',
+        'kind':'label',
         'id':'b2',
-        # 'kind': 'box',
-        }})
+        },
+                     'selectable': False})
 
     context = {
         "request": request,
-        "elements": elements,
+        "elements": json.dumps(elements),
         "pan": current_space.get('pan', {'x':0.0, 'y':0.0}),
         "zoom": current_space.get('zoom', 1.0),
         "spaceuid": current_space['uid'],
@@ -1114,6 +1114,31 @@ async def itemFeatures(request):
 
     return templates.TemplateResponse("item_features.html", context)
 
+@requires('authenticated', redirect='login')
+async def spaceLabels(request):
+    '''
+    Show dialog to add ot edit Labels
+    '''
+    G = request.app.state.G
+    space_uid = request.path_params.get('spaceuid', None)
+    label_uid = request.path_params.get('labeluid', None)
+    space = G.getuid(space_uid)
+
+    if request.method == 'GET':
+        context = {
+            "request": request,
+            "spaceuid": space_uid,
+            "spacename": space['name'],
+        }
+    else:
+        context = {
+            "request": request,
+            "spaceuid": space_uid,
+            "spacename": space['name'],
+        }
+
+    return templates.TemplateResponse("space_labels.html", context)
+
 
 async def expand(request):
 
@@ -1446,6 +1471,8 @@ routes = [
     Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
     Route('/x/space/manage/{spaceuid}', spaceManage, methods=["GET"]),
     Route('/x/space/manage/{spaceuid}/close', spaceManageClose, methods=["GET"]),
+    Route('/x/space/{spaceuid}/label', spaceLabels, methods=["GET","POST"]),
+    Route('/x/space/{spaceuid}/label/{labeluid}', spaceLabels, methods=["POST","PATCH"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),

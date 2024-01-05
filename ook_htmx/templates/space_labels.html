@@ -1,0 +1,23 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Add label to <span class="text-accent">{{ spacename }}</span> space
+{% endblock %}
+
+{% block dialog_buttons %}
+<button class="btn flex-none" hx-target="#peri_modal" hx-params="none" hx-post="/x/space/{{ spaceuid }}/label">Close</button>
+{% endblock %}
+
+{% block dialog_body %}
+<input type="text" placeholder="Enter Label" class="input input-bordered w-full max-w-full" autofocus />
+<div class="flex flex-row w-full content-center justify-evenly mt-6">
+    <div class="flex flex-row content-center">
+        <label for="grab-nodes" class="mr-4" >Grab nearby nodes:</label>
+        <input id="grab-nodes" type="checkbox" checked="checked" class="checkbox" />
+    </div>
+    <div class="flex flex-row content-center">
+        <label for="hs-color-input" class="mr-4">Label bg color:</label>
+        <input type="color" class="cursor-pointer rounded-lg" id="hs-color-input" value="#2563eb" />
+    </div>
+</div>
+{% endblock %}
