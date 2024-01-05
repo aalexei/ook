@@ -217,44 +217,46 @@
      }},
 
      // Boxes
-     {'selector': 'node[obj="boxparent"]',
-      'style': {
-          // 'content': 'data(label)',
-          // 'font-size':4,
-          // 'width':null,
-          // 'shape': 'rectangle',
-          // 'text-wrap':null,
-          // 'text-max-width':null,
-          // 'text-outline-width': 1,
-          // 'text-halign':'center',
-          // 'text-valign':'center',
-          'background-color':'#acc',
-          'background-opacity': 0.5,
-          'text-outline-color':'#acc',
-     }},
+     // {'selector': 'node[obj="boxparent"]',
+     //  'style': {
+     //      // 'content': 'data(label)',
+     //      // 'font-size':4,
+     //      // 'width':null,
+     //      // 'shape': 'rectangle',
+     //      // 'text-wrap':null,
+     //      // 'text-max-width':null,
+     //      // 'text-outline-width': 1,
+     //      // 'text-halign':'center',
+     //      // 'text-valign':'center',
+     //      'background-color':'#acc',
+     //      'background-opacity': 0.5,
+     //      'text-outline-color':'#acc',
+     // }},
      {'selector': 'node[obj="box"]',
       'style': {
           'content': 'data(label)',
-          'font-size':4,
+          'font-size':8,
           'width':null,
           'shape': 'rectangle',
-          'padding': '0px',
+          'padding': '20px',
           // 'text-wrap':null,
           // 'text-max-width':null,
           'text-outline-width': 0,
           'text-halign':'center',
-          'text-valign':'center',
+          'text-justification': 'center',
+          'text-valign':'top',
+          'text-margin-y': '10px',
           'background-color':'#acc',
           'background-opacity': 0.5,
           //'text-outline-color':'#acc',
      }},
 
      {'selector': '.cdnd-grabbed-node',
-      'style': {'background-color': 'red',
+     'style': {'background-color': 'red',
      }},
      {'selector': '.cdnd-drop-target',
-      'style': {'border-color': 'red',
-                'border-style': 'dashed',
+     'style': {'border-color': 'red',
+     'border-style': 'dashed',
      }},
  ]
 
@@ -272,16 +274,18 @@
      // grabbedNode: node => true,
      grabbedNode: function (node) {
          console.log(node);
-         return node.data()['kind']=="Document";
+         return node.data('kind')=="Document";
      },
      dropTarget: function (dropTarget, node) {
-         return  ["box","boxparent"].includes(dropTarget.data('obj')) ;
+         // return  ["box","boxparent"].includes(dropTarget.data('obj')) ;
+         return  dropTarget.data('obj') == "box" ;
      },
+     dropSibling: (dropSibling, grabbedNode) => false,
      newParentNode: function (grabbedNode, dropSibling) {
-         // return dropSibling;
-         return {'data':{
-             'label':'', 'obj':'boxparent',
-         }};
+         return dropSibling;
+         // return {'data':{
+         //     'label':'', 'obj':'boxparent',
+         // }};
      },
  });
 
@@ -407,12 +411,12 @@
  // from https://stackoverflow.com/questions/9038625/detect-if-device-is-ios
  function iOS() {
      return [
-         'iPad Simulator',
-         'iPhone Simulator',
-         'iPod Simulator',
-         'iPad',
-         'iPhone',
-         'iPod'
+                           'iPad Simulator',
+                           'iPhone Simulator',
+                           'iPod Simulator',
+                           'iPad',
+                           'iPhone',
+                           'iPod'
      ].includes(navigator.platform)
      // iPad on iOS 13 detection
          || (navigator.userAgent.includes("Mac") && "ontouchend" in document)
@@ -434,8 +438,8 @@
                // window.open("/pdf/"+ele.id(), '_top');
                if (iOS()) {
                    // Safari on iOS won't accept '_blank'
-                   window.open("/pdf/"+ele.id(), '_top');
-               } else {
+          window.open("/pdf/"+ele.id(), '_top');
+      } else {
                    window.open("/pdf/"+ele.id(), '_blank');
                }
          }},
@@ -466,10 +470,28 @@
 
  // Menu on other nodes
  cy.cxtmenu({
-     selector: 'node[kind!="Document"][kind!="File"]',
+     selector: 'node[kind!="Document"][kind!="File"][obj!="box"]',
      commands: [
          ...basemenu,
          menu_reveal,
+ ]});
+
+ // Box Menu
+ cy.cxtmenu({
+     selector: 'node[obj=="box"]',
+     commands: [
+     // Edit node
+     { content: 'Edit',
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/edit/'+ele.id(), '#peri_modal')
+     }},
+
+     // Delete node
+     { content: 'Delete',
+       fillColor: 'rgba(200, 50, 50, 0.75)',
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
+     }},
  ]});
 
  // Edge menu
