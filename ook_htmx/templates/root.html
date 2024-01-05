@@ -21,6 +21,7 @@
 <script src="/static/js/layout-base.js"></script>
 <script src="/static/js/cose-base.js"></script>
 <script src="/static/js/cytoscape-fcose.js"></script>
+<script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
 <!-- <script src="https://unpkg.com/layout-base/layout-base.js"></script>
      <script src="https://unpkg.com/cose-base/cose-base.js"></script>
      <script src="https://unpkg.com/cytoscape-fcose/cytoscape-fcose.js"></script> -->
@@ -160,7 +161,7 @@
                 'width':5,
                 'font-size':4}},
 
-     {'selector': 'node',
+     {'selector': 'node[obj != "box"]',
       'style': {'content': 'data(label)', 'font-size':4,
                 'width':'60px',
                 'text-wrap':'wrap',
@@ -215,6 +216,46 @@
                 'target-arrow-color': '#f0eaaf',
      }},
 
+     // Boxes
+     {'selector': 'node[obj="boxparent"]',
+      'style': {
+          // 'content': 'data(label)',
+          // 'font-size':4,
+          // 'width':null,
+          // 'shape': 'rectangle',
+          // 'text-wrap':null,
+          // 'text-max-width':null,
+          // 'text-outline-width': 1,
+          // 'text-halign':'center',
+          // 'text-valign':'center',
+          'background-color':'#acc',
+          'background-opacity': 0.5,
+          'text-outline-color':'#acc',
+     }},
+     {'selector': 'node[obj="box"]',
+      'style': {
+          'content': 'data(label)',
+          'font-size':4,
+          'width':null,
+          'shape': 'rectangle',
+          'padding': '0px',
+          // 'text-wrap':null,
+          // 'text-max-width':null,
+          'text-outline-width': 0,
+          'text-halign':'center',
+          'text-valign':'center',
+          'background-color':'#acc',
+          'background-opacity': 0.5,
+          //'text-outline-color':'#acc',
+     }},
+
+     {'selector': '.cdnd-grabbed-node',
+      'style': {'background-color': 'red',
+     }},
+     {'selector': '.cdnd-drop-target',
+      'style': {'border-color': 'red',
+                'border-style': 'dashed',
+     }},
  ]
 
  var cy = cytoscape({
@@ -225,6 +266,23 @@
      maxZoom: 6,
      userZoomingEnabled: false,
      layout: {name: 'preset', fit:false, zoom: {{ zoom }}, pan: {{ pan | safe }} },
+ });
+
+ const cdnd = cy.compoundDragAndDrop({
+     // grabbedNode: node => true,
+     grabbedNode: function (node) {
+         console.log(node);
+         return node.data()['kind']=="Document";
+     },
+     dropTarget: function (dropTarget, node) {
+         return  ["box","boxparent"].includes(dropTarget.data('obj')) ;
+     },
+     newParentNode: function (grabbedNode, dropSibling) {
+         // return dropSibling;
+         return {'data':{
+             'label':'', 'obj':'boxparent',
+         }};
+     },
  });
 
  const spaceuid = "{{spaceuid}}";

@@ -170,6 +170,15 @@ async def spaceView(request):
 
     # TODO remove missing items from content
 
+    # Try out compound nodes with named parents
+    elements.append({'data': {
+        'label':'Test box',
+        'group':'nodes',
+        'obj':'box',
+        'id':'b2',
+        # 'kind': 'box',
+        }})
+
     context = {
         "request": request,
         "elements": elements,
