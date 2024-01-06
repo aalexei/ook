@@ -6,7 +6,7 @@ module.exports = {
   },
   plugins: [require("daisyui")],
   daisyui: {
-    themes: ["dark","dracula","dim","forest","light","nord","autumn","garden"],
+    themes: ["dark","dracula","dim","forest","light","nord","autumn","garden","emerald","valentine","luxury","sunset"],
   },
 }
 

@@ -20,14 +20,9 @@
                     </div>
                     <form>
                     <ul class="dropdown-content z-[1] p-2 shadow-2xl bg-base-300 rounded-box w-45">
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="dark" %}checked{% endif %} aria-label="Dark" value="dark"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="dracula" %}checked{% endif %} aria-label="Dracula" value="dracula"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="dim" %}checked{% endif %} aria-label="Dim" value="dim"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="forest" %}checked{% endif %} aria-label="Forest" value="forest"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="light" %}checked{% endif %} aria-label="Light" value="light"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="nord" %}checked{% endif %} aria-label="Nord" value="nord"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="autumn" %}checked{% endif %} aria-label="Autumn" value="autumn"/></li>
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="garden" %}checked{% endif %} aria-label="Garden" value="garden"/></li>
+                    {% for theme in ["dark","dracula","dim","forest","luxury","sunset","light","nord","autumn","garden","emerald","valentine"] %}
+                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="{{ theme }}" %}checked{% endif %} aria-label="{{ theme|capitalize }}" value="{{ theme }}"/></li>
+                    {% endfor %}
                     </ul>
                     </form>
                 </div>
