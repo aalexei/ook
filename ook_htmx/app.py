@@ -31,7 +31,7 @@ from security import requires
 from pydantic import ValidationError
 
 sys.path.insert(0, '..')
-from ook_core import ook, eek, files, parsing, bibtex
+from ook_core import ook, eek, files, parsing, bibtex, graphydb
 import util
 #import jinja2
 
@@ -59,13 +59,13 @@ initial_spread = 50
 
 
 # TODO is this class used anywhere?
-class Space:
+# class Space:
 
-    def __init__(self, snode):
-        self.snode = snode
+#     def __init__(self, snode):
+#         self.snode = snode
 
-    def getNodesEdges(self):
-        pass
+#     def getNodesEdges(self):
+#         pass
 
 def getSpace(G, username, space_name):
     # Get user
@@ -112,76 +112,128 @@ async def spaceView(request):
     if current_space is None:
         raise HTTPException(status_code=404)
 
+    # Can pass a list of uids and positions for the scratch space
     form = await request.form()
     if 'uids' in request.query_params:
+        # First get uids from GET
         uids = json.loads(urllib.parse.unquote_plus(request.query_params['uids']))
     elif 'uids' in form:
+        # Now try POST
         uids = json.loads(form['uids'])
     else:
         uids = []
 
     if current_space['name']=='' and len(uids)>0:
         # Update scatch with new items
-        content = dict()
+        nodes = dict()
+        edges = dict()
         for item in uids:
             gitem = G.getuid(item['uid'])
             if gitem is not None:
                 d = {'uid':gitem['uid'], 'kind':gitem['kind']}
                 if 'startuid' in gitem:
-                    d['obj'] = 'edge'
-                    d['source'] = gitem['startuid']
-                    d['target'] = gitem['enduid']
+                    d['startuid'] = gitem['startuid']
+                    d['enduid'] = gitem['enduid']
+                    edges[d['uid']] = d
                 else:
-                    d['obj'] = 'node'
-                    d['x'] = item.get('x', random.uniform(-initial_spread, initial_spread))
-                    d['y'] = item.get('y', random.uniform(-initial_spread, initial_spread))
-                content[d['uid']] = d
-        if len(content)>0:
-            current_space['content'] = content
-            logging.info("Saving new scartch space")
-            current_space.save()
+                    d['pos'] = (
+                        item.get('x', random.uniform(-initial_spread, initial_spread)),
+                        item.get('y', random.uniform(-initial_spread, initial_spread))
+                    )
+                    nodes[d['uid']] = d
+        current_space['nodes'] = nodes
+        current_space['edges'] = edges
+        logging.info("Saving new scratch space")
+        current_space.save()
 
     runlayout = False
-    content = current_space.get('content', dict())
-
-    # Collect data for graph
-    # TODO fetch actual elements to ensure they exist?
+    # Collect data for cytoscape graph
+    nodes = current_space.get('nodes', dict())
+    edges = current_space.get('edges', dict())
+    boxes = current_space.get('boxes', dict())
     elements = []
-    #content_changed = False
-    for d in content.values():
+    content_changed = False
+    used_boxes = set()
+    for d in list(nodes.values()):
         item = G.getuid(d['uid'])
         if item is not None:
-            ele = {'id': d['uid'], 'kind': d['kind']}
-            if d['obj'] == 'node':
-                ele['group'] = 'nodes'
-                ele['label'] = util.defaultItemLabel(item)
-                elements.append({'data': ele, 'position': {'x': d['x'], 'y': d['y']}})
-            elif d['obj'] == 'edge':
-                ele['group'] = 'edges'
-                ele['label'] = util.defaultItemLabel(item)
-                ele['source'] = d['source']
-                ele['target'] = d['target']
+            data = {
+                'group':'nodes',
+                'id': d['uid'],
+                'kind': d['kind'],
+                'label': util.defaultItemLabel(item)
+            }
+            if 'box' in item and item['box'] in boxes:
+                data['parent'] = item['box']
+            p = d.get('pos', (0.0,0.0))
+            if 'box' in d and d['box'] in boxes:
+                data['box'] = d['box']
+                data['parent'] = f"{d['box']}-parent"
+                used_boxes.add(d['box'])
+            elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}})
+        else:
+            # uid is not longer in graph
+            del nodes[d['uid']]
+            content_changed = True
 
-                elements.append({'data': ele})
-        # else:
-        #     # Content item doesn't exist, remove
-        #     del content[d['uid']]
-        #     content_changed = True
+    for d in list(edges.values()):
+        item = G.getuid(d['uid'])
+        if item is not None and d['startuid'] in nodes and  d['enduid'] in nodes:
+            data = {
+                'group':'edges',
+                'id': d['uid'],
+                'kind': d['kind'],
+                'label': util.defaultItemLabel(item),
+                'source': d['startuid'],
+                'target': d['enduid'],
+            }
+            elements.append({'data': data})
+        else:
+            # uid is not longer in graph
+            del edges[d['uid']]
+            content_changed = True
 
-    # TODO remove missing items from content
+    for d in list(boxes.values()):
+        data = {
+            'group':'nodes',
+            'id': d['uid'],
+            'kind': 'box',
+            'label': d['name'],
+            # 'grabby': d['grabby'],
+            'bgcolor': d['bgcolor'],
+        }
+        if d['uid'] in used_boxes:
+            parentuid = f"{d['uid']}-parent"
+            data['parent'] = parentuid
+            data2 = {
+                'id': parentuid,
+                'box': d['uid'],
+                'bgcolor': d['bgcolor'],
+                'label': '',
+                'kind': 'boxparent',
+            }
+            elements.append({'data': data2, 'selectable': False})
+        p = d.get('pos', (0.0,0.0))
+        elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}, 'selectable': False})
+
+    if content_changed:
+        current_space['nodes'] = nodes
+        current_space['edges'] = edges
+        current_space['boxes'] = boxes
+        logging.info("Saving updates to space")
+        current_space.save()
 
     # Try out compound nodes with named parents
-    elements.append({'data': {
-        'label':'Test box',
-        'group':'nodes',
-        'obj':'box',
-        'id':'b2',
-        # 'kind': 'box',
-        }})
+    # elements.append({'selectable': False, 'data': {
+    #     'label':'Test label\n(to play)',
+    #     'group':'nodes',
+    #     'kind':'box',
+    #     'id':'b2',
+    # }})
 
     context = {
         "request": request,
-        "elements": elements,
+        "elements": json.dumps(elements),
         "pan": current_space.get('pan', {'x':0.0, 'y':0.0}),
         "zoom": current_space.get('zoom', 1.0),
         "spaceuid": current_space['uid'],
@@ -217,7 +269,7 @@ async def detail(request):
         if n is not None:
             util.enhanceItem(n)
             for i in n['_neighbourhood']:
-                if i.node['uid'] in space['content']:
+                if i.node['uid'] in space['nodes'] or i.node['uid'] in space['edges']:
                     i.present=True
             items.append(n)
         else:
@@ -257,18 +309,21 @@ async def positionUpdate(request):
     logging.debug('position update: %s', str(data))
 
     G = request.app.state.G
-
     space = G.getuid(data['spaceuid'])
-    content = space['content']
 
-    # TODO only of selected move and save
-
+    nodes = space['nodes']
     for d in data.get('nodes', []):
-        if d['uid'] in content:
-            content[d['uid']]['x'] = d['x']
-            content[d['uid']]['y'] = d['y']
-    # this will tag the content as changing
-    space['content'] = content
+        if d['uid'] in nodes:
+            nodes[d['uid']]['pos'] = (d['x'], d['y'])
+    # this will tag the nodes as changing
+    space['nodes'] = nodes
+
+    boxes = space.get('boxes',{})
+    for d in data.get('nodes', []):
+        if d['uid'] in boxes:
+            boxes[d['uid']]['pos'] = (d['x'], d['y'])
+    # this will tag the boxes as changing
+    space['boxes'] = boxes
 
     if 'pan' in data:
         space['pan'] = data['pan']
@@ -333,10 +388,14 @@ async def spaceControlCreate(request):
     if space_id != '':
         # Duplicate given space
         old_space = G.getuid(space_id)
-        new_space['content'] = old_space['content'].copy()
+        new_space['nodes'] = old_space['nodes'].copy()
+        new_space['edges'] = old_space['edges'].copy()
+        new_space['boxes'] = old_space.get('boxes',{}).copy()
     else:
         # Create new space
-        new_space['content'] = dict()
+        new_space['nodes'] = dict()
+        new_space['edges'] = dict()
+        new_space['boxes'] = dict()
 
     # Get user
 
@@ -396,17 +455,23 @@ async def spaceHideItems(request):
     items = data['items']
 
     space = G.getuid(spaceuid)
-    content = space['content']
+    nodes = space['nodes']
+    edges = space['edges']
     changed = False
     for uid in items:
         # remove item from space and all edges
-        for item in list(content.values()):
-            if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
-                del content[item['uid']]
+        for item in list(nodes.values()):
+            if item['uid']==uid:
+                del nodes[item['uid']]
+                changed = True
+        for item in list(edges.values()):
+            if item['uid']==uid or item.get('startuid')==uid or item.get('enduid')==uid:
+                del edges[item['uid']]
                 changed = True
 
     if changed:
-        space['content'] = content
+        space['nodes'] = nodes
+        space['edges'] = edges
         space.save()
 
     return Response()
@@ -425,12 +490,16 @@ async def spaceToggleItem(request):
     uid = form['item']
 
     space = G.getuid(spaceuid)
-    content = space['content']
+    nodes = space['nodes']
+    edges = space['edges']
 
     changed = False
-    if uid in content:
+    if uid in nodes:
         # Remove item and edges
-        print('Remove item')
+        print('Remove item node')
+        pass
+    elif uid in edges:
+        print('Remove item edge')
         pass
     else:
         # Add item and edge? Which edge?
@@ -448,7 +517,8 @@ async def spaceToggleItem(request):
 
     # Update space content
     if changed:
-        space['content'] = content
+        space['nodes'] = nodes
+        space['edges'] = edges
         space.save()
         # TODO update graphs
 
@@ -471,12 +541,11 @@ async def ItemList(request):
     items = []
     if 'current' in form:
         # Find all the documents that are in the space
-        for item in space['content'].values():
-            if item['obj'] == 'node':
-                node = G.getuid(item['uid'])
-                if node is not None:
-                    node['_selected'] = True
-                    items.append(node)
+        for item in space['nodes'].values():
+            node = G.getuid(item['uid'])
+            if node is not None:
+                node['_selected'] = True
+                items.append(node)
     else:
         query = form['query']
         if len(query.strip())==0:
@@ -491,9 +560,8 @@ async def ItemList(request):
                 error = str(x)
                 nodes = []
 
-
         for node in nodes:
-            node['_selected'] = node['uid'] in space['content']
+            node['_selected'] = node['uid'] in space['nodes']
             items.append(node)
 
     for item in items:
@@ -519,30 +587,33 @@ async def ItemListChange(request):
     # 'uid' contains changed item uid
     # if form contain 'on' it was toggled on, otherwise toggled off.
     uid = form['uid']
-    content = space['content']
+    # Item list only deals with nodes
+    nodes = space['nodes']
+    edges = space['edges']
     if 'on' in form:
         # Add item to space
         item = G.getuid(uid)
-        if item['uid'] not in content:
+        if item['uid'] not in nodes:
             d = {'uid':item['uid'], 'kind':item['kind']}
-            if 'startuid' in item:
-                d['obj'] = 'edge'
-                d['source'] = item['startuid']
-                d['target'] = item['enduid']
-            else:
-                d['obj'] = 'node'
-                d['x'] = random.uniform(-initial_spread, initial_spread)
-                d['y'] = random.uniform(-initial_spread, initial_spread)
-            content[d['uid']] = d
-            space['content'] = content
+            d['pos'] = (
+                random.uniform(-initial_spread, initial_spread),
+                random.uniform(-initial_spread, initial_spread)
+                )
+            nodes[d['uid']] = d
+            space['nodes'] = nodes
             space.save()
 
     else:
         # remove item from space
-        for item in list(space['content'].values()):
-            if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
-                del content[item['uid']]
-        space['content'] = content
+        for item in list(nodes.values()):
+            if item['uid']==uid:
+                del nodes[item['uid']]
+        # remove connected edges
+        for item in list(edges.values()):
+            if item['startuid']==uid or  item['enduid']==uid:
+                del edges[item['uid']]
+        space['nodes'] = nodes
+        space['edges'] = edges
         space.save()
 
     return Response()
@@ -770,7 +841,7 @@ async def itemAddFile(request):
         # Update item (or return error)
         form = await request.form()
         if 'file' in form:
-            print(form['file'].filename, form['file'].size)
+            # print(form['file'].filename, form['file'].size)
             # Save to temporary location
 
             suffix = Path(form['file'].filename).suffix
@@ -1114,6 +1185,90 @@ async def itemFeatures(request):
 
     return templates.TemplateResponse("item_features.html", context)
 
+@requires('authenticated', redirect='login')
+async def spaceBoxes(request):
+    '''
+    Show dialog to add ot edit Labels
+    '''
+    G = request.app.state.G
+    space_uid = request.path_params.get('spaceuid', None)
+    box_uid = request.path_params.get('boxuid', None)
+    form = await request.form()
+    space = G.getuid(space_uid)
+
+    boxes = space.get('boxes',{})
+
+    if request.method == 'GET':
+        # Requesting editing form
+        context = {
+            "request": request,
+            "spaceuid": space_uid,
+            "spacename": space['name'],
+        }
+        if box_uid is not None and box_uid in boxes:
+            context['boxuid'] = box_uid
+            context['boxname'] = boxes[box_uid]['name']
+            context['boxbg'] = boxes[box_uid].get('bgcolor', '#6F8BC8')
+
+        return templates.TemplateResponse("space_box.html", context)
+
+    else:
+        boxname = form.get('boxname')
+        if form.get('action') == 'save' and boxname is not None:
+            if box_uid in boxes:
+                # Edit existing
+                boxes[box_uid]['name'] = boxname
+                boxes[box_uid]['bgcolor'] = form.get('boxbg', '#6F8BC8')
+            else:
+                # Add new
+                uid = graphydb.generateUUID()
+                boxes[uid] = {
+                    'uid':uid,
+                    'name':boxname,
+                    'bgcolor': form.get('boxbg', '#6F8BC8'),
+                    'pos': (0.0, 0.0),
+                }
+            space['boxes'] = boxes
+            space.save()
+
+        else:
+            # Cancel
+            pass
+
+        response = Response()
+        response.headers['HX-Refresh'] = 'true'
+        return response
+
+
+@requires('authenticated', redirect='login')
+async def boxItem(request):
+    '''
+    '''
+    G = request.app.state.G
+    space_uid = request.path_params.get('spaceuid', None)
+    space = G.getuid(space_uid)
+
+    form = await request.form()
+    # print(form)
+
+    action = form.get('action')
+    item_uid = form.get('item')
+    box_uid = form.get('box')
+
+    nodes = space['nodes']
+    if action == "add" and item_uid in nodes and box_uid in space['boxes']:
+        nodes[item_uid]['box'] = box_uid
+        space['nodes'] = nodes
+        space.save()
+    elif action == "remove" and item_uid in nodes and 'box' in nodes[item_uid]:
+        del nodes[item_uid]['box']
+        space['nodes'] = nodes
+        space.save()
+
+    response = Response()
+    # response.headers['HX-Refresh'] = 'true'
+    return response
+
 
 async def expand(request):
 
@@ -1125,12 +1280,13 @@ async def expand(request):
     space = G.getuid(space_uid)
 
     # TODO get space and append to that also.
-    data = []
+    elements = []
 
-    def addEdgeAndNode(e,n,data,content):
+    def addEdgeAndNode(e,n,elements,nodes,edges):
         '''
         Helper function to add edge and node
         '''
+        # data of edge for cytoscape
         datum = {
             'id':e['uid'],
             'kind':e['kind'],
@@ -1138,43 +1294,48 @@ async def expand(request):
             'target':e['enduid'],
             'label': util.defaultItemLabel(e),
         }
-        data.append({'data':datum})
-        if e['uid'] not in content:
-            content[e['uid']] = {
-                'obj': 'edge',
+        elements.append({'data':datum})
+        # add edge to space
+        if e['uid'] not in edges:
+            edges[e['uid']] = {
                 'uid': e['uid'],
                 'kind': e['kind'],
-                'source': e['startuid'],
-                'target': e['enduid'],
+                'startuid': e['startuid'],
+                'enduid': e['enduid'],
             }
 
+        # data of node for cytoscape
         datum = {
             'id':n['uid'],
             'kind':n['kind'],
             'label': util.defaultItemLabel(n),
         }
-        data.append({'data':datum})
-        if n['uid'] not in content:
-            content[n['uid']] = {
-                'obj': 'node',
+        elements.append({'data':datum})
+        # add node to space
+        if n['uid'] not in nodes:
+            nodes[n['uid']] = {
                 'kind': n['kind'],
                 'uid': n['uid'],
-                'x': random.uniform(-initial_spread, initial_spread),
-                'y': random.uniform(-initial_spread, initial_spread),
+                'pos': (
+                    random.uniform(-initial_spread, initial_spread),
+                    random.uniform(-initial_spread, initial_spread)
+                    )
             }
 
-    content = space['content']
+    nodes = space['nodes']
+    edges = space['edges']
 
     for e in node.inE():
-        addEdgeAndNode(e, e.start, data, content)
+        addEdgeAndNode(e, e.start, elements, nodes, edges)
 
     for e in node.outE():
-        addEdgeAndNode(e, e.end, data, content)
+        addEdgeAndNode(e, e.end, elements, nodes, edges)
 
-    space['content'] = content
+    space['nodes'] = nodes
+    space['edges'] = edges
     space.save()
 
-    return JSONResponse(data)
+    return JSONResponse(elements)
 
 
 @requires('authenticated', redirect='login')
@@ -1446,6 +1607,9 @@ routes = [
     Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
     Route('/x/space/manage/{spaceuid}', spaceManage, methods=["GET"]),
     Route('/x/space/manage/{spaceuid}/close', spaceManageClose, methods=["GET"]),
+    Route('/x/space/{spaceuid}/boxitem', boxItem, methods=["POST"]),
+    Route('/x/space/{spaceuid}/box', spaceBoxes, methods=["GET","POST"]),
+    Route('/x/space/{spaceuid}/box/{boxuid}', spaceBoxes, methods=["GET","POST","PATCH"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),

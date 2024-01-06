@@ -221,7 +221,8 @@ class User(NODEBASE):
 
 class Space(NODEBASE):
     name: str
-    nodes: List[str]
+    content: dict
+    boxes: dict
     zoom: float = None
     pan: dict = None
 

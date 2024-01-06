@@ -199,10 +199,41 @@ A user of the DB. Contains permissions, user specific views etc
 ** Space
 A collection of nodes and edges a user works with. Every user has at least a 'Scratch' space but may have many saved spaces.
 
-| Field | Type   | Description            |
-|-------+--------+------------------------|
-| name  | string | Name of space          |
-| nodes | [uids] | List of nodes in space |
+| Field   | Type      | Description                           |
+|---------+-----------+---------------------------------------|
+| name    | string    | Name of space, None for Scratch space |
+| content | dict:dict | List of nodes/edges in space          |
+| zoom    | float     | zoom level of space                   |
+| pan     | dict      | {'x':0, 'y':0} pan position of space  |
+| boxes   | dict:dict | Boxes in space                        |
+
+*** content
+The graph items to include in the space, stored as a map uid:dict
+
+Node items:
+- uid
+- kind
+- pos (x,y) (maybe)
+- box (uid to parent box)
+
+Edge items:
+- uid
+- kind
+- startuid
+- enduid
+
+*** boxes
+The box items in the space as map uid:dict
+
+Where each box has
+- name
+- pos (x,y)
+- bgcolor
+- grabby
+
+
+
+
 
 
 
