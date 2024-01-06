@@ -212,9 +212,9 @@ async def spaceView(request):
                 'label': '',
                 'kind': 'boxparent',
             }
-            elements.append({'data': data2})
+            elements.append({'data': data2, 'selectable': False})
         p = d.get('pos', (0.0,0.0))
-        elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}})
+        elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}, 'selectable': False})
 
     if content_changed:
         current_space['nodes'] = nodes
@@ -499,7 +499,7 @@ async def spaceToggleItem(request):
         print('Remove item node')
         pass
     elif uid in edges:
-        print('Remove item node')
+        print('Remove item edge')
         pass
     else:
         # Add item and edge? Which edge?
@@ -841,7 +841,7 @@ async def itemAddFile(request):
         # Update item (or return error)
         form = await request.form()
         if 'file' in form:
-            print(form['file'].filename, form['file'].size)
+            # print(form['file'].filename, form['file'].size)
             # Save to temporary location
 
             suffix = Path(form['file'].filename).suffix
@@ -1195,8 +1195,6 @@ async def spaceBoxes(request):
     box_uid = request.path_params.get('boxuid', None)
     form = await request.form()
     space = G.getuid(space_uid)
-
-    print(box_uid, form)
 
     boxes = space.get('boxes',{})
 

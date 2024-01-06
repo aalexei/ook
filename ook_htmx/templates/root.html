@@ -276,14 +276,15 @@
  const cdnd = cy.compoundDragAndDrop({
      // grabbedNode: node => true,
      grabbedNode: function (node) {
-         console.log(node);
+         // Return true if grabbed item is valid for DnD
+         // console.log(node);
          return node.data('kind')!="box";
      },
      dropTarget: function (dropTarget, node) {
+         // Return true if drop target is valid for DnD i.e. "box" or "boxparent"
          return  ["box","boxparent"].includes(dropTarget.data('kind')) ;
      },
      newParentNode: function (grabbedNode, dropSibling) {
-         // return dropSibling;
          // console.log(dropSibling);
          // record the actual box id on item
          // grabbedNode.data('box', dropSibling.data('id'));
@@ -299,25 +300,23 @@
      },
  });
 
+ // Catch events to add and remove nodes from Boxes
+ // Both a Box and a parent to the box have field 'box with uid of Box item in space
  cy.on('cdnddrop', function(ev, dropTarget, dropSibling) {
      if (ev.target.data('parent')) {
          // Check if different box
          var boxid = cy.$id( ev.target.data('parent') ).data('box');
          if ( boxid != ev.target.data('box') ) {
              // console.log('Add to Box ', boxid);
-
              htmx.ajax('POST', '/x/space/{{spaceuid}}/boxitem',
                        {swap:"none", values:{action:'add', item:ev.target.data('id'), box:boxid}});
-
              ev.target.data('box', boxid);
          }
      } else {
          if (ev.target.data('box')) {
              // console.log('Remove from Box', ev.target.data('box'));
-
              htmx.ajax('POST', '/x/space/{{spaceuid}}/boxitem',
                        {swap:"none", values:{action:'remove', item:ev.target.data('id'), box:ev.target.data('box')}});
-
              ev.target.data('box', null);
          }
      }
