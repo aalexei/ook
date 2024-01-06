@@ -1,7 +1,7 @@
 {% extends "dialog_base.html" %}
 
 {% block dialog_title %}
-Add label to <span class="text-accent">{{ spacename }}</span> space
+Add box to <span class="text-accent">{% if spacename=='' %}Scratch{% else %}{{spacename}}{% endif %}</span> space
 {% endblock %}
 
 {% block dialog_buttons %}
