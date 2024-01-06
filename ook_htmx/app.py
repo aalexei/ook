@@ -31,7 +31,7 @@ from security import requires
 from pydantic import ValidationError
 
 sys.path.insert(0, '..')
-from ook_core import ook, eek, files, parsing, bibtex
+from ook_core import ook, eek, files, parsing, bibtex, graphydb
 import util
 #import jinja2
 
@@ -153,6 +153,7 @@ async def spaceView(request):
     boxes = current_space.get('boxes', dict())
     elements = []
     content_changed = False
+    used_boxes = set()
     for d in list(nodes.values()):
         item = G.getuid(d['uid'])
         if item is not None:
@@ -165,6 +166,10 @@ async def spaceView(request):
             if 'box' in item and item['box'] in boxes:
                 data['parent'] = item['box']
             p = d.get('pos', (0.0,0.0))
+            if 'box' in d and d['box'] in boxes:
+                data['box'] = d['box']
+                data['parent'] = f"{d['box']}-parent"
+                used_boxes.add(d['box'])
             elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}})
         else:
             # uid is not longer in graph
@@ -197,7 +202,18 @@ async def spaceView(request):
             # 'grabby': d['grabby'],
             'bgcolor': d['bgcolor'],
         }
-        p = item.get('pos', (0.0,0.0))
+        if d['uid'] in used_boxes:
+            parentuid = f"{d['uid']}-parent"
+            data['parent'] = parentuid
+            data2 = {
+                'id': parentuid,
+                'box': d['uid'],
+                'bgcolor': d['bgcolor'],
+                'label': '',
+                'kind': 'boxparent',
+            }
+            elements.append({'data': data2})
+        p = d.get('pos', (0.0,0.0))
         elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}})
 
     if content_changed:
@@ -208,12 +224,12 @@ async def spaceView(request):
         current_space.save()
 
     # Try out compound nodes with named parents
-    elements.append({'selectable': False, 'data': {
-        'label':'Test label\n(to play)',
-        'group':'nodes',
-        'kind':'box',
-        'id':'b2',
-    }})
+    # elements.append({'selectable': False, 'data': {
+    #     'label':'Test label\n(to play)',
+    #     'group':'nodes',
+    #     'kind':'box',
+    #     'id':'b2',
+    # }})
 
     context = {
         "request": request,
@@ -1176,23 +1192,84 @@ async def spaceBoxes(request):
     '''
     G = request.app.state.G
     space_uid = request.path_params.get('spaceuid', None)
-    label_uid = request.path_params.get('boxuid', None)
+    box_uid = request.path_params.get('boxuid', None)
+    form = await request.form()
     space = G.getuid(space_uid)
 
-    if request.method == 'GET':
-        context = {
-            "request": request,
-            "spaceuid": space_uid,
-            "spacename": space['name'],
-        }
-    else:
-        context = {
-            "request": request,
-            "spaceuid": space_uid,
-            "spacename": space['name'],
-        }
+    print(box_uid, form)
 
-    return templates.TemplateResponse("space_box.html", context)
+    boxes = space.get('boxes',{})
+
+    if request.method == 'GET':
+        # Requesting editing form
+        context = {
+            "request": request,
+            "spaceuid": space_uid,
+            "spacename": space['name'],
+        }
+        if box_uid is not None and box_uid in boxes:
+            context['boxuid'] = box_uid
+            context['boxname'] = boxes[box_uid]['name']
+            context['boxbg'] = boxes[box_uid].get('bgcolor', '#6F8BC8')
+
+        return templates.TemplateResponse("space_box.html", context)
+
+    else:
+        boxname = form.get('boxname')
+        if form.get('action') == 'save' and boxname is not None:
+            if box_uid in boxes:
+                # Edit existing
+                boxes[box_uid]['name'] = boxname
+                boxes[box_uid]['bgcolor'] = form.get('boxbg', '#6F8BC8')
+            else:
+                # Add new
+                uid = graphydb.generateUUID()
+                boxes[uid] = {
+                    'uid':uid,
+                    'name':boxname,
+                    'bgcolor': form.get('boxbg', '#6F8BC8'),
+                    'pos': (0.0, 0.0),
+                }
+            space['boxes'] = boxes
+            space.save()
+
+        else:
+            # Cancel
+            pass
+
+        response = Response()
+        response.headers['HX-Refresh'] = 'true'
+        return response
+
+
+@requires('authenticated', redirect='login')
+async def boxItem(request):
+    '''
+    '''
+    G = request.app.state.G
+    space_uid = request.path_params.get('spaceuid', None)
+    space = G.getuid(space_uid)
+
+    form = await request.form()
+    # print(form)
+
+    action = form.get('action')
+    item_uid = form.get('item')
+    box_uid = form.get('box')
+
+    nodes = space['nodes']
+    if action == "add" and item_uid in nodes and box_uid in space['boxes']:
+        nodes[item_uid]['box'] = box_uid
+        space['nodes'] = nodes
+        space.save()
+    elif action == "remove" and item_uid in nodes and 'box' in nodes[item_uid]:
+        del nodes[item_uid]['box']
+        space['nodes'] = nodes
+        space.save()
+
+    response = Response()
+    # response.headers['HX-Refresh'] = 'true'
+    return response
 
 
 async def expand(request):
@@ -1532,8 +1609,9 @@ routes = [
     Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
     Route('/x/space/manage/{spaceuid}', spaceManage, methods=["GET"]),
     Route('/x/space/manage/{spaceuid}/close', spaceManageClose, methods=["GET"]),
+    Route('/x/space/{spaceuid}/boxitem', boxItem, methods=["POST"]),
     Route('/x/space/{spaceuid}/box', spaceBoxes, methods=["GET","POST"]),
-    Route('/x/space/{spaceuid}/box/{boxuid}', spaceBoxes, methods=["POST","PATCH"]),
+    Route('/x/space/{spaceuid}/box/{boxuid}', spaceBoxes, methods=["GET","POST","PATCH"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),

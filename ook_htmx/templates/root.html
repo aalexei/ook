@@ -123,7 +123,7 @@
      // e.stopPropagation();
      
      if (e.ctrlKey) {
-         console.log("ctr-wheel");
+         // console.log("ctr-wheel");
          var delta = Math.max(-1,Math.min(1,e.deltaY)); // cap the delta to [-1,1] for cross browser consistency
          var scale = cy.zoom();
          scale -= delta * 0.03 * scale;
@@ -228,9 +228,11 @@
           // 'text-outline-width': 1,
           // 'text-halign':'center',
           // 'text-valign':'center',
-          'background-color':'#acc',
+          'background-color':'data(bgcolor)',
+          'border-color':'data(bgcolor)',
           'background-opacity': 0.4,
-          'text-outline-color':'#acc',
+          'border-opacity': 0.4,
+          'text-outline-color':'data(bgcolor)',
      }},
      {'selector': 'node[kind="box"]',
          'style': {
@@ -247,7 +249,7 @@
              'text-outline-width': 0,
              'text-halign':'center',
              'text-valign':'center',
-             'background-color':'#acc',
+             'background-color':'data(bgcolor)',
              'background-opacity': 0.7,
              //'text-outline-color':'#acc',
      }},
@@ -282,17 +284,48 @@
      },
      newParentNode: function (grabbedNode, dropSibling) {
          // return dropSibling;
+         // console.log(dropSibling);
+         // record the actual box id on item
+         // grabbedNode.data('box', dropSibling.data('id'));
          return {
              'data':{
-                 'label':'', 'kind':'boxparent',
+                 'label':'',
+                 'kind':'boxparent',
+                 'bgcolor': dropSibling.data('bgcolor'),
+                 'box': dropSibling.data('id'),
              },
              'selectable': false,
          };
      },
  });
 
- const spaceuid = "{{spaceuid}}";
- // cy.on('tap', function(ev){
+ cy.on('cdnddrop', function(ev, dropTarget, dropSibling) {
+     if (ev.target.data('parent')) {
+         // Check if different box
+         var boxid = cy.$id( ev.target.data('parent') ).data('box');
+         if ( boxid != ev.target.data('box') ) {
+             // console.log('Add to Box ', boxid);
+
+             htmx.ajax('POST', '/x/space/{{spaceuid}}/boxitem',
+                       {swap:"none", values:{action:'add', item:ev.target.data('id'), box:boxid}});
+
+             ev.target.data('box', boxid);
+         }
+     } else {
+         if (ev.target.data('box')) {
+             // console.log('Remove from Box', ev.target.data('box'));
+
+             htmx.ajax('POST', '/x/space/{{spaceuid}}/boxitem',
+                       {swap:"none", values:{action:'remove', item:ev.target.data('id'), box:ev.target.data('box')}});
+
+             ev.target.data('box', null);
+         }
+     }
+     // console.log(ev.target.data(), dropTarget.data());
+ });
+
+     const spaceuid = "{{spaceuid}}";
+     // cy.on('tap', function(ev){
  //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
  //      htmx.trigger(htmx.find('body'), "tap", {'target':target});
  //      console.log('Emitted tap');
@@ -489,7 +522,19 @@
  cy.cxtmenu({
      selector: 'node[kind="box"]',
      commands: [
-         ...basemenu1,
+              // Edit node
+     { content: 'Edit',
+       select: function(ele){
+           htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
+     }},
+
+     // Delete node
+     { content: 'Delete',
+       fillColor: 'rgba(200, 50, 50, 0.75)',
+       select: function(ele){
+           htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
+     }},
+
  ]});
 
  // Edge menu
