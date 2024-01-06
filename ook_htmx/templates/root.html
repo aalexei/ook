@@ -161,7 +161,7 @@
                 'width':5,
                 'font-size':4}},
 
-     {'selector': 'node[kind != "label"]',
+     {'selector': 'node[kind != "box"]',
       'style': {'content': 'data(label)', 'font-size':4,
                 'width':'60px',
                 'text-wrap':'wrap',
@@ -217,7 +217,7 @@
      }},
 
      // Boxes
-     {'selector': 'node[kind="labelparent"]',
+     {'selector': 'node[kind="boxparent"]',
       'style': {
           // 'content': 'data(label)',
           // 'font-size':4,
@@ -232,7 +232,7 @@
           'background-opacity': 0.4,
           'text-outline-color':'#acc',
      }},
-     {'selector': 'node[kind="label"]',
+     {'selector': 'node[kind="box"]',
          'style': {
              'content': 'data(label)',
              'font-size':8,
@@ -275,16 +275,16 @@
      // grabbedNode: node => true,
      grabbedNode: function (node) {
          console.log(node);
-         return node.data('kind')!="label";
+         return node.data('kind')!="box";
      },
      dropTarget: function (dropTarget, node) {
-         return  ["label","labelparent"].includes(dropTarget.data('kind')) ;
+         return  ["box","boxparent"].includes(dropTarget.data('kind')) ;
      },
      newParentNode: function (grabbedNode, dropSibling) {
          // return dropSibling;
          return {
              'data':{
-                 'label':'', 'kind':'labelparent',
+                 'label':'', 'kind':'boxparent',
              },
              'selectable': false,
          };
@@ -339,11 +339,11 @@
          // Once layout is complete use callback to save positions
          // console.log('postlayout', cy.elements().jsons());
          var allnodes = elements.filter('node');
-         var nodes = allnodes.filter( n => {return n.data("kind") != "labelparent"} );
-         for (n in allnodes.filter( n => {return n.data("kind") == "labelparent"} )) {
+         var nodes = allnodes.filter( n => {return n.data("kind") != "boxparent"} );
+         for (n in allnodes.filter( n => {return n.data("kind") == "boxparent"} )) {
              nodes.concat( n.children );
          }
-         let nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
+         let nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y, kind:D.data().kind}});
          postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodedata, zoom:cy.zoom(), pan:cy.pan()});
      });
      layout.run();
@@ -352,7 +352,7 @@
  // Update positions of dragged item and all selected
  // dragfreeon will only report the item pointer is on
  cy.on('dragfreeon', function(ev){
-     if ( ev.target.data("kind")=="labelparent" ) {
+     if ( ev.target.data("kind")=="boxparent" ) {
          // store children
          var nodes = ev.target.children();
      } else {
@@ -360,7 +360,7 @@
          // Add current item in case item not selected when dragged
          if (!nodes.includes(ev.target)) { nodes.push(ev.target) }
      }
-     var nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
+     var nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y, kind:D.data().kind}});
      postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodedata, zoom:cy.zoom(), pan:cy.pan()});
  });
 
@@ -479,7 +479,7 @@
 
  // Menu on other nodes
  cy.cxtmenu({
-     selector: 'node[kind!="Document"][kind!="File"][kind!="label"][kind!="labelparent"]',
+     selector: 'node[kind!="Document"][kind!="File"][kind!="box"][kind!="boxparent"]',
      commands: [
          ...basemenu2,
          ...basemenu1,
@@ -487,7 +487,7 @@
  ]});
 
  cy.cxtmenu({
-     selector: 'node[kind="label"]',
+     selector: 'node[kind="box"]',
      commands: [
          ...basemenu1,
  ]});
@@ -553,10 +553,10 @@
          }},
 
          // Add Label
-         { content: 'Add Label',
+         { content: 'Add Box',
            // remove element from graph
            select: function(ele){
-               htmx.ajax('GET', '/x/space/{{spaceuid}}/label', '#peri_modal')
+               htmx.ajax('GET', '/x/space/{{spaceuid}}/box', '#peri_modal')
                // let selected = cy.elements(':selected');
                // let items = selected.map(D => D.data().id);
                // postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});

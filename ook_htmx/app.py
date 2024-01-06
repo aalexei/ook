@@ -112,10 +112,13 @@ async def spaceView(request):
     if current_space is None:
         raise HTTPException(status_code=404)
 
+    # Can past a list of uids and positions for the scratch space
     form = await request.form()
     if 'uids' in request.query_params:
+        # First get uids from GET
         uids = json.loads(urllib.parse.unquote_plus(request.query_params['uids']))
     elif 'uids' in form:
+        # Now try POST
         uids = json.loads(form['uids'])
     else:
         uids = []
@@ -171,13 +174,12 @@ async def spaceView(request):
     # TODO remove missing items from content
 
     # Try out compound nodes with named parents
-    elements.append({'data': {
+    elements.append({'selectable': False, 'data': {
         'label':'Test label\n(to play)',
         'group':'nodes',
-        'kind':'label',
+        'kind':'box',
         'id':'b2',
-        },
-                     'selectable': False})
+    }})
 
     context = {
         "request": request,
@@ -1115,13 +1117,13 @@ async def itemFeatures(request):
     return templates.TemplateResponse("item_features.html", context)
 
 @requires('authenticated', redirect='login')
-async def spaceLabels(request):
+async def spaceBoxes(request):
     '''
     Show dialog to add ot edit Labels
     '''
     G = request.app.state.G
     space_uid = request.path_params.get('spaceuid', None)
-    label_uid = request.path_params.get('labeluid', None)
+    label_uid = request.path_params.get('boxuid', None)
     space = G.getuid(space_uid)
 
     if request.method == 'GET':
@@ -1137,7 +1139,7 @@ async def spaceLabels(request):
             "spacename": space['name'],
         }
 
-    return templates.TemplateResponse("space_labels.html", context)
+    return templates.TemplateResponse("space_box.html", context)
 
 
 async def expand(request):
@@ -1471,8 +1473,8 @@ routes = [
     Route('/x/space/toggle', spaceToggleItem, methods=["POST"]),
     Route('/x/space/manage/{spaceuid}', spaceManage, methods=["GET"]),
     Route('/x/space/manage/{spaceuid}/close', spaceManageClose, methods=["GET"]),
-    Route('/x/space/{spaceuid}/label', spaceLabels, methods=["GET","POST"]),
-    Route('/x/space/{spaceuid}/label/{labeluid}', spaceLabels, methods=["POST","PATCH"]),
+    Route('/x/space/{spaceuid}/box', spaceBoxes, methods=["GET","POST"]),
+    Route('/x/space/{spaceuid}/box/{boxuid}', spaceBoxes, methods=["POST","PATCH"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
