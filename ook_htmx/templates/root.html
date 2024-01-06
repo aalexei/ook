@@ -338,9 +338,13 @@
      layout.pon('layoutstop').then(function( event ){
          // Once layout is complete use callback to save positions
          // console.log('postlayout', cy.elements().jsons());
-         // TODO filter out only nodes?
-         let nodes = elements.filter('node').map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
-         postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodes, zoom:cy.zoom(), pan:cy.pan()});
+         var allnodes = elements.filter('node');
+         var nodes = allnodes.filter( n => {return n.data("kind") != "labelparent"} );
+         for (n in allnodes.filter( n => {return n.data("kind") == "labelparent"} )) {
+             nodes.concat( n.children );
+         }
+         let nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y}});
+         postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodedata, zoom:cy.zoom(), pan:cy.pan()});
      });
      layout.run();
  }
