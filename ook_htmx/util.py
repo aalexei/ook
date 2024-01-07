@@ -74,3 +74,20 @@ def enhanceItem(item):
         for e in item.inE():
             context.extend(e.get('context',[]))
         item['_context'] = context
+
+def inclusionFilter(filter_string, item_list, exclude_list=[]):
+    '''
+    Search for matching items: filered items includes all substrings
+    '''
+    out = []
+    filter_pieces = filter_string.split()
+    for item in item_list:
+        if item in exclude_list:
+            break
+        for f in filter_pieces:
+            if f.lower() not in item.lower():
+                break
+        else:
+            out.append(item)
+
+    return out

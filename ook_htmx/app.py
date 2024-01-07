@@ -1009,12 +1009,8 @@ async def annotateFolders(request):
         folders.add(an['annotate'])
 
     existing = item.get('annotate')
-    filtered_folders = []
-    for f in folders:
-        if f==existing:
-            pass
-        elif filt.lower() in f.lower():
-            filtered_folders.append(f)
+
+    filtered_folders = util.inclusionFilter(filt, folders, existing)
 
     if len(filt)>0 and filt not in folders:
         new = filt
@@ -1115,12 +1111,7 @@ async def getGroups(request):
     existing_groups = item.outN('n.kind == "Group"')
     existing_group_names = [g['name'] for g in existing_groups]
 
-    filtered_groups = []
-    for f in group_names:
-        if f in existing_group_names:
-            pass
-        elif filt.lower() in f.lower():
-            filtered_groups.append(f)
+    filtered_groups = util.inclusionFilter(filt, group_names, existing_group_names)
 
     if len(filt)>0 and filt not in group_names:
         new = filt
