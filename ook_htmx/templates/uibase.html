@@ -20,8 +20,8 @@
                     </div>
                     <form>
                     <ul class="dropdown-content z-[1] p-2 shadow-2xl bg-base-300 rounded-box w-45">
-                    {% for theme in ["dark","dracula","dim","forest","luxury","sunset","light","nord","autumn","garden","emerald","valentine"] %}
-                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme=="{{ theme }}" %}checked{% endif %} aria-label="{{ theme|capitalize }}" value="{{ theme }}"/></li>
+                    {% for t in ["dark","dracula","dim","forest","luxury","sunset","light","nord","autumn","garden","emerald","valentine"] %}
+                        <li><input hx-post="/x/theme" hx-swap="none" type="radio" name="theme" class="theme-controller btn btn-sm btn-block btn-ghost justify-start" {% if theme==t %}checked{% endif %} aria-label="{{ t|capitalize }}" value="{{ t }}"/></li>
                     {% endfor %}
                     </ul>
                     </form>
