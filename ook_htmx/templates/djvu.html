@@ -1,0 +1,74 @@
+{% extends "uibase.html" %}
+
+{% block page_title %}{{ citekey }} ({{ dbname }}){% endblock %}
+
+{% block head_end %}
+<script src="/static/js/djvu.js"></script>
+<script src="/static/js/djvu_viewer.js"></script>
+{% endblock %}
+
+
+{% block content %}
+<div id="djvu-view" class="w-full h-[92%]"></div>
+{% endblock %}
+
+
+{% block side %}
+<div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
+    <div class="text-lg text-accent-content bg-accent w-full italic p-2 rounded-box text-center">{{ dbname }}</div>
+    <div class="divider">Document</div>
+    <table class="p-2">
+        <tr>
+            <th>UID</th>
+            <td>
+                <span class="btn btn-xs badge shadow-md" onclick="navigator.clipboard.writeText('{{duid}}')"> {{duid}} </span>
+            </td>
+        </tr>
+        <tr>
+            <th>Citekey</th>
+            <td>
+                <span class="btn btn-xs badge shadow-md" onclick="navigator.clipboard.writeText('{{citekey}}')"> {{citekey}} </span>
+            </td>
+        </tr>
+    </table>
+    <div class="divider">Actions</div>
+    <ul class="menu bg-base-100 text-base-content">
+        <!-- Sidebar content here -->
+        <li>
+            <form action="/space/" method="post">
+                <input type="hidden" name="uids" value='[{"uid":"{{duid}}"}]'>
+                <input type="submit" value="Scratch document" class="menu"/>
+            </form>
+        </li>
+    </ul>
+</div>
+{% endblock %}
+
+
+{% block body_end %}
+<script type="text/javascript">
+ async function loadDocument1() {
+     const viewer = new DjVu.Viewer();
+     viewer.render(document.getElementById('djvu-view'));
+
+     const indexFileBuffer = await fetch('/file/{{fuid}}.djvu').then(r => r.arrayBuffer());
+     viewer.configure({
+         viewMode: 'continuous',
+         name: "{{fileName}}",
+     });
+     await viewer.loadDocument(indexFileBuffer, name = "***");
+ }
+ async function loadDocument2() {
+     //  not working
+     const viewer = new DjVu.Viewer();
+     viewer.render(document.getElementById('djvu-view'));
+
+     // viewer.configure({
+     //     viewMode: 'continuous',
+     //     name: "{{fileName}}",
+     // });
+     await viewer.loadDocumentByUrl('/file/{{fuid}}');
+ }
+loadDocument1();
+</script>
+{% endblock %}

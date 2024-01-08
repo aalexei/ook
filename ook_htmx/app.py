@@ -1335,6 +1335,8 @@ async def serveFile(request):
     G = request.app.state.G
 
     uid = request.path_params['uid']
+    # Sometimes the parameter will have a file ending eg djvu
+    uid = uid.split('.')[0]
 
     item = G.getuid(uid)
 
@@ -1390,24 +1392,38 @@ async def PDF(request):
         # Update from shared and potentially annottated version
         files.pullAnnotated(dnode, remove=False)
 
-    name = dnode.get('citekey', 'Document')+".pdf"
-
-    APIKey = "31f06deb7bdf42ddb058dfc36613230b"
-
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                     email=request.user.username).one
 
-    context = {
-        "request": request,
-        "fileName": name,
-        "citekey": dnode.get('citekey','???'),
-        "duid": dnode['uid'],
-        "fuid": fnode['uid'],
-        "APIKey": APIKey,
-        "dbname": G.dbname,
-        "theme": user.get('theme','dark'),
-    }
-    return templates.TemplateResponse("adobepdf.html", context)
+    if 'djvu' in fnode.get('mime_type',''):
+        name = dnode.get('citekey', 'Document')+".djvu"
+
+        context = {
+            "request": request,
+            "fileName": name,
+            "citekey": dnode.get('citekey','???'),
+            "duid": dnode['uid'],
+            "fuid": fnode['uid'],
+            "dbname": G.dbname,
+            "theme": user.get('theme','dark'),
+        }
+        return templates.TemplateResponse("djvu.html", context)
+    else:
+        name = dnode.get('citekey', 'Document')+".pdf"
+
+        APIKey = "31f06deb7bdf42ddb058dfc36613230b"
+
+        context = {
+            "request": request,
+            "fileName": name,
+            "citekey": dnode.get('citekey','???'),
+            "duid": dnode['uid'],
+            "fuid": fnode['uid'],
+            "APIKey": APIKey,
+            "dbname": G.dbname,
+            "theme": user.get('theme','dark'),
+        }
+        return templates.TemplateResponse("adobepdf.html", context)
 
 @requires('authenticated', redirect='login')
 async def PDFsave(request):

@@ -4502,6 +4502,10 @@ input.tab:checked + .tab-content,
   height: 2rem;
 }
 
+.h-\[92\%\] {
+  height: 92%;
+}
+
 .h-full {
   height: 100%;
 }
@@ -4660,6 +4664,10 @@ input.tab:checked + .tab-content,
 
 .justify-self-end {
   justify-self: end;
+}
+
+.overflow-hidden {
+  overflow: hidden;
 }
 
 .overflow-x-auto {
@@ -4884,6 +4892,10 @@ input.tab:checked + .tab-content,
 
 .font-medium {
   font-weight: 500;
+}
+
+.capitalize {
+  text-transform: capitalize;
 }
 
 .normal-case {
