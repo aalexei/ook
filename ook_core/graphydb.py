@@ -726,7 +726,8 @@ class Graph:
             else:
                 sizestr = "%dM"%(size/1000000)
             S['File size']= sizestr
-            
+
+
         sversion = cursor.execute('SELECT sqlite_version()').fetchone()[0] 
         S['SQLite version'] = sversion
         S['GraphyDB version'] = self.getsetting('GraphyDB version')
