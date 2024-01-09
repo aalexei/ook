@@ -448,8 +448,9 @@
                            // TODO should be called nn? Nearest Neighbours?
                            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
                            let data = await response.json();
-                           let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
-                           //console.log(ele.position());
+                           // skip boxparent as it has no position and will crash layout
+                           let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                           console.log(ele.position());
                            cy.add(data);
                            runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
  }}
@@ -562,6 +563,7 @@
                if (selected.length>0) {
                    // Rerun layout on selected nodes (keeping rest fixed)
                    // console.log( 'Run Layout on selected' );
+                   // skip boxparent (can;t be selected) as it has no position and will crash layout
                    let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
                    // Need all elements for layout to figure structure
                    runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
@@ -587,7 +589,8 @@
            // remove element from graph
            select: async function(ele){
                let selected = cy.elements(':selected');
-               let fixed = cy.nodes().map(D => {return {nodeId:D.data().id, position:D.position()}});
+               // skip boxparent as it has no position and will crash layout
+               let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
                for (let i = 0; i < selected.length; i++) {
                    let response = await fetch('/x/expand/{{spaceuid}}/'+selected[i].id(), {});
                    let data = await response.json();
