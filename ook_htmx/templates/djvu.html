@@ -51,12 +51,16 @@
      const viewer = new DjVu.Viewer();
      viewer.render(document.getElementById('djvu-view'));
 
-     const indexFileBuffer = await fetch('/file/{{fuid}}.djvu').then(r => r.arrayBuffer());
+     const indexFileBuffer = await fetch('/file/{{fuid}}').then(r => r.arrayBuffer());
      viewer.configure({
          viewMode: 'continuous',
-         name: "{{fileName}}",
+         // name: "{{fileName}}",
+         theme: "{{djvutheme}}",
+         uiOptions: {
+             hideOpenAndCloseButtons: true,
+         },
      });
-     await viewer.loadDocument(indexFileBuffer, name = "***");
+     await viewer.loadDocument(indexFileBuffer, name="{{fileName}}");
  }
  async function loadDocument2() {
      //  not working

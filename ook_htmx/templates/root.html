@@ -472,7 +472,7 @@
          menu_reveal,
 
          // Open pdf in another tab
-         { content: 'Annotate',
+         { content: 'View',
            select: function(ele){
                cy.$().unselect();
                ele.select();
@@ -480,9 +480,9 @@
                // window.open("/pdf/"+ele.id(), '_top');
                if (iOS()) {
                    // Safari on iOS won't accept '_blank'
-          window.open("/pdf/"+ele.id(), '_top');
+          window.open("/view/"+ele.id(), '_top');
       } else {
-                   window.open("/pdf/"+ele.id(), '_blank');
+                   window.open("/view/"+ele.id(), '_blank');
                }
          }},
 

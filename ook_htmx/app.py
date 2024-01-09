@@ -1362,7 +1362,7 @@ async def serveFile(request):
     )
 
 @requires('authenticated', redirect='login')
-async def PDF(request):
+async def viewFile(request):
     '''
     Serve up a PDF for annotation
     The supplied uid could be the Document, the pdf, or the annotated pdf
@@ -1398,6 +1398,12 @@ async def PDF(request):
     if 'djvu' in fnode.get('mime_type',''):
         name = dnode.get('citekey', 'Document')+".djvu"
 
+        theme = user.get('theme','dark')
+        if theme in ["dark","dracula","dim","forest","luxury","sunset"]:
+            djvutheme = "dark"
+        else:
+            djvutheme = "light"
+
         context = {
             "request": request,
             "fileName": name,
@@ -1405,13 +1411,19 @@ async def PDF(request):
             "duid": dnode['uid'],
             "fuid": fnode['uid'],
             "dbname": G.dbname,
-            "theme": user.get('theme','dark'),
+            "theme": theme,
+            "djvutheme": djvutheme,
         }
         return templates.TemplateResponse("djvu.html", context)
+
     else:
         name = dnode.get('citekey', 'Document')+".pdf"
 
-        APIKey = "31f06deb7bdf42ddb058dfc36613230b"
+        APIKeys = {
+            "localhost":"31f06deb7bdf42ddb058dfc36613230b",
+            "zt1.entropy.energy":"7a3126ae84804275a04ed5ecc5f8e488",
+            }
+        APIKey = APIKeys.get(request.url.hostname,"")
 
         context = {
             "request": request,
@@ -1600,7 +1612,7 @@ routes = [
     Route("/space/", endpoint=spaceView, methods=["GET","POST"]),
     Route("/space/{space}", endpoint=spaceView),
     Route('/file/{uid}', endpoint=serveFile),
-    Route('/pdf/{uid}', endpoint=PDF),
+    Route('/view/{uid}', endpoint=viewFile),
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
