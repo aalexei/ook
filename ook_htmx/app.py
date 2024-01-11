@@ -146,7 +146,8 @@ async def spaceView(request):
         logging.info("Saving new scratch space")
         current_space.save()
 
-    runlayout = False
+    runlayout = 'layout' in request.query_params
+
     # Collect data for cytoscape graph
     nodes = current_space.get('nodes', dict())
     edges = current_space.get('edges', dict())
@@ -246,11 +247,6 @@ async def spaceView(request):
     }
     return templates.TemplateResponse("root.html", context)
 
-
-@requires('authenticated', redirect='login')
-async def test_click(request):
-    response = PlainTextResponse('This is dumb dashboard.')
-    return response
 
 
 @requires('authenticated', redirect='login')
@@ -1513,6 +1509,78 @@ async def setTheme(request):
 
     return Response()
 
+
+
+@requires('authenticated', redirect='login')
+async def viewCitekey(request):
+    '''
+    Find reference by citekey
+    - redirect to proper view if found
+    - Display list of possible matches when duplicates
+    - Display error if nothing matches
+    '''
+    G = request.app.state.G
+    citekey = request.path_params['citekey']
+
+    dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+    mnodes = G.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email', email=request.user.username).one
+
+    scratch = ook.getScratchSpace(user)
+    scratch['edges'] = {}
+    scratch['boxes'] = {}
+
+    nodes = {}
+    for n in dnodes:
+        nodes[n['uid']] = {'uid':n['uid'], 'kind':n['kind']}
+
+    for n in mnodes:
+        nodes[n['uid']] = {'uid':n['uid'], 'kind':n['kind']}
+
+    scratch['nodes'] = nodes
+    scratch.save()
+
+    response = RedirectResponse(url='/space/?layout', status_code=303)
+    # response = Response()
+    response.headers['HX-Replace-Url'] = '/space/'
+    return response
+
+@requires('authenticated', redirect='login')
+async def getDetail(request):
+
+    G = request.app.state.G
+    citekey = request.path_params['citekey']
+
+    dnode = getDocumentFromCitekey(citekey)
+
+    if dnode is None:
+        # try to get it from uid
+        dnode = getDocumentFromFileUID(citekey)
+    data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
+
+    if dnode is not None:
+        data['title'] = dnode.get('title','')
+        ref = ook.formatReference(dnode)
+        data['ref']=ref.get('plain','')
+        if 'author' in dnode:
+            names = dnode['author']
+        elif 'editor' in dnode:
+            names = dnode['editor']
+        else:
+            names = []
+
+        names2 = []
+        for name in names:
+            given = ' '.join([f[0] for f in name.get('given',[])])
+            names2.append(f"{given} {name.get('family','')}")
+        data['names'] = ', '.join(names2)
+
+        data['year'] = dnode.get('date',[0])[0]
+        data['citekey'] = dnode.get('citekey','???')
+
+    return starlette.responses.JSONResponse(data)
+
 async def login(request):
     """
     Log in to server.
@@ -1613,6 +1681,7 @@ routes = [
     Route("/space/{space}", endpoint=spaceView),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/view/{uid}', endpoint=viewFile),
+    Route('/citekey/{citekey}', endpoint=viewCitekey),
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
@@ -1642,7 +1711,6 @@ routes = [
     Route('/x/items/addfile/{uid}', itemAddFile, methods=["GET", "PUT", "POST"]),
     Route('/x/items/features/{uid}', itemFeatures, methods=["GET", "POST"]),
     Route('/x/pdf/save', endpoint=PDFsave, methods=["POST"]),
-    Route("/test/click", endpoint=test_click, methods=["POST"]),
     Route('/x/theme', setTheme, methods=["POST"]),
     Mount('/static', app=StaticFiles(directory='static'), name='static'),
 ]
