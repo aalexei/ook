@@ -551,31 +551,30 @@
 
      commands: [
          // Pan and Zoom view to fit all nodes
-         { content: 'Fit View',
+         { content: 'Fit',
            select: function(){
                cy.fit();
          }},
 
          // Rerun layout
-         { content: 'Lay (selected)',
+         { content: 'Lay',
            select: function(){
                let selected = cy.nodes(':selected');
                if (selected.length>0) {
                    // Rerun layout on selected nodes (keeping rest fixed)
-                   // console.log( 'Run Layout on selected' );
-                   // skip boxparent (can;t be selected) as it has no position and will crash layout
-                   let fixed = cy.nodes(':unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                   // Skip boxparent  as it has no position and will crash layout
+                   // (can't be selected so seems to be skipped anyway, but to be safe)
+                   let fixed = cy.nodes('[kind!="boxparent"]:unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
                    // Need all elements for layout to figure structure
                    runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
                    //selected.select(); // TODO this doesn't select them, need to be run after layout save?
                } else {
-                   // console.log( 'Run Layout on all' );
                    runLayoutAndSave(cy.elements(), {name: 'fcose'});
                }
          }},
 
          // Remove selected nodes from space
-         { content: 'Hide Selected',
+         { content: 'Hide',
            // remove element from graph
            select: function(ele){
                let selected = cy.elements(':selected');
@@ -585,7 +584,7 @@
          }},
 
          // Reveal selected nodes
-         { content: 'Reveal Selected',
+         { content: 'Reveal',
            // remove element from graph
            select: async function(ele){
                let selected = cy.elements(':selected');
@@ -600,7 +599,7 @@
          }},
 
          // Add Label
-         { content: 'Add Box',
+         { content: '+Box',
            // remove element from graph
            select: function(ele){
                htmx.ajax('GET', '/x/space/{{spaceuid}}/box', '#peri_modal')
@@ -615,7 +614,7 @@
  window.onload = function() {
      {% if runlayout %}
      // If we animate a layout need to wait till it's finished to get positions
-     // runLayoutAndSave(cy.elements(), {name: 'fcose'});
+     runLayoutAndSave(cy.elements(), {name: 'fcose', animate:false});
      {% endif %}
  };
 </script>
