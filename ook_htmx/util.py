@@ -8,7 +8,8 @@ def defaultItemLabel(n):
     '''
     if n['kind']=='Document':
         year = n.get('date',[0])[0]
-        label = f"{year}\n{cleanTitle(n.get('title','???'))}"
+        citekey = n.get('citekey','???')
+        label = f"{citekey}\n{cleanTitle(n.get('title','???'))}"
     elif n['kind']=='Person':
         label = cleanTitle(n.get('family', '???'))
     elif n['kind']=='Source':
