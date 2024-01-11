@@ -52,6 +52,7 @@
      viewer.render(document.getElementById('djvu-view'));
 
      const indexFileBuffer = await fetch('/file/{{fuid}}').then(r => r.arrayBuffer());
+     await viewer.loadDocument(indexFileBuffer, name="{{fileName}}");
      viewer.configure({
          viewMode: 'continuous',
          // name: "{{fileName}}",
@@ -60,7 +61,6 @@
              hideOpenAndCloseButtons: true,
          },
      });
-     await viewer.loadDocument(indexFileBuffer, name="{{fileName}}");
  }
  async function loadDocument2() {
      //  not working
@@ -71,7 +71,7 @@
      //     viewMode: 'continuous',
      //     name: "{{fileName}}",
      // });
-     await viewer.loadDocumentByUrl('/file/{{fuid}}');
+     await viewer.loadDocumentByUrl("/file/{{fuid}}");
  }
 loadDocument1();
 </script>
