@@ -393,6 +393,53 @@ def getAnnotatedOrSelf(fnode):
     else:
         return fnode
 
+def getDocumentFromCitekey(G, citekey):
+    '''
+    Return document node from a citekey or None
+    '''
+    if citekey is None:
+        return None
+
+    dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+    if len(dnodes)==0:
+        logging.error(f'Citekey "{citekey}" failed to match any documents.')
+        return None
+    elif len(dnodes)>1:
+        logging.error(f'Multiple documents matched citekey "{citekey}". Returning details for first match.')
+        return dnodes.one
+    else:
+        return dnodes.one
+
+
+def getDocumentFromNode(node):
+    '''
+    Return Document node from Document/File/Annotated File node or None
+    '''
+
+    G = node.graph
+
+    if node is None:
+        return None
+
+    if node['kind']=='Document':
+        # already a Document, just return it
+        return node
+
+    if node['kind']!='File':
+        return None
+
+    # first check to see if it's an annotated file
+    parent=node.inN('e.kind="Annotated"').one
+    if parent is not None and parent['kind']=='File':
+        # step up one link in the chain
+        node=parent
+
+    parent=node.inN('e.kind="Attached"').one
+    if parent is not None and parent['kind']=='Document':
+        return parent
+
+    return None
+
 
 def getSpaces(user_node):
     '''
@@ -419,6 +466,11 @@ def getSpaces(user_node):
     ordered_spaces.insert(0, scratch)
     return ordered_spaces
 
+def getScratchSpace(user_node):
+    spaces = getSpaces(user_node)
+    scratch = spaces[0]
+    assert scratch['name'] == ''
+    return scratch
 
 def getRecentDocuments(G, include_groups=True, limit=200):
     """
