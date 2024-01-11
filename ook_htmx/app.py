@@ -1357,6 +1357,13 @@ async def serveFile(request):
         media_type='application/pdf'
     )
 
+def online():
+    try:
+        urllib.request.urlopen('http://www.adobe.com', timeout=1)
+        return True
+    except urllib.request.URLError as err:
+        return False
+
 @requires('authenticated', redirect='login')
 async def viewFile(request):
     '''
@@ -1431,7 +1438,11 @@ async def viewFile(request):
             "dbname": G.dbname,
             "theme": user.get('theme','dark'),
         }
-        return templates.TemplateResponse("adobepdf.html", context)
+
+        if online() or APIKey=="":
+            return templates.TemplateResponse("adobepdf.html", context)
+        else:
+            return templates.TemplateResponse("pdf.html", context)
 
 @requires('authenticated', redirect='login')
 async def PDFsave(request):
