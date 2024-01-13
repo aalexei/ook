@@ -1775,4 +1775,4 @@ if __name__ == "__main__":
 
     app.state.G = G
 
-    uvicorn.run(app, host='0.0.0.0', port=8889)
+    uvicorn.run(app, host='0.0.0.0', port=8888)
