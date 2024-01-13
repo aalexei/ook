@@ -179,6 +179,7 @@ async def spaceView(request):
             del nodes[d['uid']]
             content_changed = True
 
+
     for d in list(edges.values()):
         item = G.getuid(d['uid'])
         if item is not None and d['startuid'] in nodes and  d['enduid'] in nodes:
@@ -1565,13 +1566,9 @@ async def getDetail(request):
     G = request.app.state.G
     citekey = request.path_params['citekey']
 
-    dnode = getDocumentFromCitekey(citekey)
+    dnode = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey).one
 
-    if dnode is None:
-        # try to get it from uid
-        dnode = getDocumentFromFileUID(citekey)
     data = {'citekey':citekey, 'title':'Unknown', 'names':'', 'ref':'', 'year':0}
-
     if dnode is not None:
         data['title'] = dnode.get('title','')
         ref = ook.formatReference(dnode)
@@ -1592,7 +1589,7 @@ async def getDetail(request):
         data['year'] = dnode.get('date',[0])[0]
         data['citekey'] = dnode.get('citekey','???')
 
-    return starlette.responses.JSONResponse(data)
+    return JSONResponse(data)
 
 async def login(request):
     """
@@ -1695,6 +1692,7 @@ routes = [
     Route('/file/{uid}', endpoint=serveFile),
     Route('/view/{uid}', endpoint=viewFile),
     Route('/citekey/{citekey}', endpoint=viewCitekey),
+    Route('/detail/{citekey}', endpoint=getDetail),
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
