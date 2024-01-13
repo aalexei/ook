@@ -41,6 +41,7 @@ import sys,urllib.request,urllib.parse,urllib.error,re,urllib.parse, argparse
 from time import time, timezone, strftime, localtime, gmtime
 import os, shutil, uuid, mimetypes, base64
 import hashlib
+import xml.etree.ElementTree as ET
 
 class Member:
     M_MEMBER = 1
@@ -74,7 +75,7 @@ class FileMember(Member):
         p['creationdate'] = unixdate2iso8601(st.st_ctime)
         p['getlastmodified'] = unixdate2httpdate(st.st_mtime)
         p['displayname'] = self.name
-        p['getetag'] = hashlib.md5(self.fsname).digest()
+        p['getetag'] = hashlib.md5(self.fsname.encode('utf-8')).digest()
         if self.type == Member.M_MEMBER:
             p['getcontentlength'] = st.st_size
             p['getcontenttype'], z = mimetypes.guess_type(self.name)
@@ -334,6 +335,7 @@ class XMLDict_Parser:
         d = Tag('<root>', '')
         while True:
             tag, attrs, data = self.getnexttag()
+            print(self.xml)
             if data != '': # data is actually that between the last tag and this one
                 sys.stderr.write("Warning: inline data between tags?!\n")
             if not tag:
@@ -494,8 +496,10 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
             req = self.rfile.read(int(self.headers['Content-length']))
         else:
             req = self.rfile.read()
-        d = builddict(req)
-        clientid = str(d['lockinfo']['owner']['href'])[7:]      # temp: need Change other method!!!
+        # d = builddict(req)
+        root = ET.fromstring(req)
+        # clientid = str(d['lockinfo']['owner']['href'])[7:]      # temp: need Change other method!!!
+        clientid = root.find('.//{DAV:}owner/{DAV:}href').text[7:]
         lockid = str(uuid.uuid1())
         retstr = '<?xml version="1.0" encoding="utf-8" ?>\n<D:prop xmlns:D="DAV:">\n<D:lockdiscovery>\n<D:activelock>\n<D:locktype><D:write/></D:locktype>\n<D:lockscope><D:exclusive/></D:lockscope>\n<D:depth>Infinity</D:depth>\n<D:owner>\n<D:href>'+clientid+'</D:href>\n</D:owner>\n<D:timeout>Infinite</D:timeout>\n<D:locktoken><D:href>opaquelocktoken:'+lockid+'</D:href></D:locktoken>\n</D:activelock>\n</D:lockdiscovery>\n</D:prop>\n'
         self.send_response(201,'Created')
@@ -504,7 +508,7 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Lock-Token",'<opaquelocktoken:'+lockid+'>')
         self.send_header('Content-Length',len(retstr))
         self.end_headers()
-        self.wfile.write(retstr)
+        self.wfile.write(bytes(retstr, encoding="utf-8"))
         self.wfile.flush()
 
     def do_UNLOCK(self):
@@ -523,17 +527,25 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
             req = self.rfile.read(int(self.headers['Content-length']))
         else:
             req = self.rfile.read()
-        d = builddict(req)              # change all http.request to dict stru
+        #d = builddict(req)              # change all http.request to dict stru
+        root = ET.fromstring(req)
+        props = []
+        for e in root.find('{DAV:}prop'):
+            props.append(e.tag[len('{DAV:}'):])
+
         wished_all = False
-        if len(d) == 0:
+        # if len(d) == 0:
+        if len(props) == 0:
             wished_props = DAVRequestHandler.basic_props
         else:
-            if 'allprop' in d['propfind']:
+            # if 'allprop' in d['propfind']:
+            if 'allprop' in props:
                 wished_props = DAVRequestHandler.all_props
                 wished_all = True
             else:
                 wished_props = []
-                for prop in d['propfind']['prop']:
+                # for prop in d['propfind']['prop']:
+                for prop in props:
                 ### 2017/9/7 Edit By LCJ , Old is [ wished_props.append(prop)  ]
                 ### for IOS Coda Webdav support ###
                      wished_props.append(prop.split(' ')[0])
@@ -721,7 +733,8 @@ class BufWriter:
     def write(self, s):
         if self.debug:
             sys.stderr.write(s)
-        self.buf.write(str(s,'utf-8'))              # add unicode(s,'utf-8') for chinese code.
+        # self.buf.write(str(s,'utf-8'))              # add unicode(s,'utf-8') for chinese code.
+        self.buf.write(s)              # add unicode(s,'utf-8') for chinese code.
 
     def flush(self):
         self.w.write(self.buf.getvalue().encode('utf-8'))
@@ -760,7 +773,9 @@ if __name__ == '__main__':
     # Get local IP address
     import socket
     myname = socket.getfqdn(socket.gethostname())
-    myaddr = socket.gethostbyname(myname)
+    print(myname)
+    # myaddr = socket.gethostbyname(myname)
+    myaddr = socket.gethostbyname('localhost')
     print('WebDav Server run at '+myaddr+':'+str(srvport)+'...')
     server_address = ('', srvport)
     # WebDav Auth User/Password file
