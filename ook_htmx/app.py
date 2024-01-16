@@ -1008,8 +1008,12 @@ async def annotateFolders(request):
         folders.add(an['annotate'])
 
     existing = item.get('annotate')
+    if existing is not None:
+        exclude = [existing]
+    else:
+        exclude = []
 
-    filtered_folders = util.inclusionFilter(filt, folders, existing)
+    filtered_folders = util.inclusionFilter(filt, folders, exclude)
 
     if len(filt)>0 and filt not in folders:
         new = filt
