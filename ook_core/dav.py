@@ -3,19 +3,22 @@ import time
 
 
 class DBase:
-    def __init__(self, G, name='', url='http://example.com', parents=[]):
-        self.name = name
-        self.parents = parents
-        self.url = url
+    def __init__(self, G, path=[], url='http://example.com', extra={}):
         self.G = G
+        self.path = path
+        self.url = url
+        if len(path) == 0:
+            name = '/'
+        else:
+            name = path[-1]
         self.props = {
             'D:creationdate':'2024-01-01T00:00Z',
-            'D:displayname':'/',
+            'D:displayname':name,
             'D:resourcetype':ET.Element('D:collection'),
         }
 
     def getChildren(self):
-        return [DGroups(self.G, 'Groups')]
+        return [DGroups(self.G, ['Groups'])]
 
     def response(self, props):
         '''
@@ -25,7 +28,10 @@ class DBase:
         r = ET.Element('D:response')
 
         h = ET.SubElement(r, 'D:href')
-        h.text = '/'.join([self.url]+self.parents+[self.name])
+        path = self.path.copy()
+        path.insert(0, self.url)
+        # h.text = '/'.join([self.url]+self.path)
+        h.text = '/'.join(path)
 
         # record if prop names requested
         propname = (props == 'D:propname')
@@ -84,40 +90,54 @@ class DGroups(DBase):
     def getChildren(self):
         children = []
         for c in self.G.fetch('(n:Group)'):
-            children.append(DGroup(self.G, c, parents=[self.name]))
+            path = self.path.copy()
+            path.append(f"{c['name']}_{c['uid']}")
+            children.append(DGroup(self.G, path=path, url=self.url, extra={'gnode':c}))
         return children
 
 class DGroup(DGroups):
-    def __init__(self, G, gnode, url='http://example.com', parents=[]):
-        if isinstance(gnode, str):
-            gnode = G.fetch('(n:Group)', WHERE='n.data.name = :name', name=gnode).one
-        print(gnode)
-        self.name = gnode['name']
-        self.gnode = gnode
-        self.parents = parents
-        self.url = url
+    def __init__(self, G, path, url='http://example.com', extra={}):
+        print(path)
         self.G = G
+        self.path = path
+        self.url = url
+        if 'gnode' in extra:
+            gnode = extra['gnode']
+        else:
+            name,uid = path[-1].split('_')
+            gnode = G.getuid(uid)
+        # if isinstance(gnode, str):
+        #     gnode = G.fetch('(n:Group)', WHERE='n.data.name = :name', name=gnode).one
+        print(gnode)
+        self.gnode = gnode
         self.props = {
             'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(gnode['ctime'])),
-            'D:displayname':self.name,
+            'D:displayname':self.path[-1],
             'D:resourcetype':ET.Element('D:collection'),
         }
     def getChildren(self):
         children = []
         for c in self.gnode.inN('n.kind = "Document"'):
-            children.append(DFile(self.G, c, parents=['Groups',self.name]))
+            path = self.path.copy()
+            path.append(f"{c['citekey']}_{c['uid']}")
+            children.append(DFile(self.G, path=path, url=self.url, extra={'fnode':c}))
         return children
 
 class DFile(DBase):
-    def __init__(self, G, fnode, url='http://example.com', parents=[]):
-        self.name = f"{fnode['citekey']}_{fnode['uid']}"
-        self.fnode = fnode
-        self.parents = parents
-        self.url = url
+    def __init__(self, G, path, url='http://example.com', extra={}):
         self.G = G
+        self.path = path
+        self.url = url
+        if 'fnode' in extra:
+            fnode = extra['fnode']
+        else:
+            name,uid = path[-1].split('_')
+            fnode = G.getuid(uid)
+
+        self.fnode = fnode
         self.props = {
             'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
-            'D:displayname':self.name,
+            'D:displayname':self.path[-1],
             # 'D:resourcetype':fnode['mime_type'],
             'D:resourcetype':'mime_type',
         }
@@ -127,5 +147,8 @@ class DFile(DBase):
     def response(self, props):
         r = ET.Element('D:response')
         h = ET.SubElement(r, 'D:href')
-        h.text = '/'.join([self.url]+self.parents+[self.name])
+
+        path = self.path.copy()
+        path.insert(0, self.url)
+        h.text = '/'.join(path)
         return r
