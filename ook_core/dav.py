@@ -1,4 +1,6 @@
 import xml.etree.ElementTree as ET
+import time
+
 
 class DBase:
     def __init__(self, G, name='', url='http://example.com', parents=[]):
@@ -7,7 +9,7 @@ class DBase:
         self.url = url
         self.G = G
         self.props = {
-            'D:creationdate':'',
+            'D:creationdate':'2024-01-01T00:00Z',
             'D:displayname':'/',
             'D:resourcetype':ET.Element('D:collection'),
         }
@@ -96,7 +98,7 @@ class DGroup(DGroups):
         self.url = url
         self.G = G
         self.props = {
-            'D:creationdate':str(gnode['ctime']),
+            'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(gnode['ctime'])),
             'D:displayname':self.name,
             'D:resourcetype':ET.Element('D:collection'),
         }
@@ -108,15 +110,16 @@ class DGroup(DGroups):
 
 class DFile(DBase):
     def __init__(self, G, fnode, url='http://example.com', parents=[]):
-        self.name = fnode['citekey']
+        self.name = f"{fnode['citekey']}_{fnode['uid']}"
         self.fnode = fnode
         self.parents = parents
         self.url = url
         self.G = G
         self.props = {
-            'D:creationdate':str(fnode['ctime']),
+            'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
             'D:displayname':self.name,
-            'D:resourcetype':ET.Element('D:collection'),
+            # 'D:resourcetype':fnode['mime_type'],
+            'D:resourcetype':'mime_type',
         }
     def getChildren(self):
         return []
