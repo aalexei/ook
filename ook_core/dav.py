@@ -1,5 +1,7 @@
 import xml.etree.ElementTree as ET
-import time
+import time, datetime
+import urllib
+from . import ook
 
 def propsRequestParse(xml):
     ns = {'D': 'DAV:'}
@@ -16,12 +18,18 @@ def propsRequestParse(xml):
         return props
 
 def propsResponse(G, path, depth, props):
+
+        if len(path)>0 and path[0][:1] == '.':
+            return None
+
         if len(path) == 0:
             c = DBase(G)
         elif path[0]=='Groups' and len(path)==1:
             c = DGroups(G, path)
         elif path[0]=='Groups' and len(path)==2:
             c = DGroup(G, path)
+        elif path[0]=='Groups' and len(path)==3:
+            c = DFile(G, path)
         else:
             c = None
 
@@ -31,14 +39,16 @@ def propsResponse(G, path, depth, props):
             xml_string = ET.tostring(multi_status, encoding='utf8')
             return xml_string
         else:
-            return ""
+            print(path)
+            return None
 
 def getFileNode(G, path):
 
     fnode = None
 
     last = path[-1]
-    if last[:2] == '._':
+    # MacOs tries to get files starting with ._ we'll have none of it
+    if last[:1] == '.':
         return None
 
     bits = last.split()
@@ -60,7 +70,7 @@ class DBase:
             name = path[-1]
         self.props = {
             'D:creationdate':'2024-01-01T00:00Z',
-            'D:displayname':name,
+            # 'D:displayname':name,
             'D:resourcetype':ET.Element('D:collection'),
         }
 
@@ -175,7 +185,7 @@ class DGroup(DGroups):
                 f['_citekey'] = c['citekey']
                 path = self.path.copy()
                 path.append(f"{c['citekey']} {f['uid']}{f['ext']}")
-                children.append(DFile(self.G, path=path, extra={'fnode':f}))
+                children.append(DFile(self.G, path=path, extra={'fnode':f, 'dnode':c}))
         return children
 
 class DFile(DBase):
@@ -190,12 +200,38 @@ class DFile(DBase):
             uid = bits2[0]
             fnode = G.getuid(uid)
 
+        if 'dnode' in extra:
+            dnode = extra['dnode']
+        else:
+            dnode = ook.getDocumentParent(fnode)
+
         name = self.path[-1]#+fnode['ext']
+
+        ct=time.gmtime(fnode['mtime'])
+        year = ct[0]
+        month = ct[1]
+        day = ct[2]
+        if 'date' in dnode:
+            dl = dnode['date']
+            year = dl[0]
+            if len(dl)>1:
+                month = dl[1]
+            else:
+                month = 1
+            if len(dl)>2:
+                day = dl[2]
+            else:
+                day = 1
+
+        ts=datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
 
         self.fnode = fnode
         self.props = {
-            'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
-            'D:getlastmodified':time.strftime('%a, %d %b %Y %H:%M:%S GMT',time.gmtime(fnode['mtime'])),
+            # 'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
+            'D:creationdate':f'{year}-{month}-{day}T00:00:01Z',
+            # 'D:getlastmodified':f'{year}-{month}-{day}T00:00:01Z',
+            'D:getlastmodified':ts.strftime('%a, %d %b %Y %H:%M:%S GMT'),
+            # 'D:getlastmodified':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['mtime'])),
             'D:getcontentlength':str(fnode['size']),
             'D:displayname':name,
             'D:resourcetype':fnode['mime_type'],

@@ -1636,22 +1636,23 @@ async def webdav(request):
         xml_string = dav.propsResponse(G, path, depth, props)
         # print(xml_string)
 
-        response = Response(
-            content = xml_string,
-            media_type = 'text/xml',
-            status_code = 207,
-            headers = {
-                # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
-                'Content-length': str(len(xml_string)),
-                'X-Server-Copyright': 'Ook',
-                # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                'MS-Author-Via': 'DAV', # required on Windows XP, others?
-                },
-            )
+        if xml_string is not None:
+            response = Response(
+                content = xml_string,
+                media_type = 'text/xml',
+                status_code = 207,
+                headers = {
+                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
+                    'Content-length': str(len(xml_string)),
+                    'X-Server-Copyright': 'Ook',
+                    # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    'MS-Author-Via': 'DAV', # required on Windows XP, others?
+                    },
+                )
 
-        return response
+            return response
 
     elif request.method=='GET':
 
@@ -1659,6 +1660,8 @@ async def webdav(request):
         if fnode is not None:
 
             full_path = G.filepath(fnode)
+            stat = full_path.stat()
+            size = stat.st_size
 
             return FileResponse(
                 path=full_path,
@@ -1666,6 +1669,7 @@ async def webdav(request):
                     # 'Content-Disposition': 'filename="%s"' % name,
                     'Content-Disposition': 'filename="file"',
                     'Cache-Control': 'no-cache',
+                    'Content-length': str(size),
                     # 'Access-Control-Allow-Origin': 'http://localhost:8889',
                 },
                 media_type=fnode['mime_type'],
