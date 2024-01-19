@@ -1362,7 +1362,7 @@ async def serveFile(request):
             'Cache-Control': 'no-cache',
             # 'Access-Control-Allow-Origin': 'http://localhost:8889',
         },
-        media_type='application/pdf'
+        media_type=fnode['mime_type'],
     )
 
 def online():
@@ -1647,13 +1647,31 @@ async def webdav(request):
                 'X-Server-Copyright': 'Ook',
                 # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
                 'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                'MS-Author-Via': 'DAV',
+                'MS-Author-Via': 'DAV', # required on Windows XP, others?
                 },
             )
 
         return response
 
-    return Response()
+    elif request.method=='GET':
+
+        fnode = dav.getFileNode(G, path)
+        if fnode is not None:
+
+            full_path = G.filepath(fnode)
+
+            return FileResponse(
+                path=full_path,
+                headers={
+                    # 'Content-Disposition': 'filename="%s"' % name,
+                    'Content-Disposition': 'filename="file"',
+                    'Cache-Control': 'no-cache',
+                    # 'Access-Control-Allow-Origin': 'http://localhost:8889',
+                },
+                media_type=fnode['mime_type'],
+            )
+
+    return Response(status_code=404)
 
 
 

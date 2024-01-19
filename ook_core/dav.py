@@ -33,6 +33,23 @@ def propsResponse(G, path, depth, props):
         else:
             return ""
 
+def getFileNode(G, path):
+
+    fnode = None
+
+    last = path[-1]
+    if last[:2] == '._':
+        return None
+
+    bits = last.split()
+    bits2 = bits[-1].split('.')
+    uid = bits2[0]
+    fnode = G.getuid(uid)
+    if fnode is not None and fnode['kind'] != 'File':
+        fnode = None
+
+    return fnode
+
 class DBase:
     def __init__(self, G, path=[], extra={}):
         self.G = G
@@ -114,12 +131,13 @@ class DBase:
                 m.append(c.response(requested_props))
         return m
 
+
 class DGroups(DBase):
     def getChildren(self):
         children = []
         for c in self.G.fetch('(n:Group)'):
             path = self.path.copy()
-            path.append(f"{c['name']}_{c['uid']}")
+            path.append(f"{c['name']} {c['uid']}")
             children.append(DGroup(self.G, path=path, extra={'gnode':c}))
         return children
 
@@ -130,7 +148,7 @@ class DGroup(DGroups):
         if 'gnode' in extra:
             gnode = extra['gnode']
         else:
-            bits = path[-1].split('_')
+            bits = path[-1].split()
             uid = bits[-1]
             gnode = G.getuid(uid)
         # if isinstance(gnode, str):
@@ -156,7 +174,7 @@ class DGroup(DGroups):
             for f in files:
                 f['_citekey'] = c['citekey']
                 path = self.path.copy()
-                path.append(f"{c['citekey']}_{f['uid']}")
+                path.append(f"{c['citekey']} {f['uid']}{f['ext']}")
                 children.append(DFile(self.G, path=path, extra={'fnode':f}))
         return children
 
@@ -167,11 +185,12 @@ class DFile(DBase):
         if 'fnode' in extra:
             fnode = extra['fnode']
         else:
-            bits = path[-1].split('_')
-            uid = bits[-1]
+            bits = path[-1].split()
+            bits2 = bits[-1].split('.')
+            uid = bits2[0]
             fnode = G.getuid(uid)
 
-        name = self.path[-1]+fnode['ext']
+        name = self.path[-1]#+fnode['ext']
 
         self.fnode = fnode
         self.props = {
