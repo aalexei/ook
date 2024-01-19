@@ -33,7 +33,7 @@
 # Copyright (c) 2005.-2006. Ivan Voras <ivoras@gmail.com>
 # Released under the Artistic License
 #
-
+import pdb
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from io import StringIO
@@ -78,7 +78,7 @@ class FileMember(Member):
         p['getetag'] = hashlib.md5(self.fsname.encode('utf-8')).digest()
         if self.type == Member.M_MEMBER:
             p['getcontentlength'] = st.st_size
-            p['getcontenttype'], z = mimetypes.guess_type(self.name)
+            p['getcontenttype'] = mimetypes.guess_type(self.name)
             p['getcontentlanguage'] = None
         else:   # Member.M_COLLECTION
             p['resourcetype'] = '<D:collection/>'
@@ -421,7 +421,7 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
             return
         self.send_response(200, DAVRequestHandler.server_version)
         # self.send_header('Allow', 'GET, HEAD, POST, PUT, DELETE, OPTIONS, PROPFIND, PROPPATCH, MKCOL, LOCK, UNLOCK, MOVE, COPY')
-        self.send_header('Allow', 'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK')
+        self.send_header('Allow', 'GET, HEAD, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK')
         self.send_header('Content-length', '0')
         self.send_header('X-Server-Copyright', DAVRequestHandler.server_version)
         self.send_header('DAV', '1, 2')            #OSX Finder need Ver 2, if Ver 1 -- read only
@@ -528,11 +528,13 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
             req = self.rfile.read(int(self.headers['Content-length']))
         else:
             req = self.rfile.read()
+
         #d = builddict(req)              # change all http.request to dict stru
         root = ET.fromstring(req)
         props = []
         for e in root.find('{DAV:}prop'):
             props.append(e.tag[len('{DAV:}'):])
+        print(depth, props)
 
         wished_all = False
         # if len(d) == 0:
@@ -551,6 +553,7 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
                 ### for IOS Coda Webdav support ###
                      wished_props.append(prop.split(' ')[0])
         path, elem = self.path_elem()
+        # pdb.set_trace();
         if not elem:
             if len(path) >= 1: # it's a non-existing file
                 self.send_response(404, 'Not Found')
@@ -568,7 +571,7 @@ class DAVRequestHandler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'text/xml')
         self.send_header("charset",'"utf-8"')
         # !!! if need debug output xml info,please set last var from False to True.
-        w = BufWriter(self.wfile, False)
+        w = BufWriter(self.wfile, True)
         w.write('<?xml version="1.0" encoding="utf-8" ?>\n')
         w.write('<D:multistatus xmlns:D="DAV:" xmlns:Z="urn:schemas-microsoft-com:">\n')
 

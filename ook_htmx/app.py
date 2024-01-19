@@ -29,9 +29,10 @@ import security
 import apsw
 from security import requires
 from pydantic import ValidationError
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, '..')
-from ook_core import ook, eek, files, parsing, bibtex, graphydb
+from ook_core import ook, eek, files, parsing, bibtex, graphydb, dav
 import util
 #import jinja2
 
@@ -1564,7 +1565,7 @@ async def viewCitekey(request):
     response.headers['HX-Replace-Url'] = '/space/'
     return response
 
-@requires('authenticated', redirect='login')
+# @requires('authenticated', redirect='login')
 async def getDetail(request):
 
     G = request.app.state.G
@@ -1594,6 +1595,67 @@ async def getDetail(request):
         data['citekey'] = dnode.get('citekey','???')
 
     return JSONResponse(data)
+
+
+async def webdav(request):
+
+    G = request.app.state.G
+    print('Method:', request.method)
+
+    print('path_param', request.path_params['path'])
+    path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
+    print('path_list', path)
+    form = await request.form()
+    # print('Form', form)
+    print('headers', request.headers)
+
+    # Groups/Test/
+
+    if request.method=='OPTIONS':
+        response = Response(
+            status_code = 200,
+            headers = {
+                # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                'Allow':'GET, HEAD, OPTIONS, PROPFIND',
+                'Content-length':'0',
+                'X-Server-Copyright':'Ook',
+                # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                'DAV':'1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                'MS-Author-Via': 'DAV',
+                },
+            )
+        return response
+
+    elif request.method=='PROPFIND':
+        depth = request.headers.get('depth', 'infinity')
+        body = await request.body()
+        # print('body', body)
+        props = dav.propsRequestParse(body)
+        # print('props', props)
+
+        xml_string = dav.propsResponse(G, path, depth, props)
+        # print(xml_string)
+
+        response = Response(
+            content = xml_string,
+            media_type = 'text/xml',
+            status_code = 207,
+            headers = {
+                # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
+                'Content-length': str(len(xml_string)),
+                'X-Server-Copyright': 'Ook',
+                # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                'MS-Author-Via': 'DAV',
+                },
+            )
+
+        return response
+
+    return Response()
+
+
 
 async def login(request):
     """
@@ -1693,6 +1755,7 @@ routes = [
     Route("/logout", endpoint=logout),
     Route("/space/", endpoint=spaceView, methods=["GET","POST"]),
     Route("/space/{space}", endpoint=spaceView),
+    Route("/dav/{path:path}", endpoint=webdav, methods=["GET","HEAD", "POST", "PUT", "OPTIONS", "PROPFIND", "LOCK", "UNLOCK"]),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/view/{uid}', endpoint=viewFile),
     Route('/citekey/{citekey}', endpoint=viewCitekey),
