@@ -13,28 +13,40 @@ import inspect
 from starlette.requests import HTTPConnection, Request
 from starlette.authentication import has_required_scope
 from urllib.parse import urlencode
+import base64
+import binascii
+import logging
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-
 def verifyPassword(plain_password, hashed_password):
-    """Verify password against hashed password."""
+    """
+    Verify password against hashed password.
+    """
     return pwd_context.verify(plain_password, hashed_password)
 
-
 def getPasswordHash(password):
-    """Hash password so hash can be stored."""
+    """
+    Hash password so hash can be stored.
+    """
     return pwd_context.hash(password)
 
 
 def verifyUser(username, plain_password, G):
-    """Verify password of user in G."""
+    """
+    Verify password of user in G.
+    """
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                    email=username).one
 
     if user is not None:
         if verifyPassword(plain_password, user["hashedpass"]):
             return username
+        else:
+            logging.warning("Incorrect password for username '%s'", username)
+
+    else:
+        logging.warning("Unknown username '%s'", username)
 
     return None
 
@@ -128,3 +140,28 @@ class CookieAuthBackend(AuthenticationBackend):
             pass
 
         return None
+
+class BasicAuthBackend(AuthenticationBackend):
+    '''
+    Used by Webdav over SSL
+    '''
+    async def authenticate(self, conn):
+        if "Authorization" not in conn.headers:
+            print("Authorization not in headers")
+            return
+
+        auth = conn.headers["Authorization"]
+        try:
+            scheme, credentials = auth.split()
+            if scheme.lower() != 'basic':
+                return
+            decoded = base64.b64decode(credentials).decode("ascii")
+        except (ValueError, UnicodeDecodeError, binascii.Error) as exc:
+            raise AuthenticationError('Invalid basic auth credentials')
+
+        username, _, password = decoded.partition(":")
+
+        if verifyUser(username, password, conn.app.state.G) is not None:
+            return AuthCredentials(["authenticated"]), SimpleUser(username)
+        else:
+            return None

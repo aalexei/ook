@@ -13,7 +13,8 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.staticfiles import StaticFiles
 from starlette.middleware import Middleware
-from starlette.middleware.authentication import AuthenticationMiddleware, AuthenticationError
+from starlette.middleware.authentication import (
+    AuthenticationMiddleware, AuthenticationError, AuthCredentials, AuthenticationBackend )
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.routing import Route, Mount
@@ -1602,6 +1603,13 @@ async def getDetail(request):
 async def webdav(request):
     # breakpoint()
 
+    if not request.user.is_authenticated:
+        return Response(
+                status_code = 401,
+                headers = {
+                    'WWW-Authenticate': 'Basic realm="WebDav Auth"',
+                    },
+                )
     G = request.app.state.G
     print('-'*30)
     print('Method:', request.method)
@@ -1623,8 +1631,8 @@ async def webdav(request):
                     'Allow':'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length':'0',
                     'X-Server-Copyright':'Ook',
-                    # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                    'DAV':'1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    # 'DAV':'1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
                     'MS-Author-Via': 'DAV',
                     },
                 )
@@ -1775,6 +1783,7 @@ exception_handlers = {
     500: server_error
 }
 
+
 routes = [
     Route("/", endpoint=root),
     # Route("/{space}", endpoint=root),
@@ -1782,7 +1791,8 @@ routes = [
     Route("/logout", endpoint=logout),
     Route("/space/", endpoint=spaceView, methods=["GET","POST"]),
     Route("/space/{space}", endpoint=spaceView),
-    Route("/dav/{path:path}", endpoint=webdav, methods=["GET","HEAD", "POST", "PUT", "OPTIONS", "PROPFIND", "LOCK", "UNLOCK"]),
+    Route("/dav/{path:path}", endpoint=webdav, methods=["GET","HEAD", "POST", "PUT", "OPTIONS", "PROPFIND", "LOCK", "UNLOCK"],
+          middleware=[Middleware(AuthenticationMiddleware, backend=security.BasicAuthBackend())] ),
     Route('/file/{uid}', endpoint=serveFile),
     Route('/view/{uid}', endpoint=viewFile),
     Route('/citekey/{citekey}', endpoint=viewCitekey),
@@ -1822,7 +1832,7 @@ routes = [
 
 middleware = [
     Middleware(AuthenticationMiddleware, backend=security.CookieAuthBackend()),
-    # Middleware(HTTPSRedirectMiddleware),
+    Middleware(HTTPSRedirectMiddleware),
 ]
 
 async def backgroundTasks(G):
