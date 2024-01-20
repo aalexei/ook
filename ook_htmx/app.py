@@ -15,6 +15,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.middleware import Middleware
 from starlette.middleware.authentication import AuthenticationMiddleware, AuthenticationError
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.routing import Route, Mount
 from starlette.templating import Jinja2Templates
 from starlette.responses import (
@@ -1597,7 +1598,9 @@ async def getDetail(request):
     return JSONResponse(data)
 
 
+# @requires('authenticated')
 async def webdav(request):
+    # breakpoint()
 
     G = request.app.state.G
     print('-'*30)
@@ -1819,6 +1822,7 @@ routes = [
 
 middleware = [
     Middleware(AuthenticationMiddleware, backend=security.CookieAuthBackend()),
+    # Middleware(HTTPSRedirectMiddleware),
 ]
 
 async def backgroundTasks(G):
@@ -1866,4 +1870,10 @@ if __name__ == "__main__":
 
     app.state.G = G
 
-    uvicorn.run(app, host='0.0.0.0', port=8888)
+    # uvicorn.run(app, host='0.0.0.0', port=8888)
+    uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile="localhost.key", ssl_certfile="localhost.crt")
+    # create self-signed certificate with
+    # openssl req -x509 -sha256 -nodes -newkey rsa:2048 -days 365 -keyout localhost.key -out localhost.crt
+
+    # see also https://stackoverflow.com/questions/66051867/starlettes-url-for-doesnt-create-links-with-https-scheme-behind-nginx-via-uvi
+    # for running begind reverse proxy
