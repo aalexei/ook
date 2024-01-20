@@ -1600,43 +1600,43 @@ async def getDetail(request):
 async def webdav(request):
 
     G = request.app.state.G
+    print('-'*30)
     print('Method:', request.method)
 
-    print('path_param', request.path_params['path'])
+    # print('path_param', request.path_params['path'])
     path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
     print('path_list', path)
     form = await request.form()
     # print('Form', form)
-    print('headers', request.headers)
+    # print('headers', request.headers)
 
     # Groups/Test/
+    try:
+        if request.method=='OPTIONS':
+            response = Response(
+                status_code = 200,
+                headers = {
+                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    'Allow':'GET, HEAD, OPTIONS, PROPFIND',
+                    'Content-length':'0',
+                    'X-Server-Copyright':'Ook',
+                    # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    'DAV':'1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    'MS-Author-Via': 'DAV',
+                    },
+                )
+            return response
 
-    if request.method=='OPTIONS':
-        response = Response(
-            status_code = 200,
-            headers = {
-                # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                'Allow':'GET, HEAD, OPTIONS, PROPFIND',
-                'Content-length':'0',
-                'X-Server-Copyright':'Ook',
-                # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                'DAV':'1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                'MS-Author-Via': 'DAV',
-                },
-            )
-        return response
+        elif request.method=='PROPFIND':
+            depth = request.headers.get('depth', 'infinity')
+            body = await request.body()
+            # print('body', body)
+            props = dav.propsRequestParse(body)
+            # print('props', props)
 
-    elif request.method=='PROPFIND':
-        depth = request.headers.get('depth', 'infinity')
-        body = await request.body()
-        # print('body', body)
-        props = dav.propsRequestParse(body)
-        # print('props', props)
+            xml_string = dav.propsResponse(G, path, depth, props)
+            # print(xml_string)
 
-        xml_string = dav.propsResponse(G, path, depth, props)
-        # print(xml_string)
-
-        if xml_string is not None:
             response = Response(
                 content = xml_string,
                 media_type = 'text/xml',
@@ -1651,13 +1651,13 @@ async def webdav(request):
                     'MS-Author-Via': 'DAV', # required on Windows XP, others?
                     },
                 )
-
             return response
 
-    elif request.method=='GET':
+        elif request.method=='GET':
 
-        fnode = dav.getFileNode(G, path)
-        if fnode is not None:
+            fnode = dav.getFileNode(G, path)
+            if fnode is None:
+                raise dav.DavNotFound()
 
             full_path = G.filepath(fnode)
             stat = full_path.stat()
@@ -1665,17 +1665,19 @@ async def webdav(request):
 
             return FileResponse(
                 path=full_path,
-                headers={
-                    # 'Content-Disposition': 'filename="%s"' % name,
-                    'Content-Disposition': 'filename="file"',
-                    'Cache-Control': 'no-cache',
-                    'Content-length': str(size),
-                    # 'Access-Control-Allow-Origin': 'http://localhost:8889',
-                },
+                # headers={
+                #     # 'Content-Disposition': 'filename="%s"' % name,
+                #     # 'Content-Disposition': 'filename="file"',
+                #     'Cache-Control': 'no-cache',
+                #     # 'Content-length': str(size),
+                #     # 'Access-Control-Allow-Origin': 'http://localhost:8889',
+                # },
                 media_type=fnode['mime_type'],
+                filename=path[-1],
             )
 
-    return Response(status_code=404)
+    except dav.DavNotFound:
+        return Response(status_code=404)
 
 
 

@@ -3,6 +3,9 @@ import time, datetime
 import urllib
 from . import ook
 
+class DavNotFound(Exception):
+    pass
+
 def propsRequestParse(xml):
     ns = {'D': 'DAV:'}
     root = ET.fromstring(xml)
@@ -19,35 +22,31 @@ def propsRequestParse(xml):
 
 def propsResponse(G, path, depth, props):
 
-        if len(path)>0 and path[0][:1] == '.':
-            return None
+    if len(path)>0 and path[-1][:1] == '.':
+        raise DavNotFound()
 
-        if len(path) == 0:
-            c = DBase(G)
-        elif path[0]=='Groups' and len(path)==1:
-            c = DGroups(G, path)
-        elif path[0]=='Groups' and len(path)==2:
-            c = DGroup(G, path)
-        elif path[0]=='Groups' and len(path)==3:
-            c = DFile(G, path)
-        else:
-            c = None
+    if len(path) == 0:
+        c = DBase(G)
+    elif path[0]=='Groups' and len(path)==1:
+        c = DGroups(G, path)
+    elif path[0]=='Groups' and len(path)==2:
+        c = DGroup(G, path)
+    elif path[0]=='Groups' and len(path)==3:
+        c = DFile(G, path)
+    else:
+        raise DavNotFound()
 
-        if c is not None:
-            multi_status = c.multistatus(depth, props)
-            multi_status.set('xmlns:D', "DAV:")
-            xml_string = ET.tostring(multi_status, encoding='utf8')
-            return xml_string
-        else:
-            print(path)
-            return None
+    multi_status = c.multistatus(depth, props)
+    multi_status.set('xmlns:D', "DAV:")
+    xml_string = ET.tostring(multi_status, encoding='utf8')
+    return xml_string
 
 def getFileNode(G, path):
 
     fnode = None
 
     last = path[-1]
-    # MacOs tries to get files starting with ._ we'll have none of it
+    # MacOs tries to get a bunch of files starting with "._" we'll have none of it.
     if last[:1] == '.':
         return None
 
@@ -55,8 +54,8 @@ def getFileNode(G, path):
     bits2 = bits[-1].split('.')
     uid = bits2[0]
     fnode = G.getuid(uid)
-    if fnode is not None and fnode['kind'] != 'File':
-        fnode = None
+    if fnode is None or fnode['kind'] != 'File':
+        raise DavNotFound()
 
     return fnode
 
@@ -124,7 +123,7 @@ class DBase:
             for prop in props_n:
                 ET.SubElement(pr, prop)
             st = ET.SubElement(ps, 'D:status')
-            st.text = 'HTTP/1.1 403 Forbidden'
+            st.text = 'HTTP/1.1 404 Not Found'
 
         return r
 
@@ -161,15 +160,18 @@ class DGroup(DGroups):
             bits = path[-1].split()
             uid = bits[-1]
             gnode = G.getuid(uid)
-        # if isinstance(gnode, str):
-        #     gnode = G.fetch('(n:Group)', WHERE='n.data.name = :name', name=gnode).one
+            if gnode is None:
+                raise DavNotFound()
+
         self.gnode = gnode
+
         self.props = {
             'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(gnode['ctime'])),
             'D:getlastmodified':time.strftime('%a, %d %b %Y %H:%M:%S GMT',time.gmtime(gnode['mtime'])),
             'D:displayname':self.path[-1]+" group",
             'D:resourcetype':ET.Element('D:collection'),
         }
+
     def getChildren(self):
         children = []
         for c in self.gnode.inN('n.kind = "Document"'):
@@ -199,11 +201,15 @@ class DFile(DBase):
             bits2 = bits[-1].split('.')
             uid = bits2[0]
             fnode = G.getuid(uid)
+            if fnode is None:
+                raise DavNotFound()
 
         if 'dnode' in extra:
             dnode = extra['dnode']
         else:
             dnode = ook.getDocumentParent(fnode)
+            if dnode is None:
+                raise DavNotFound()
 
         name = self.path[-1]#+fnode['ext']
 
@@ -225,7 +231,7 @@ class DFile(DBase):
 
         ts=datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
 
-        self.fnode = fnode
+        # self.fnode = fnode
         self.props = {
             # 'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
             'D:creationdate':f'{year}-{month}-{day}T00:00:01Z',
