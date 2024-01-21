@@ -1670,19 +1670,17 @@ async def webdav(request):
             if fnode is None:
                 raise dav.DavNotFound()
 
+            # See if there is an annotated version
+            annotated = fnode.outE('e.kind = "Annotated"').one
+            if annotated is not None:
+                fnode = annotated.end
+
             full_path = G.filepath(fnode)
             stat = full_path.stat()
             size = stat.st_size
 
             return FileResponse(
                 path=full_path,
-                # headers={
-                #     # 'Content-Disposition': 'filename="%s"' % name,
-                #     # 'Content-Disposition': 'filename="file"',
-                #     'Cache-Control': 'no-cache',
-                #     # 'Content-length': str(size),
-                #     # 'Access-Control-Allow-Origin': 'http://localhost:8889',
-                # },
                 media_type=fnode['mime_type'],
                 filename=path[-1],
             )

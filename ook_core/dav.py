@@ -172,21 +172,24 @@ class DGroup(DGroups):
         }
 
     def getChildren(self):
+        # These will be files
+        # Handle anotated/original division invisibly
+        # Works only if there is at most 1 annotated version per file
         children = []
-        for c in self.gnode.inN('n.kind = "Document"'):
+        for dnode in self.gnode.inN('n.kind = "Document"'):
             files = []
-            for f in c.outN('n.kind="File"'):
-                annotated = f.outE('e.kind = "Annotated"')
-                if len(annotated)>0:
-                    for a in annotated:
-                        files.append(a.end)
-                else:
-                    files.append(f)
-            for f in files:
-                f['_citekey'] = c['citekey']
+            for fnode in dnode.outN('n.kind="File"'):
+                # annotated = f.outE('e.kind = "Annotated"')
+                # if len(annotated)>0:
+                #     for a in annotated:
+                #         files.append(a.end)
+                # else:
+                files.append(fnode)
+            for fnode in files:
+                # fnode['_citekey'] = dnode['citekey']
                 path = self.path.copy()
-                path.append(f"{c['citekey']} {f['uid']}{f['ext']}")
-                children.append(DFile(self.G, path=path, extra={'fnode':f, 'dnode':c}))
+                path.append(f"{dnode['citekey']} {fnode['uid']}{fnode['ext']}")
+                children.append(DFile(self.G, path=path, extra={'fnode':fnode, 'dnode':dnode}))
         return children
 
 class DFile(DBase):
@@ -196,10 +199,12 @@ class DFile(DBase):
         if 'fnode' in extra:
             fnode = extra['fnode']
         else:
+            # get the file uid
             bits = path[-1].split()
             bits2 = bits[-1].split('.')
             uid = bits2[0]
             fnode = G.getuid(uid)
+            breakpoint()
             if fnode is None:
                 raise DavNotFound()
 
@@ -210,7 +215,7 @@ class DFile(DBase):
             if dnode is None:
                 raise DavNotFound()
 
-        name = self.path[-1]#+fnode['ext']
+        name = self.path[-1]
 
         ct=time.gmtime(fnode['mtime'])
         year = ct[0]
@@ -242,4 +247,3 @@ class DFile(DBase):
         }
     def getChildren(self):
         return []
-
