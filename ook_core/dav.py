@@ -87,7 +87,7 @@ class DBase:
         path = self.path.copy()
         h.text = '/'+'/'.join(path)
 
-        # record if prop names requested
+        # Record if prop names requested
         propname = (props == 'D:propname')
 
         allowed_props = set(self.props.keys())
@@ -146,7 +146,7 @@ class DGroups(DBase):
         children = []
         for c in self.G.fetch('(n:Group)'):
             path = self.path.copy()
-            path.append(f"{c['name']} {c['uid']}")
+            path.append(f"{c['name']}")
             children.append(DGroup(self.G, path=path, extra={'gnode':c}))
         return children
 
@@ -157,9 +157,8 @@ class DGroup(DGroups):
         if 'gnode' in extra:
             gnode = extra['gnode']
         else:
-            bits = path[-1].split()
-            uid = bits[-1]
-            gnode = G.getuid(uid)
+            gname = path[-1]
+            gnode = G.fetch('(n:Group)', WHERE='n.data.name = :name', name=gname).one
             if gnode is None:
                 raise DavNotFound()
 
@@ -168,7 +167,7 @@ class DGroup(DGroups):
         self.props = {
             'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(gnode['ctime'])),
             'D:getlastmodified':time.strftime('%a, %d %b %Y %H:%M:%S GMT',time.gmtime(gnode['mtime'])),
-            'D:displayname':self.path[-1]+" group",
+            'D:displayname':gnode['name'],
             'D:resourcetype':ET.Element('D:collection'),
         }
 
@@ -231,7 +230,6 @@ class DFile(DBase):
 
         ts=datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
 
-        # self.fnode = fnode
         self.props = {
             # 'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
             'D:creationdate':f'{year}-{month}-{day}T00:00:01Z',
