@@ -1599,10 +1599,7 @@ async def getDetail(request):
     return JSONResponse(data)
 
 
-# @requires('authenticated')
 async def webdav(request):
-    # breakpoint()
-
     if not request.user.is_authenticated:
         return Response(
                 status_code = 401,
@@ -1614,12 +1611,12 @@ async def webdav(request):
     print('-'*30)
     print('Method:', request.method)
 
-    # print('path_param', request.path_params['path'])
+    print('path_param', request.path_params['path'])
     path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
     print('path_list', path)
     form = await request.form()
     # print('Form', form)
-    # print('headers', request.headers)
+    print('headers', request.headers)
 
     # Groups/Test/
     try:
@@ -1653,12 +1650,12 @@ async def webdav(request):
                 media_type = 'text/xml',
                 status_code = 207,
                 headers = {
-                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                    'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
+                    'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    # 'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length': str(len(xml_string)),
                     'X-Server-Copyright': 'Ook',
-                    # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                    'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    # 'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
                     'MS-Author-Via': 'DAV', # required on Windows XP, others?
                     },
                 )
@@ -1684,6 +1681,56 @@ async def webdav(request):
                 media_type=fnode['mime_type'],
                 filename=path[-1],
             )
+
+        elif request.method=='LOCK':
+            body = await request.body()
+            lock = dav.lockParse(body)
+
+        elif request.method=='PUT':
+            fnode = dav.getFileNode(G, path)
+            if fnode is None:
+                raise dav.DavNotFound()
+
+            anode = fnode.outN('e.kind = "Annotated"').one
+            if anode is None:
+                # create new annotated file
+                logging.info("Creating new child annotated file")
+
+                fpath = G.filepath(fnode)
+                # first copy filenode under new uid
+                out = ook.addFile(G, fpath, allow_duplicates=True)
+                if out['status'] == 'error':
+                    logging.warning("Unable to add annotation copy, error %s", out['error'])
+                    raise DavNotFound()
+
+                anode = out['node']
+                G.Edge(fnode,'Annotated',anode).save()
+
+
+            apath = G.filepath(anode)
+
+            content = await request.body()
+
+            fp = apath.open('wb')
+            # fp = Path('/tmp/test.pdf').open('wb')
+            # content = base64.b64decode(form['file_content'])
+            fp.write(content)
+            fp.close()
+            # breakpoint()
+
+            ook.addFileStats(anode, apath)
+            anode.save()
+
+            ook.updatePostEdit(anode)
+
+            dnode = ook.getDocumentFromNode(fnode)
+            if 'annotate' in dnode:
+                # Update from shared annottated version
+                files.pushAnnotated(dnode)
+
+            return Response(status_code=201)
+        else:
+            return Response(status_code=403)
 
     except dav.DavNotFound:
         return Response(status_code=404)

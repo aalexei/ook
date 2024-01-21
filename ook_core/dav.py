@@ -42,7 +42,6 @@ def propsResponse(G, path, depth, props):
     return xml_string
 
 def getFileNode(G, path):
-
     fnode = None
 
     last = path[-1]
@@ -50,14 +49,33 @@ def getFileNode(G, path):
     if last[:1] == '.':
         return None
 
+    # get file uid
     bits = last.split()
     bits2 = bits[-1].split('.')
     uid = bits2[0]
     fnode = G.getuid(uid)
     if fnode is None or fnode['kind'] != 'File':
         raise DavNotFound()
-
+    #breakpoint()
+    # replace parsing with Path ? or urllib
     return fnode
+
+
+def lockParse(xml):
+
+    ns = {'D': 'DAV:'}
+    root = ET.fromstring(body)
+
+    lock = {
+        'owner': root.find('./D:owner/D:href', ns).text,
+        'type': root.find('./D:locktype', ns)[0].tag[len('{DAV:}'):],
+        'scope': root.find('./D:lockscope', ns)[0].tag[len('{DAV:}'):],
+    }
+
+    breakpoint()
+    # lockid = str(uuid.uuid1())
+
+    return lock
 
 class DBase:
     def __init__(self, G, path=[], extra={}):
@@ -199,14 +217,7 @@ class DFile(DBase):
         if 'fnode' in extra:
             fnode = extra['fnode']
         else:
-            # get the file uid
-            bits = path[-1].split()
-            bits2 = bits[-1].split('.')
-            uid = bits2[0]
-            fnode = G.getuid(uid)
-            breakpoint()
-            if fnode is None:
-                raise DavNotFound()
+            fnode = getFileNode(G, path)
 
         if 'dnode' in extra:
             dnode = extra['dnode']
@@ -217,7 +228,8 @@ class DFile(DBase):
 
         name = self.path[-1]
 
-        ct=time.gmtime(fnode['mtime'])
+        # Set creation time to actual paper or dnode creation time
+        ct=time.gmtime(dnode['ctime'])
         year = ct[0]
         month = ct[1]
         day = ct[2]
@@ -233,17 +245,36 @@ class DFile(DBase):
             else:
                 day = 1
 
-        ts=datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
+        # set modification time and size from annotated node if present
+        anode = fnode.outE('e.kind = "Annotated"').one
+        if anode is None:
+            anode = fnode
+
+        # ts=datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
+
+        # TODO generalise to a list of lockentries (can have multiple responses)
+        lockentry = ET.Element('D:lockentry')
+        lockscope = ET.SubElement(lockentry, 'D:lockscope')
+        ET.SubElement(lockscope, 'D:exclusive')
+        locktype = ET.SubElement(lockentry, 'D:locktype')
+        ET.SubElement(locktype, 'D:write')
+
+        # TODO fix this bug, all files should have a size property
+        size = anode.get('size', fnode.get('size', 100))
+        mime = anode.get('mime_type', fnode.get('mime_type', ''))
+
 
         self.props = {
             # 'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
             'D:creationdate':f'{year}-{month}-{day}T00:00:01Z',
             # 'D:getlastmodified':f'{year}-{month}-{day}T00:00:01Z',
-            'D:getlastmodified':ts.strftime('%a, %d %b %Y %H:%M:%S GMT'),
-            # 'D:getlastmodified':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['mtime'])),
-            'D:getcontentlength':str(fnode['size']),
+            # 'D:getlastmodified':ts.strftime('%a, %d %b %Y %H:%M:%S GMT'),
+            'D:getlastmodified':time.strftime('%a, %d %b %Y %H:%M:%S GMT',time.gmtime(anode['mtime'])),
+            'D:getcontentlength':str(size),
             'D:displayname':name,
-            'D:resourcetype':fnode['mime_type'],
+            'D:resourcetype':mime,
+            'D:supportedlock':lockentry,
+            'D:lockdiscovery':'',
         }
     def getChildren(self):
         return []
