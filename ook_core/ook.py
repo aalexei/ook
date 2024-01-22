@@ -760,6 +760,7 @@ def addFileStats(filenode, source):
     stat = source.stat()
     filenode['size'] = stat.st_size
     filenode['ctime'] = stat.st_ctime
+    filenode['mtime'] = stat.st_mtime
 
     mime = mimetypes.guess_type(source.as_posix())
     filenode['mime_type'] = mime[0]
