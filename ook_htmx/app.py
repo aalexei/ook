@@ -1611,25 +1611,23 @@ async def webdav(request):
     print('-'*30)
     print('Method:', request.method)
 
-    print('path_param', request.path_params['path'])
-    path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
-    print('path_list', path)
-    form = await request.form()
-    # print('Form', form)
+    # print('path_param', request.path_params['path'], Path(request.path_params['path']))
+    # path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
+    # Treat path as a regular file path
+    path = Path( request.path_params['path'] )
+    print('path', path)
     print('headers', request.headers)
 
-    # Groups/Test/
     try:
         if request.method=='OPTIONS':
             response = Response(
                 status_code = 200,
                 headers = {
-                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                    'Allow':'GET, HEAD, OPTIONS, PROPFIND',
+                    'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    # 'Allow':'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length':'0',
                     'X-Server-Copyright':'Ook',
                     'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                    # 'DAV':'1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
                     'MS-Author-Via': 'DAV',
                     },
                 )
@@ -1638,25 +1636,24 @@ async def webdav(request):
         elif request.method=='PROPFIND':
             depth = request.headers.get('depth', 'infinity')
             body = await request.body()
-            # print('body', body)
             props = dav.propsRequestParse(body)
-            # print('props', props)
+            # breakpoint()
 
             xml_string = dav.propsResponse(G, path, depth, props)
-            # print(xml_string)
 
             response = Response(
                 content = xml_string,
                 media_type = 'text/xml',
                 status_code = 207,
                 headers = {
-                    'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    # 'Allow':'GET, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
                     # 'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length': str(len(xml_string)),
-                    'X-Server-Copyright': 'Ook',
-                    'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
+                    # 'X-Server-Copyright': 'Ook',
+                    # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
                     # 'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                    'MS-Author-Via': 'DAV', # required on Windows XP, others?
+                    # 'MS-Author-Via': 'DAV', # required on Windows XP, others?
                     },
                 )
             return response
@@ -1679,12 +1676,16 @@ async def webdav(request):
             return FileResponse(
                 path=full_path,
                 media_type=fnode['mime_type'],
-                filename=path[-1],
+                filename=path.name,
             )
 
         elif request.method=='LOCK':
             body = await request.body()
             lock = dav.lockParse(body)
+
+        elif request.method=='UNLOCK':
+            # pretend we've unlocked as not ysing locks yet
+            return Response(status_code=204)
 
         elif request.method=='PUT':
             fnode = dav.getFileNode(G, path)
@@ -1712,8 +1713,6 @@ async def webdav(request):
             content = await request.body()
 
             fp = apath.open('wb')
-            # fp = Path('/tmp/test.pdf').open('wb')
-            # content = base64.b64decode(form['file_content'])
             fp.write(content)
             fp.close()
             # breakpoint()
@@ -1734,6 +1733,8 @@ async def webdav(request):
 
     except dav.DavNotFound:
         return Response(status_code=404)
+    except dav.DavForbidden:
+        return Response(status_code=403)
 
 
 
