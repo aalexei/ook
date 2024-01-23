@@ -78,7 +78,7 @@ class FileMember(Member):
         p['getetag'] = hashlib.md5(self.fsname.encode('utf-8')).digest()
         if self.type == Member.M_MEMBER:
             p['getcontentlength'] = st.st_size
-            p['getcontenttype'] = mimetypes.guess_type(self.name)
+            p['getcontenttype'] = mimetypes.guess_type(self.name)[0]
             p['getcontentlanguage'] = None
         else:   # Member.M_COLLECTION
             p['resourcetype'] = '<D:collection/>'

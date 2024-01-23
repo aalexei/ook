@@ -5,7 +5,7 @@ from pathlib import Path
 import sys, time, random, urllib
 import tempfile
 import json
-import base64
+import base64, uuid
 import asyncio
 from starlette.applications import Starlette
 from starlette.config import Config
@@ -1623,7 +1623,8 @@ async def webdav(request):
             response = Response(
                 status_code = 200,
                 headers = {
-                    'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    'Allow':'GET, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
                     # 'Allow':'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length':'0',
                     'X-Server-Copyright':'Ook',
@@ -1680,12 +1681,29 @@ async def webdav(request):
             )
 
         elif request.method=='LOCK':
+            # pretend we've locked as not using locks yet
             body = await request.body()
             lock = dav.lockParse(body)
+            lockid = str(uuid.uuid1())
+            clientid = lock['owner']
+            retstr = '<?xml version="1.0" encoding="utf-8" ?>\n<D:prop xmlns:D="DAV:">\n<D:lockdiscovery>\n<D:activelock>\n<D:locktype><D:write/></D:locktype>\n<D:lockscope><D:exclusive/></D:lockscope>\n<D:depth>Infinity</D:depth>\n<D:owner>\n<D:href>'+clientid+'</D:href>\n</D:owner>\n<D:timeout>Infinite</D:timeout>\n<D:locktoken><D:href>opaquelocktoken:'+lockid+'</D:href></D:locktoken>\n</D:activelock>\n</D:lockdiscovery>\n</D:prop>\n'
+
+            return Response(
+                content = retstr,
+                media_type = 'text/xml',
+                status_code=201,
+                headers = {
+                    'Content-length':str(len(retstr)),
+                    "Lock-Token":'<opaquelocktoken:'+lockid+'>',
+                },
+            )
 
         elif request.method=='UNLOCK':
-            # pretend we've unlocked as not ysing locks yet
-            return Response(status_code=204)
+            # pretend we've unlocked as not using locks yet
+            return Response(
+                status_code=204,
+                headers = {'Content-length':'0'},
+            )
 
         elif request.method=='PUT':
             fnode = dav.getFileNode(G, path)

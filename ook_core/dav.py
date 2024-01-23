@@ -10,6 +10,11 @@ class DavNotFound(Exception):
 class DavForbidden(Exception):
     pass
 
+
+def rfc1123date(tstamp):
+    return time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(tstamp))
+
+
 def propsRequestParse(xml):
     ns = {'D': 'DAV:'}
     root = ET.fromstring(xml)
@@ -92,7 +97,7 @@ def lockParse(xml):
         'scope': root.find('./D:lockscope', ns)[0].tag[len('{DAV:}'):],
     }
 
-    breakpoint()
+    # breakpoint()
     # lockid = str(uuid.uuid1())
 
     return lock
@@ -106,7 +111,7 @@ class DBase:
         else:
             name = path.name
         self.props = {
-            'D:creationdate':'2024-01-01T00:00Z',
+            'D:creationdate':'2024-01-01T12:00Z',
             'D:displayname':name,
             'D:resourcetype':ET.Element('D:collection'),
         }
@@ -206,7 +211,7 @@ class DGroup(DGroups):
 
         self.props = {
             'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(node['ctime'])),
-            'D:getlastmodified':time.strftime('%a, %d %b %Y %H:%M:%S GMT',time.gmtime(node['mtime'])),
+            'D:getlastmodified':rfc1123date(node['mtime']),
             'D:displayname':node['name'],
             'D:resourcetype':ET.Element('D:collection'),
         }
@@ -288,6 +293,7 @@ class DBox(DBase):
             'D:creationdate':'2024-01-01T00:00Z',
             'D:displayname':path.name,
             'D:resourcetype':ET.Element('D:collection'),
+            'D:getlastmodified':rfc1123date(snode['mtime']),
         }
 
     def getChildren(self):
@@ -366,7 +372,7 @@ class DFile(DBase):
             'D:creationdate':f'{year}-{month}-{day}T00:00:01Z',
             # 'D:getlastmodified':f'{year}-{month}-{day}T00:00:01Z',
             # 'D:getlastmodified':ts.strftime('%a, %d %b %Y %H:%M:%S GMT'),
-            'D:getlastmodified':time.strftime('%a, %d %b %Y %H:%M:%S GMT',time.gmtime(stats['mtime'])),
+            'D:getlastmodified':rfc1123date(stats['mtime']),
             # 'D:getcontentlength':str(size),
             'D:getcontentlength':str(stats['size']),
             'D:displayname':self.path.name,
