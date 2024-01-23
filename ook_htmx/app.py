@@ -1615,8 +1615,8 @@ async def webdav(request):
     # path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
     # Treat path as a regular file path
     path = Path( request.path_params['path'] )
-    print('path', path)
-    print('headers', request.headers)
+    print('Path', path)
+    # print('headers', request.headers)
 
     try:
         if request.method=='OPTIONS':

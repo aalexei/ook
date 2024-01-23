@@ -180,12 +180,13 @@ class DBase:
         m = ET.Element('D:multistatus')
         # Add current element
         m.append(self.response(requested_props))
+        print(self.path)
         if depth == '1':
             # Add Children responses
             for c in self.getChildren():
+                print(c.path)
                 m.append(c.response(requested_props))
         return m
-
 
 class DGroups(DBase):
     def getChildren(self):
