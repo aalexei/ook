@@ -131,7 +131,7 @@ class DBase:
         if len(self.path.name) == 0:
             h.text = '/'
         else:
-            h.text = str(self.path)
+            h.text = '/'+str(self.path)
 
         # Record if prop names requested
         propname = (props == 'D:propname')
@@ -251,6 +251,9 @@ class DSpace(DGroup):
         # Collect the box names in use
         boxuids = set()
         for uid,item in self.node.get('nodes',{}).items():
+            if item['kind']!='Document':
+                # Skip non document items in groups
+                continue
             dnode = self.G.getuid(uid)
             if dnode is None:
                 continue
