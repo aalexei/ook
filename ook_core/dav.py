@@ -102,6 +102,51 @@ def lockParse(xml):
 
     return lock
 
+class DPath:
+    '''
+    Class to parse webdav paths
+    '''
+    def __init__(self, pathstr=''):
+        # transform to list of strings
+        path = list(filter( lambda x:len(x)>0, pathstr.split('/') ))
+        self.path = path
+        if len(path) == 0:
+            self.name = ''
+        else:
+            self.name = path[-1]
+
+        self.href = '/'+'/'.join(path)
+
+        self.dotfile = self.name.startswith('.')
+
+        name_tmp = self.name
+        if self.dotfile:
+            name_tmp = self.name[1:]
+        bits = name_tmp.split('.')
+        if len(bits)==1:
+            self.ext = ''
+        else:
+            self.ext = bits[-1]
+
+        self.uid = None
+        so = re.search(r'@([0-9A-Z]{4,25})@', self.name)
+        if so:
+            self.uid = so.group(1)
+
+        if self.name == '':
+            self.name = '/'
+
+    def __len__(self):
+        return len(self.path)
+    def __getitem__(self, idx):
+        if isinstance(idx, slice):
+            return self.__class__(self.path[idx])
+        else:
+            return self.path[idx]
+    def __repr__(self):
+        return f"DPath({self.href})"
+
+
 class DBase:
     def __init__(self, G, path=Path(), extra={}):
         self.G = G

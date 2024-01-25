@@ -122,6 +122,7 @@ def stripNonAlnum(text):
     '''
     return ''.join(x for x in text if x.isalnum())
 
+
 def makeCitekey(node):
     '''
     Generate a 10-character citekey
