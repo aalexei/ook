@@ -1,0 +1,39 @@
+#+title: Web Dav
+
+Ook has a built-in webdav server accessible at the url =https://<host>:8888/dav= where the host can be =localhost= or the hostname of a remotely accessible machine running ook.
+
+The https certificate is self-signed so you may need to allow access in your webdav client.
+
+The WebDav server creates some virtual folders with files.
+
+- Groups
+  - Group 1
+    - 2020gur344 @FGRD9@.pdf
+  - Group 2
+
+- Space
+  - 2020gur344 @FGRD9@.pdf
+  - Box 1
+    - 1993aneRTC @03RQX@.pdf
+
+* Notes on compatibility
+** owlfiles on Mac
+- works well for viewing files
+- can't seem to save with Preview - complains file can't be changed
+
+** Owlfiles on iOS
+- works well iOS
+- Owlfiles on Files + PDF Viewer - can annotate
+- Owlfiles on Files + Files - can annotate but annotations wont show in Adobe's embedded pdf js viewer
+
+** PDF Expert on iOS
+- Has built in webdav server and works well.
+
+** Files App
+- Can't seem to connect to webdav, long history of issues
+
+** Finder on Mac
+- Very noisy and slow code.
+- Seems to assume webdav is a filestore and looks for or tries to create many auxiliary files
+- Tries to download every file it can and multiple times.
+- Can't get edit going.
