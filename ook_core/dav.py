@@ -3,6 +3,7 @@ import time, datetime
 import urllib
 from . import ook
 from pathlib import Path
+import re
 
 class DavNotFound(Exception):
     pass
@@ -15,100 +16,14 @@ def rfc1123date(tstamp):
     return time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(tstamp))
 
 
-def propsRequestParse(xml):
-    ns = {'D': 'DAV:'}
-    root = ET.fromstring(xml)
-    if root.find('D:allprop', ns) is not None:
-        return 'allprop'
-    elif root.find('D:propname', ns) is not None:
-        return 'propname'
-    else:
-        props = []
-        for e in root.find('D:prop', ns):
-            # should only match {DAV:}tag format
-            props.append('D:'+e.tag[len('{DAV:}'):])
-        return props
-
-def propsResponse(G, path, depth, props):
-
-    if path.name.startswith("."):
-    # if len(path)>0 and path[-1][:1] == '.':
-    # if len(path.parts)>0 and path.stem[0] == '.'
-        raise DavForbidden()
-
-    # if len(path) == 0:
-    if len(path.parts) == 0:
-        c = DBase(G)
-    elif path.parts[0]=='Groups' and len(path.parts)==1:
-        c = DGroups(G, path)
-    elif path.parts[0]=='Groups' and len(path.parts)==2:
-        c = DGroup(G, path)
-    elif path.parts[0]=='Groups' and len(path.parts)==3:
-        c = DFile(G, path)
-    elif path.parts[0]=='Spaces' and len(path.parts)==1:
-        c = DSpaces(G, path)
-    elif path.parts[0]=='Spaces' and len(path.parts)==2:
-        c = DSpace(G, path)
-    elif path.parts[0]=='Spaces' and len(path.parts)==3:
-        if len(path.suffix) == 0:
-            c = DBox(G, path)
-        else:
-            c = DFile(G, path)
-    elif path.parts[0]=='Spaces' and len(path.parts)==4:
-        c = DFile(G, path)
-    else:
-        # breakpoint()
-        raise DavNotFound()
-
-    multi_status = c.multistatus(depth, props)
-    multi_status.set('xmlns:D', "DAV:")
-    xml_string = ET.tostring(multi_status, encoding='utf8')
-    return xml_string
-
-def getFileNode(G, path):
-    fnode = None
-
-    # last = path[-1]
-    # MacOs tries to get a bunch of files starting with "._" we'll have none of it.
-    if path.name.startswith('.'):
-        raise DavForbidden()
-
-    # get file uid
-    uid = path.stem.split()[-1].strip()
-    # bits = last.split()
-    # bits2 = bits[-1].split('.')
-    # uid = bits2[0]
-    fnode = G.getuid(uid)
-    if fnode is None or fnode['kind'] != 'File':
-        raise DavNotFound()
-    #breakpoint()
-    # replace parsing with Path ? or urllib
-    return fnode
-
-
-def lockParse(xml):
-
-    ns = {'D': 'DAV:'}
-    root = ET.fromstring(xml)
-
-    lock = {
-        'owner': root.find('./D:owner/D:href', ns).text,
-        'type': root.find('./D:locktype', ns)[0].tag[len('{DAV:}'):],
-        'scope': root.find('./D:lockscope', ns)[0].tag[len('{DAV:}'):],
-    }
-
-    # breakpoint()
-    # lockid = str(uuid.uuid1())
-
-    return lock
-
 class DPath:
     '''
     Class to parse webdav paths
     '''
-    def __init__(self, pathstr=''):
+    def __init__(self, path_string=''):
         # transform to list of strings
-        path = list(filter( lambda x:len(x)>0, pathstr.split('/') ))
+        self.path_string = path_string
+        path = list(filter( lambda x:len(x)>0, path_string.split('/') ))
         self.path = path
         if len(path) == 0:
             self.name = ''
@@ -143,21 +58,113 @@ class DPath:
             return self.__class__(self.path[idx])
         else:
             return self.path[idx]
+    def __truediv__(self, other):
+        return DPath(self.path_string+'/'+other)
     def __repr__(self):
         return f"DPath({self.href})"
 
 
+def propsRequestParse(xml):
+    ns = {'D': 'DAV:'}
+    root = ET.fromstring(xml)
+    if root.find('D:allprop', ns) is not None:
+        return 'allprop'
+    elif root.find('D:propname', ns) is not None:
+        return 'propname'
+    else:
+        props = []
+        for e in root.find('D:prop', ns):
+            # should only match {DAV:}tag format
+            props.append('D:'+e.tag[len('{DAV:}'):])
+        return props
+
+def propsResponse(G, path, depth, props):
+
+    if path.dotfile:
+        # Mac asks for a lot of hidden files, assumed to have been created
+        # by various versions of Mac filesystem, all start with "."
+        raise DavNotFound()
+
+    if len(path) == 0:
+        c = DBase(G)
+    elif path[0]=='Groups' and len(path)==1:
+        c = DGroups(G, path)
+    elif path[0]=='Groups' and len(path)==2:
+        c = DGroup(G, path)
+    elif path[0]=='Groups' and len(path)==3:
+        c = DFile(G, path)
+    elif path[0]=='Spaces' and len(path)==1:
+        c = DSpaces(G, path)
+    elif path[0]=='Spaces' and len(path)==2:
+        c = DSpace(G, path)
+    elif path[0]=='Spaces' and len(path)==3:
+        if len(path.ext) == 0:
+            c = DBox(G, path)
+        else:
+            c = DFile(G, path)
+    elif path[0]=='Spaces' and len(path)==4:
+        c = DFile(G, path)
+    else:
+        raise DavNotFound()
+
+    multi_status = c.multistatus(depth, props)
+    multi_status.set('xmlns:D', "DAV:")
+    xml_string = ET.tostring(multi_status, encoding='utf8')
+    return xml_string
+
+def getFileNode(G, path):
+    fnode = None
+
+    # MacOs tries to get a bunch of files starting with "._" we'll have none of it.
+    if path.dotfile:
+        raise DavNotFound()
+
+    # get file uid
+    muid = path.uid
+    if muid is None:
+        raise DavNotFound()
+    fnodes = G.getuidprefix(muid)
+    if len(fnodes) !=1 or fnodes[0]['kind'] != 'File':
+        raise DavNotFound()
+
+    return fnodes[0]
+
+
+def lockParse(xml):
+
+    ns = {'D': 'DAV:'}
+    root = ET.fromstring(xml)
+
+    lock = {
+        'owner': root.find('./D:owner/D:href', ns).text,
+        'type': root.find('./D:locktype', ns)[0].tag[len('{DAV:}'):],
+        'scope': root.find('./D:lockscope', ns)[0].tag[len('{DAV:}'):],
+    }
+
+    # breakpoint()
+    # lockid = str(uuid.uuid1())
+
+    return lock
+
+def filenameWithUid(fnode, dnode):
+    '''
+    Generate a filename that embeds a uid prefix
+    '''
+    muid = fnode.graph.uidprefix(fnode['uid'])
+    name = f"{dnode['citekey']} @{muid}@{fnode['ext']}"
+    return name
+
 class DBase:
-    def __init__(self, G, path=Path(), extra={}):
+    def __init__(self, G, path=DPath(), extra={}):
         self.G = G
         self.path = path
-        if len(path.name) == 0:
-            name = '/'
-        else:
-            name = path.name
+        # if len(path.name) == 0:
+        #     name = '/'
+        # else:
+        #     name = path.name
         self.props = {
             'D:creationdate':'2024-01-01T12:00Z',
-            'D:displayname':name,
+            'D:displayname':path.name,
             'D:resourcetype':ET.Element('D:collection'),
         }
 
@@ -173,10 +180,11 @@ class DBase:
 
         h = ET.SubElement(r, 'D:href')
         # path = self.path.copy()
-        if len(self.path.name) == 0:
-            h.text = '/'
-        else:
-            h.text = '/'+str(self.path)
+        h.text = self.path.name
+        # if len(self.path.name) == 0:
+        #     h.text = '/'
+        # else:
+        #     h.text = '/'+str(self.path)
 
         # Record if prop names requested
         propname = (props == 'D:propname')
@@ -225,11 +233,9 @@ class DBase:
         m = ET.Element('D:multistatus')
         # Add current element
         m.append(self.response(requested_props))
-        print(self.path)
         if depth == '1':
             # Add Children responses
             for c in self.getChildren():
-                print(c.path)
                 m.append(c.response(requested_props))
         return m
 
@@ -247,8 +253,6 @@ class DGroup(DGroups):
         if 'node' in extra:
             node = extra['node']
         else:
-            # name = path.name
-            # node = G.fetch('(n:Group)', WHERE='n.data.name = :name', name=name).one
             node = self.getWithName(path.name)
             if node is None:
                 raise DavNotFound()
@@ -271,12 +275,8 @@ class DGroup(DGroups):
         # Works only if there is at most 1 annotated version per file
         children = []
         for dnode in self.node.inN('n.kind = "Document"'):
-            files = []
             for fnode in dnode.outN('n.kind="File"'):
-                files.append(fnode)
-            for fnode in files:
-                name = f"{dnode['citekey']} {fnode['uid']}{fnode['ext']}"
-                children.append(DFile(self.G, path=self.path/name, extra={'fnode':fnode, 'dnode':dnode}))
+                children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
         return children
 
 class DSpaces(DBase):
@@ -305,12 +305,8 @@ class DSpace(DGroup):
             if 'box' in item:
                 boxuids.add(item['box'])
                 continue
-            # files = []
             for fnode in dnode.outN('n.kind="File"'):
-            #     files.append(fnode)
-            # for fnode in files:
-                name = f"{dnode['citekey']} {fnode['uid']}{fnode['ext']}"
-                children.append(DFile(self.G, path=self.path/name, extra={'fnode':fnode, 'dnode':dnode}))
+                children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
 
         # Collect boxnames, they may be non-unique so bunch them together
         boxnames = set()
@@ -332,7 +328,8 @@ class DBox(DBase):
         if 'snode' in extra:
             snode = extra['snode']
         else:
-            snode = self.G.fetch('(n:Space)', WHERE='n.data.name = :name', name=self.path.parent.name).one
+            # snode = self.G.fetch('(n:Space)', WHERE='n.data.name = :name', name=self.path.parent.name).one
+            snode = self.G.fetch('(n:Space)', WHERE='n.data.name = :name', name=self.path[-2]).one
             if snode is None:
                 raise DavNotFound()
 
@@ -354,10 +351,10 @@ class DBox(DBase):
         for uid,item in self.snode.get('nodes',{}).items():
             if 'box' in item and item['box'] in boxes and boxes[item['box']]['name'] == boxname:
                 dnode = self.G.getuid(uid)
-                if dnode is not None:
+                if dnode is not None and dnode['kind'] == 'Document':
+                    # (Not everything in a box is a Document)
                     for fnode in dnode.outN('n.kind="File"'):
-                        name = f"{dnode['citekey']} {fnode['uid']}{fnode['ext']}"
-                        children.append(DFile(self.G, path=self.path/name, extra={'fnode':fnode, 'dnode':dnode}))
+                        children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
 
         return children
 

@@ -1614,8 +1614,8 @@ async def webdav(request):
     # print('path_param', request.path_params['path'], Path(request.path_params['path']))
     # path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
     # Treat path as a regular file path
-    path = Path( request.path_params['path'] )
-    print('Path', path)
+    path = dav.DPath( request.path_params['path'] )
+    print('Path:', path)
     # print('headers', request.headers)
 
     try:
@@ -1636,9 +1636,20 @@ async def webdav(request):
 
         elif request.method=='PROPFIND':
             depth = request.headers.get('depth', 'infinity')
+            if depth == 'infinity':
+                # 403 Forbidden - A server MAY reject PROPFIND requests on collections
+                # with depth header of "Infinity", in which case it SHOULD use this
+                # error with the precondition code 'propfind-finite-depth' inside the
+                # error body
+                response = Response(
+                    status_code = 403, # Forbidden
+                    media_type = "text/plain",
+                    content = "propfind-finite-depth",
+                    )
+                return response
+
             body = await request.body()
             props = dav.propsRequestParse(body)
-            # breakpoint()
 
             xml_string = dav.propsResponse(G, path, depth, props)
 
