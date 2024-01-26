@@ -26,7 +26,7 @@ class DPath:
         path = list(filter( lambda x:len(x)>0, path_string.split('/') ))
         self.path = path
         if len(path) == 0:
-            self.name = ''
+            self.name = '/'
         else:
             self.name = path[-1]
 
@@ -47,9 +47,6 @@ class DPath:
         so = re.search(r'@([0-9A-Z]{4,25})@', self.name)
         if so:
             self.uid = so.group(1)
-
-        if self.name == '':
-            self.name = '/'
 
     def __len__(self):
         return len(self.path)
@@ -232,10 +229,12 @@ class DBase:
         '''
         m = ET.Element('D:multistatus')
         # Add current element
+        print(self.path)
         m.append(self.response(requested_props))
         if depth == '1':
             # Add Children responses
             for c in self.getChildren():
+                print(c.path)
                 m.append(c.response(requested_props))
         return m
 
