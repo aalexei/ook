@@ -2,7 +2,6 @@ import xml.etree.ElementTree as ET
 import time, datetime
 import urllib
 from . import ook
-from pathlib import Path
 import re
 
 class DavNotFound(Exception):
@@ -21,7 +20,7 @@ class DPath:
     Class to parse webdav paths
     '''
     def __init__(self, path_string=''):
-        # transform to list of strings
+        # Transform to list of strings
         self.path_string = path_string
         path = list(filter( lambda x:len(x)>0, path_string.split('/') ))
         self.path = path
@@ -116,7 +115,7 @@ def getFileNode(G, path):
     if path.dotfile:
         raise DavNotFound()
 
-    # get file uid
+    # Get file uid
     muid = path.uid
     if muid is None:
         raise DavNotFound()
@@ -155,10 +154,6 @@ class DBase:
     def __init__(self, G, path=DPath(), extra={}):
         self.G = G
         self.path = path
-        # if len(path.name) == 0:
-        #     name = '/'
-        # else:
-        #     name = path.name
         self.props = {
             'D:creationdate':'2024-01-01T12:00Z',
             'D:displayname':path.name,
@@ -166,7 +161,7 @@ class DBase:
         }
 
     def getChildren(self):
-        return [DGroups(self.G, Path('Groups')), DSpaces(self.G, Path('Spaces'))]
+        return [DGroups(self.G, DPath('Groups')), DSpaces(self.G, DPath('Spaces'))]
 
     def response(self, props):
         '''
@@ -176,12 +171,7 @@ class DBase:
         r = ET.Element('D:response')
 
         h = ET.SubElement(r, 'D:href')
-        # path = self.path.copy()
-        h.text = self.path.name
-        # if len(self.path.name) == 0:
-        #     h.text = '/'
-        # else:
-        #     h.text = '/'+str(self.path)
+        h.text = self.path.href
 
         # Record if prop names requested
         propname = (props == 'D:propname')
@@ -229,12 +219,10 @@ class DBase:
         '''
         m = ET.Element('D:multistatus')
         # Add current element
-        print(self.path)
         m.append(self.response(requested_props))
         if depth == '1':
             # Add Children responses
             for c in self.getChildren():
-                print(c.path)
                 m.append(c.response(requested_props))
         return m
 
@@ -402,8 +390,6 @@ class DFile(DBase):
         stats = {}
         ook.addFileStats(stats, apath)
 
-
-        # ts=datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
 
         # TODO generalise to a list of lockentries (can have multiple responses)
         lockentry = ET.Element('D:lockentry')
