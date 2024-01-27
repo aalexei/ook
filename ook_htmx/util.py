@@ -2,6 +2,15 @@
 from ook_core import ook
 import string
 
+def cleanTitle(text):
+    '''
+    strip out characters like "\n" that are problemeatic in labels and filenames
+    '''
+    punc = """ !"#$%&()*+,-./:;<=>?@[\]^_`{|}~."""
+    allowed = string.ascii_letters+string.digits+punc
+    return ''.join(x for x in text if x in allowed)
+
+
 def defaultItemLabel(n):
     '''
     Set the node labels
@@ -33,16 +42,6 @@ def defaultItemLabel(n):
         label = n['kind']
 
     return label
-
-def cleanTitle(text):
-    '''
-    strip out characters like "\n"
-    '''
-    # the ' character causes problems in title for some reason
-    # TODO maybe escape rather than filter? N.B html.escape removes spaces
-    punc = """ !"#$%&()*+,-./:;<=>?@[\]^_`{|}~."""
-    allowed = string.ascii_letters+string.digits+punc
-    return ''.join(x for x in text if x in allowed)
 
 class Link:
 

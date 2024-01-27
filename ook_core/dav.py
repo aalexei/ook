@@ -3,6 +3,7 @@ import time, datetime
 import urllib
 from . import ook
 import re
+import string
 
 class DavNotFound(Exception):
     pass
@@ -142,12 +143,23 @@ def lockParse(xml):
 
     return lock
 
+def cleanName(text):
+    '''
+    strip out characters like that are problemeatic in filenames
+    '''
+    punc = """ ()&+,-.;=[]^_{}~"""
+    allowed = string.ascii_letters+string.digits+punc
+    return ''.join(x for x in text if x in allowed)
+
 def filenameWithUid(fnode, dnode):
     '''
     Generate a filename that embeds a uid prefix
     '''
     muid = fnode.graph.uidprefix(fnode['uid'])
-    name = f"{dnode['citekey']} @{muid}@{fnode['ext']}"
+    title = cleanName(dnode.get('title','___'))
+    if len(title)>100:
+        title = title[:100]+'...'
+    name = f"{dnode['citekey']} {title} @{muid}@{fnode['ext']}"
     return name
 
 class DBase:

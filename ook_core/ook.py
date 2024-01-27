@@ -95,8 +95,6 @@ def humanSize(nbytes):
     f = ('%.1f' % nbytes).rstrip('0').rstrip('.')
     return '%s %s' % (f, suffixes[i])
 
-
-
 def hashFile(path, blocksize=1024 * 512):
     '''
     Compute BLAKE2b hash of file
