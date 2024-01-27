@@ -152,7 +152,9 @@ async def spaceView(request):
     runlayout = 'layout' in request.query_params
 
     # Collect data for cytoscape graph
-    opacity = {5:1.0, 4:0.9, 3:0.7, 2:0.6, 1:0.4, 0:0.2}
+    rat = {5:1.0, 4:0.95, 3:0.8, 2:0.7, 1:0.75, 0:0.5}
+    # rat = {5:5, 4:4, 3:3, 2:2, 1:1, 0:0}
+    # rat = {5:0, 4:0.05, 3:0.1, 2:0.2, 1:0.25, 0:0.3}
     nodes = current_space.get('nodes', dict())
     edges = current_space.get('edges', dict())
     boxes = current_space.get('boxes', dict())
@@ -166,7 +168,7 @@ async def spaceView(request):
                 'group':'nodes',
                 'id': d['uid'],
                 'kind': d['kind'],
-                'opacity': opacity[item.get('rating',0)],
+                'rat': rat[item.get('rating',0)],
                 'label': util.defaultItemLabel(item)
             }
             if 'box' in item and item['box'] in boxes:

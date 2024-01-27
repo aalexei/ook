@@ -163,9 +163,9 @@
 
      {'selector': 'node[kind != "box"]',
       'style': {'content': 'data(label)', 'font-size':4,
-                'width':'60px',
+                'width':'70px',
                 'text-wrap':'wrap',
-                'text-max-width':'50px',
+                'text-max-width':'60px',
                 'text-outline-width': 1,
                 'text-halign':'center',
                 'text-valign':'center'}},
@@ -173,8 +173,11 @@
      {'selector': 'node[kind="Document"]',
       'style': {'shape': 'round-rectangle',
                 'background-color':'#D6EED6',
-                'background-opacity': 'data(opacity)',
-                // 'text-opacity': 'data(opacity)',
+                'background-opacity': 'data(rat)',
+                'text-outline-width': 0,
+                // 'border-width':'data(rat)',
+                // 'border-color':'#A6BEA6',
+                //'text-opacity': 'data(opacity)',
                 // 'text-outline-opacity': 'data(opacity)',
                 'text-outline-color':'#D6EED6',
      }},
@@ -238,31 +241,33 @@
           'text-outline-color':'data(bgcolor)',
      }},
      {'selector': 'node[kind="box"]',
-         'style': {
-             'content': 'data(label)',
-             'font-size':8,
-             'width':null,
-             'height':null,
-             'shape': 'round-rectangle',
-             'padding': '10px',
-             // 'z-compound-depth': 'orphan',
-             'z-index': -1,
-             'text-wrap': 'wrap',
-             // 'text-max-width':null,
-             'text-outline-width': 0,
-             'text-halign':'center',
-             'text-valign':'center',
-             'background-color':'data(bgcolor)',
-             'background-opacity': 0.7,
-             //'text-outline-color':'#acc',
+      'style': {
+          'content': 'data(label)',
+          'font-size':8,
+          'width':null,
+          'height':null,
+          'shape': 'round-rectangle',
+          'padding': '10px',
+          // 'z-compound-depth': 'orphan',
+          'z-index': -1,
+          'width':'60px',
+          'text-max-width':'50px',
+          'text-wrap': 'wrap',
+          // 'text-max-width':null,
+          'text-outline-width': 0,
+          'text-halign':'center',
+          'text-valign':'center',
+          'background-color':'data(bgcolor)',
+          'background-opacity': 0.7,
+          //'text-outline-color':'#acc',
      }},
 
      {'selector': '.cdnd-grabbed-node',
-     'style': {'background-color': 'red',
+      'style': {'background-color': 'red',
      }},
      {'selector': '.cdnd-drop-target',
-     'style': {'border-color': 'red',
-     'border-style': 'dashed',
+      'style': {'border-color': 'red',
+                'border-style': 'dashed',
      }},
  ]
 
@@ -327,8 +332,8 @@
      // console.log(ev.target.data(), dropTarget.data());
  });
 
-     const spaceuid = "{{spaceuid}}";
-     // cy.on('tap', function(ev){
+ const spaceuid = "{{spaceuid}}";
+ // cy.on('tap', function(ev){
  //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
  //      htmx.trigger(htmx.find('body'), "tap", {'target':target});
  //      console.log('Emitted tap');
@@ -484,8 +489,8 @@
                // window.open("/pdf/"+ele.id(), '_top');
                if (iOS()) {
                    // Safari on iOS won't accept '_blank'
-          window.open("/view/"+ele.id(), '_top');
-      } else {
+                   window.open("/view/"+ele.id(), '_top');
+               } else {
                    window.open("/view/"+ele.id(), '_blank');
                }
          }},
@@ -526,18 +531,18 @@
  cy.cxtmenu({
      selector: 'node[kind="box"]',
      commands: [
-              // Edit node
-     { content: 'Edit',
-       select: function(ele){
-           htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
-     }},
+         // Edit node
+         { content: 'Edit',
+           select: function(ele){
+               htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
+         }},
 
-     // Delete node
-     { content: 'Delete',
-       fillColor: 'rgba(200, 50, 50, 0.75)',
-       select: function(ele){
-           htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
-     }},
+         // Delete node
+         { content: 'Delete',
+           fillColor: 'rgba(200, 50, 50, 0.75)',
+           select: function(ele){
+               htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
+         }},
  ]});
 
  // Edge menu
