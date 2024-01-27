@@ -27,7 +27,7 @@ class OrgRoam(Eek):
             names2.append(f"{given} {name.get('family','')}")
         lnames = ', '.join(names2)
 
-        text = f"#+title: {ltitle}\n#+author: {lnames}\n#+description: {lref}\n\n"
+        text = f"#+title: {ltitle}\n#+author: {lnames}\n#+subtitle: {lref}\n\n"
         response = f'<pre>{text}</pre>'
 
         return response
