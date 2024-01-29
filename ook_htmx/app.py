@@ -247,6 +247,7 @@ async def spaceView(request):
         "zoom": current_space.get('zoom', 1.0),
         "spaceuid": current_space['uid'],
         "spacename": current_space['name'],
+        "space": current_space,
         "spaces": spaces,
         "stats": G.stats,
         "dbname": G.dbname,
@@ -530,6 +531,39 @@ async def spaceToggleItem(request):
     # actually if reselect it would update the detail
     return Response()
 
+@requires('authenticated', redirect='login')
+async def spaceBackground(request):
+
+    # uid = request.path_params['uid']
+    G = request.app.state.G
+
+    form = await request.form()
+    url = form.get('url','')
+    scale = float(form.get('scale', 1.0))
+    opacity = float(form.get('opacity',1.0))/100
+    space_id = form['spaceuid']
+
+    print(form)
+
+    space = G.getuid(space_id)
+
+    if space is not None:
+        if url=='':
+            # Remove background
+            for key in ['bgurl', 'bgscale', 'bgopacity']:
+                if key in space:
+                    del space[key]
+        else:
+            # Set background parameters
+            space['bgurl'] = url
+            space['bgscale'] = scale
+            space['bgopacity'] = opacity
+
+        space.save()
+
+    response = Response()
+    response.headers['HX-Refresh'] = 'true'
+    return response
 
 @requires('authenticated', redirect='login')
 async def ItemList(request):
@@ -1890,6 +1924,7 @@ routes = [
     Route('/x/space/{spaceuid}/boxitem', boxItem, methods=["POST"]),
     Route('/x/space/{spaceuid}/box', spaceBoxes, methods=["GET","POST"]),
     Route('/x/space/{spaceuid}/box/{boxuid}', spaceBoxes, methods=["GET","POST","PATCH"]),
+    Route('/x/space/background', spaceBackground, methods=["POST"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),

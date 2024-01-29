@@ -103,6 +103,20 @@
         <input type="checkbox" checked="checked" class="checkbox" />
     </label>
     </div>
+    <div class="divider">Background</div>
+    <form hx-post="/x/space/background" method="POST">
+        <div class="flex flex-row">
+            <input type="text" name="url" placeholder="URL" value="{{ space.get('bgurl','') }}" class="input input-xs w-full" />
+            <button class="btn btn-xs">Set</button>
+        </div>
+        <div class="flex flex-row items-center">
+            <input type="hidden" name="spaceuid" value="{% if spaceuid != None%}{{spaceuid}}{% endif %}" />
+            <label class="label text-sm">Scale</label>
+            <input type="number" name="scale" value="{{ space.get('bgscale', 1.0) }}" size="3" class="input input-xs w-1/2" />
+            <label class="label text-sm">Opacity</label>
+            <input type="range" name="opacity" min="0" max="100" value="{{ space.get('bgopacity',1)*100 }}" class="range range-xs" />
+        </div>
+        </form>
     <div class="divider">Stats</div>
     <div class="stats shadow-md">
         <div class="stat">
@@ -283,8 +297,8 @@
      layout: {name: 'preset', fit:false, zoom: {{ zoom }}, pan: {{ pan | safe }} },
  });
 
+ {% if 'bgurl' in space %}
  const layer = cy.cyCanvas({zIndex: -1});
- // const layer = cy.cyCanvas();
  const canvas = layer.getCanvas();
  const ctx = canvas.getContext('2d');
 
@@ -296,14 +310,18 @@
          layer.setTransform(ctx);
 
          // ctx.save();
-         ctx.drawImage(background, -background.width/2, -background.height/2);
+         const scale = {{ space['bgscale'] }};
+         const width = background.width*scale;
+         const height = background.height*scale;
+         ctx.drawImage(background, -width/2, -height/2, width, height);
          console.log(background.width);
+         ctx.globalAlpha = {{ space['bgopacity'] }};
          //ctx.restore();
      });
  };
 
- background.src = "/static/img/tree.svg";
-
+ background.src = "{{ space['bgurl']|safe }}";
+{% endif %}
 
  const cdnd = cy.compoundDragAndDrop({
      // grabbedNode: node => true,
