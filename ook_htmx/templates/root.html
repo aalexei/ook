@@ -88,21 +88,16 @@
         {% endif %}
         {% endfor %}
     </ul>
-    <div class="divider">Reveal includes</div>
-    <div class="form-control">
-        <label class="label cursor-pointer">
-        <span class="label-text">Citation</span>
-        <input type="checkbox" checked="checked" class="checkbox" />
-    </label>
-    <label class="label cursor-pointer">
-        <span class="label-text">Grouping</span>
-        <input type="checkbox" checked="checked" class="checkbox" />
-    </label>
-    <label class="label cursor-pointer">
-        <span class="label-text">Rest</span>
-        <input type="checkbox" checked="checked" class="checkbox" />
-    </label>
-    </div>
+    <div class="divider">Expand only</div>
+    <form hx-post="/x/space/settings" method="POST" class="" hx-trigger="change" hx-swap="none">
+        <input type="hidden" name="spaceuid" value="{% if spaceuid != None%}{{spaceuid}}{% endif %}" />
+        <label class="label cursor-pointer text-sm">Citation
+            <input name="showcite" type="checkbox" {% if 'showcite' in space %}checked="checked"{% endif %} class="checkbox" />
+        </label>
+        <label class="label cursor-pointer text-sm">Grouping
+            <input name="showgroup" type="checkbox" {% if 'showgroup' in space %}checked="checked"{% endif %} class="checkbox" />
+        </label>
+    </form>
     <div class="divider">Background</div>
     <form hx-post="/x/space/background" method="POST">
         <div class="flex flex-row">
@@ -493,7 +488,7 @@
      }},
  ];
 
- const menu_reveal = { content: 'Reveal',
+ const menu_reveal = { content: 'Expand',
                        select: async function(ele){
                            // TODO should be called nn? Nearest Neighbours?
                            let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
@@ -634,7 +629,7 @@
          }},
 
          // Reveal selected nodes
-         { content: 'Reveal',
+         { content: 'Expand',
            // remove element from graph
            select: async function(ele){
                let selected = cy.elements(':selected');

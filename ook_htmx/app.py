@@ -543,8 +543,6 @@ async def spaceBackground(request):
     opacity = float(form.get('opacity',1.0))/100
     space_id = form['spaceuid']
 
-    print(form)
-
     space = G.getuid(space_id)
 
     if space is not None:
@@ -563,6 +561,38 @@ async def spaceBackground(request):
 
     response = Response()
     response.headers['HX-Refresh'] = 'true'
+    return response
+
+@requires('authenticated', redirect='login')
+async def spaceSettings(request):
+
+    G = request.app.state.G
+
+    form = await request.form()
+    space_id = form['spaceuid']
+
+    space = G.getuid(space_id)
+
+    if space is not None:
+        # TODO this is to reverse bad decision
+        if 'showrest' in space:
+            del space['showrest']
+
+        if 'showcite' in form:
+            space['showcite'] = True
+        else:
+            if 'showcite' in space:
+                del space['showcite']
+
+        if 'showgroup' in form:
+            space['showgroup'] = True
+        else:
+            if 'showgroup' in space:
+                del space['showgroup']
+
+        space.save()
+
+    response = Response()
     return response
 
 @requires('authenticated', redirect='login')
@@ -1358,11 +1388,16 @@ async def expand(request):
     nodes = space['nodes']
     edges = space['edges']
 
+    # expand all edges if not filtered
+    showall = ('showgroup' not in space and 'showcite' not in space)
+
     for e in node.inE():
-        addEdgeAndNode(e, e.start, elements, nodes, edges)
+        if showall or ('showgroup' in space and e['kind'] == 'In') or ('showcite' in space and e['kind'] == 'Cite'):
+            addEdgeAndNode(e, e.start, elements, nodes, edges)
 
     for e in node.outE():
-        addEdgeAndNode(e, e.end, elements, nodes, edges)
+        if showall or ('showgroup' in space and e['kind'] == 'In') or ('showcite' in space and e['kind'] == 'Cite'):
+            addEdgeAndNode(e, e.end, elements, nodes, edges)
 
     space['nodes'] = nodes
     space['edges'] = edges
@@ -1925,6 +1960,7 @@ routes = [
     Route('/x/space/{spaceuid}/box', spaceBoxes, methods=["GET","POST"]),
     Route('/x/space/{spaceuid}/box/{boxuid}', spaceBoxes, methods=["GET","POST","PATCH"]),
     Route('/x/space/background', spaceBackground, methods=["POST"]),
+    Route('/x/space/settings', spaceSettings, methods=["POST"]),
     Route('/x/items/change', ItemListChange, methods=["POST"]),
     Route('/x/items/', ItemList, methods=["POST"]),
     Route('/x/rating', setRating, methods=["GET","POST"]),
