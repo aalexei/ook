@@ -540,7 +540,7 @@ async def spaceBackground(request):
     form = await request.form()
     url = form.get('url','')
     scale = float(form.get('scale', 1.0))
-    opacity = float(form.get('opacity',1.0))/100
+    opacity = float(form.get('opacity',1.0))
     space_id = form['spaceuid']
 
     space = G.getuid(space_id)
