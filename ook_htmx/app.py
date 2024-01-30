@@ -534,7 +534,6 @@ async def spaceToggleItem(request):
 @requires('authenticated', redirect='login')
 async def spaceBackground(request):
 
-    # uid = request.path_params['uid']
     G = request.app.state.G
 
     form = await request.form()
@@ -1007,14 +1006,8 @@ async def annotateEdit(request):
     uid = request.path_params.get('uid', None)
     item = G.getuid(uid)
 
-    # annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
-    # folders = set()
-    # for an in annots:
-    #     folders.add(an['annotate'])
-
     if request.method == 'GET':
         # Get list of all current annotation folders
-
         context = {
             "request": request,
             "item": item,
@@ -1108,11 +1101,6 @@ async def groupsEdit(request):
     G = request.app.state.G
     uid = request.path_params.get('uid', None)
     item = G.getuid(uid)
-
-    # annots = G.fetch('[n:Document]', WHERE='n.data.annotate IS NOT NULL')
-    # folders = set()
-    # for an in annots:
-    #     folders.add(an['annotate'])
 
     if request.method == 'GET':
         context = {
@@ -1312,7 +1300,6 @@ async def boxItem(request):
     space = G.getuid(space_uid)
 
     form = await request.form()
-    # print(form)
 
     action = form.get('action')
     item_uid = form.get('item')
@@ -1329,7 +1316,6 @@ async def boxItem(request):
         space.save()
 
     response = Response()
-    # response.headers['HX-Refresh'] = 'true'
     return response
 
 
@@ -1572,7 +1558,6 @@ async def PDFsave(request):
     fpath = G.filepath(fnode)
 
     fp = fpath.open('wb')
-    # fp = Path('/tmp/test.pdf').open('wb')
     content = base64.b64decode(form['file_content'])
     fp.write(content)
     fp.close()
@@ -1634,7 +1619,6 @@ async def viewCitekey(request):
     scratch.save()
 
     response = RedirectResponse(url='/space/?layout', status_code=303)
-    # response = Response()
     response.headers['HX-Replace-Url'] = '/space/'
     return response
 
@@ -1679,14 +1663,11 @@ async def webdav(request):
                     },
                 )
     G = request.app.state.G
-    print('-'*30)
-    print('Method:', request.method)
+    # print('-'*30)
+    # print('Method:', request.method)
 
-    # print('path_param', request.path_params['path'], Path(request.path_params['path']))
-    # path = list(filter( lambda x:len(x)>0, request.path_params.get('path','').split('/') ))
-    # Treat path as a regular file path
     path = dav.DPath( request.path_params['path'] )
-    print('Path:', path)
+    # print('Path:', path)
     # print('headers', request.headers)
 
     try:
@@ -1729,14 +1710,7 @@ async def webdav(request):
                 media_type = 'text/xml',
                 status_code = 207,
                 headers = {
-                    # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                    # 'Allow':'GET, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                    # 'Allow': 'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length': str(len(xml_string)),
-                    # 'X-Server-Copyright': 'Ook',
-                    # 'DAV':'1, 2',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                    # 'DAV': '1',  # OSX Finder needs Ver 2, if Ver 1 it's read only
-                    # 'MS-Author-Via': 'DAV', # required on Windows XP, others?
                     },
                 )
             return response
@@ -1794,11 +1768,11 @@ async def webdav(request):
 
             anode = fnode.outN('e.kind = "Annotated"').one
             if anode is None:
-                # create new annotated file
+                # Create new annotated file
                 logging.info("Creating new child annotated file")
 
                 fpath = G.filepath(fnode)
-                # first copy filenode under new uid
+                # First copy filenode under new uid
                 out = ook.addFile(G, fpath, allow_duplicates=True)
                 if out['status'] == 'error':
                     logging.warning("Unable to add annotation copy, error %s", out['error'])
@@ -1815,7 +1789,6 @@ async def webdav(request):
             fp = apath.open('wb')
             fp.write(content)
             fp.close()
-            # breakpoint()
 
             ook.addFileStats(anode, apath)
             anode.save()
@@ -1932,7 +1905,6 @@ exception_handlers = {
 
 routes = [
     Route("/", endpoint=root),
-    # Route("/{space}", endpoint=root),
     Route("/login", endpoint=login, methods=["GET","POST"]),
     Route("/logout", endpoint=logout),
     Route("/space/", endpoint=spaceView, methods=["GET","POST"]),
