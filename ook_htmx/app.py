@@ -36,8 +36,6 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, '..')
 from ook_core import ook, eek, files, parsing, bibtex, graphydb, dav
 import util
-#import jinja2
-
 
 # if set to an email it will login that user
 #AUTOLOGINUSER = None
@@ -47,28 +45,12 @@ AUTOLOGINUSER = "alexei@entropy.energy"
 logger = logging.getLogger()
 logger.setLevel(logging.DEBUG)
 
-# logger = logging.getLogger()
-# handler = logging.FileHandler('/tmp/ook.log')
-# formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
-# handler.setFormatter(formatter)
-# logger.addHandler(handler)
-
 templates = Jinja2Templates(directory='templates')
 templates.env.filters['humansize'] = ook.humanSize
 config = Config('.env')
 
-# spread when randomply placing content
+# Spread when randomply placing content
 initial_spread = 50
-
-
-# TODO is this class used anywhere?
-# class Space:
-
-#     def __init__(self, snode):
-#         self.snode = snode
-
-#     def getNodesEdges(self):
-#         pass
 
 def getSpace(G, username, space_name):
     # Get user
@@ -85,11 +67,6 @@ def getSpace(G, username, space_name):
 
 #@requires('authenticated', redirect='login')
 async def root(request):
-    #response = Response()
-    #response.headers['HX-Redirect'] = '/space/'
-    # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
-    #return response
-
     return RedirectResponse(url='/space/', status_code=301)
 
 @requires('authenticated', redirect='login')
@@ -180,7 +157,7 @@ async def spaceView(request):
                 used_boxes.add(d['box'])
             elements.append({'data': data, 'position': {'x': p[0], 'y': p[1]}})
         else:
-            # uid is not longer in graph
+            # UID is not longer in graph
             del nodes[d['uid']]
             content_changed = True
 
@@ -198,7 +175,7 @@ async def spaceView(request):
             }
             elements.append({'data': data})
         else:
-            # uid is not longer in graph
+            # UID is not longer in graph
             del edges[d['uid']]
             content_changed = True
 
@@ -208,7 +185,6 @@ async def spaceView(request):
             'id': d['uid'],
             'kind': 'box',
             'label': d['name'],
-            # 'grabby': d['grabby'],
             'bgcolor': d['bgcolor'],
         }
         if d['uid'] in used_boxes:
@@ -231,14 +207,6 @@ async def spaceView(request):
         current_space['boxes'] = boxes
         logging.info("Saving updates to space")
         current_space.save()
-
-    # Try out compound nodes with named parents
-    # elements.append({'selectable': False, 'data': {
-    #     'label':'Test label\n(to play)',
-    #     'group':'nodes',
-    #     'kind':'box',
-    #     'id':'b2',
-    # }})
 
     context = {
         "request": request,
@@ -320,14 +288,14 @@ async def positionUpdate(request):
     for d in data.get('nodes', []):
         if d['uid'] in nodes:
             nodes[d['uid']]['pos'] = (d['x'], d['y'])
-    # this will tag the nodes as changing
+    # This will tag the nodes as changing
     space['nodes'] = nodes
 
     boxes = space.get('boxes',{})
     for d in data.get('nodes', []):
         if d['uid'] in boxes:
             boxes[d['uid']]['pos'] = (d['x'], d['y'])
-    # this will tag the boxes as changing
+    # This will tag the boxes as changing
     space['boxes'] = boxes
 
     if 'pan' in data:
@@ -347,8 +315,6 @@ async def spaceControlView(request):
     space = getSpace(G, request.user.username, space_name)
     # TODO check authorisation
 
-    #space = G.getuid(uid)
-    # return HTMLResponse(f"<b>{space['name']}</b>")
     context = {
         "request": request,
         "spacename": space['name'],
@@ -360,17 +326,11 @@ async def spaceControlView(request):
 async def spaceControlNewName(request):
 
     uid = request.path_params.get('spaceuid','')
-    #G = request.app.state.G
 
     # TODO check authorisation
 
-    #print('uid:',uid)
-    #space = G.getuid(uid)
-    # return HTMLResponse(f"<b>{space['name']}</b>")
     context = {
         "request": request,
-    #    "spacename": space['name'],
-        #"spaceid": space['uid'],
         "spaceuid": uid,
     }
     return templates.TemplateResponse("space_edit.html", context)
@@ -378,7 +338,6 @@ async def spaceControlNewName(request):
 @requires('authenticated', redirect='login')
 async def spaceControlCreate(request):
 
-    # uid = request.path_params['uid']
     G = request.app.state.G
 
     form = await request.form()
@@ -403,7 +362,6 @@ async def spaceControlCreate(request):
         new_space['boxes'] = dict()
 
     # Get user
-
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                    email=request.user.username).one
 
@@ -413,19 +371,8 @@ async def spaceControlCreate(request):
     new_space.save()
     G.Edge(user, 'Has', new_space).save()
 
-    # TODO handle errors
-
-    # TODO redirect
-    # context = {
-    #     "request": request,
-    #     "spacename": new_space['name'],
-    #     "spaceid": new_space['uid'],
-    # }
-    # return templates.TemplateResponse("space_view.html", context)
-
     response = Response()
     response.headers['HX-Redirect'] = '/space/'+new_name
-    # response.headers['HX-Redirect'] = str(request.url_for(spaceView))
     return response
 
 
@@ -451,10 +398,6 @@ async def spaceHideItems(request):
     '''
     G = request.app.state.G
     form = await request.form()
-    # print(form)
-    # items = form.getlist('items')
-    # spaceuid = form['spaceuid']
-    # print('items:',form.getlist('items'))
     data = json.loads(form['data'])
     spaceuid = data['spaceuid']
     items = data['items']
@@ -510,15 +453,6 @@ async def spaceToggleItem(request):
         # Add item and edge? Which edge?
         print('Add item')
         pass
-
-    # content = space['content']
-    # changed = False
-    # for uid in items:
-    #     # remove item from space and all edges
-    #     for item in list(content.values()):
-    #         if item['uid']==uid or item.get('source')==uid or item.get('target')==uid:
-    #             del content[item['uid']]
-    #             changed = True
 
     # Update space content
     if changed:
