@@ -297,22 +297,25 @@
  const canvas = layer.getCanvas();
  const ctx = canvas.getContext('2d');
 
+ function drawBg() {
+    // layer.resetTransform(ctx);
+    layer.clear(ctx);
+    layer.setTransform(ctx);
+
+    //ctx.save();
+    const scale = {{ space['bgscale'] }};
+    const width = background.width*scale;
+    const height = background.height*scale;
+    ctx.globalAlpha = {{ space['bgopacity'] }};
+    ctx.drawImage(background, -width/2, -height/2, width, height);
+    //ctx.restore();
+ };
  const background = new Image();
  background.onload = () => {
      cy.on("render cyCanvas.resize", function(evt) {
-         // layer.resetTransform(ctx);
-         layer.clear(ctx);
-         layer.setTransform(ctx);
-
-         // ctx.save();
-         const scale = {{ space['bgscale'] }};
-         const width = background.width*scale;
-         const height = background.height*scale;
-         ctx.drawImage(background, -width/2, -height/2, width, height);
-         console.log(background.width);
-         ctx.globalAlpha = {{ space['bgopacity'] }};
-         //ctx.restore();
+         drawBg();
      });
+     drawBg();
  };
 
  background.src = "{{ space['bgurl']|safe }}";
