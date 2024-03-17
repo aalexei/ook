@@ -136,7 +136,7 @@
          // console.log("ctr-wheel");
          var delta = Math.max(-1,Math.min(1,e.deltaY)); // cap the delta to [-1,1] for cross browser consistency
          var scale = cy.zoom();
-         scale -= delta * 0.03 * scale;
+         scale -= delta * 0.05 * scale;
          const rect = document.getElementById("cy").getBoundingClientRect();
          cy.zoom({level:scale, renderedPosition:{x:e.clientX-rect.left, y:e.clientY-rect.top}});
      } else {
