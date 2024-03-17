@@ -30,10 +30,13 @@
                 {% endif %}
             </td>
             <td>
+                <div class="flex flex-row">
+                <a href="/view/{{ item['uid'] }}" class="btn btn-ghost btn-xs" target="_blank">View</a>
                 <form action="/space/" method="post">
                     <input type="hidden" name="uids" value='[{"uid":"{{ item['uid'] }}"}]' />
                     <button type="submit" class="btn btn-ghost btn-xs">Scratch</button>
                 </form>
+                </div>
             </td>
         </tr>
         {% endfor %}
