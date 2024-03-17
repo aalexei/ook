@@ -32,7 +32,7 @@ def checksum(isbn):
             tot += w*int(isbn[i])
         r = (11 - tot%11)%11
 
-        c = str(r)
+        c = str(r).upper()
 
     return c
 

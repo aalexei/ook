@@ -193,3 +193,141 @@ for d in data:
 
 * TODO What are the official fields returned
 https://openlibrary.org/dev/docs/api/books
+
+
+* isbn parsing (done)
+
+#+BEGIN_SRC python :results output :session ook
+import re, ast
+
+from ook_core.parsing import SCHEMA, skipfields
+
+class EditValidateError(Exception):
+    pass
+
+def parse(text):
+    '''
+    Parse free-form text into fields and values
+    '''
+    fields={}
+    pieces=re.split(r'(@@\S+)', text)
+
+    while len(pieces)>0:
+        p1 = pieces.pop(0)
+        if not p1.startswith("@@"):
+            continue
+        key = p1[2:]
+        value = pieces.pop(0).strip()
+
+        # Skip evaluation for keys that should be strings but might be code
+        if key not in ['startpage', 'endpage', 'number', 'volume', 'isbn', 'issn']:
+            try:
+                value = ast.literal_eval(value)
+            except SyntaxError:
+                pass
+            except ValueError:
+                pass
+
+        fields[key]=value
+
+    if 'kind' not in fields:
+        raise EditValidateError('kind\n  field "kind" must be present')
+    kind = fields['kind']
+
+    if 'isbn' in fields:
+        fields['isbn'] = [f.strip() for f in fields['isbn'].split()]
+
+    for k in ['author','editor']:
+        if k in fields:
+            name_field = fields[k]
+            if not isinstance(name_field, list):
+                # this will fail validation see if just list
+                names = []
+                for name in re.split(r';|\band\b',name_field):
+                    # TODO prefix and suffix, Jr etc
+                    # TODO One name names - should end up in given
+                    if ',' in name:
+                        f,r = name.split(',')
+                        family = f.strip()
+                        given_tmp = r.split()
+                    else:
+                        bits=name.strip().split()
+                        family = bits[-1].strip()
+                        given_tmp = bits[0:-1]
+                    given = []
+                    for n in given_tmp:
+                        n = re.sub(r'\.','', n)
+                        given.append(n)
+                    d = {'given':given, 'family':family}
+                    names.append(d)
+                fields[k] = names
+
+    if kind in SCHEMA:
+        parsed = SCHEMA[kind](**fields)
+    else:
+        raise EditValidateError('kind\n  value of kind "{}" not recognised'.format(kind))
+
+    return parsed.dict(exclude_none=True)
+
+def unparse(data):
+    out=[]
+    for key,value in data.items():
+        if key in skipfields or key.startswith('var_'):
+            continue
+        if key=="isbn":
+            # isbn is a list of strings just add then as space delimited strings
+            out.append('@@isbn '+' '.join(value))
+        elif isinstance(value, str) and '\n' in value:
+            out.append('@@{}\n{}'.format(key, value))
+        else:
+            out.append('@@{} {}'.format(key, value))
+
+    return '\n'.join(out)
+
+
+#+END_SRC
+
+#+RESULTS:
+
+#+BEGIN_SRC python :results output :session ook
+print(d2.data)
+text=unparse(d2.data)
+print(text)
+print("\n")
+print(parse(text))
+#+END_SRC
+
+#+RESULTS:
+#+begin_example
+{'type': 'book', 'kind': 'Document', 'uid': 'KXYKZVQURO9RQ0C092J8GN023', 'ctime': 1438693373.0, 'mtime': 1679220043.653114, 'title': 'Linear Algebra Done Right', 'ookdev': {'source': 'preeook'}, 'var_ref': {'ref': '(2014)', 'name': 'Springer International Publishing', 'uid': '4BVGZVPWNI6RTAIDTXRDYSNZA', 'plain': 'Springer International Publishing (2014)'}, 'var_file': {'uid': 'FO0PU0ZBSCR4BOV6XKWECLDPN', 'pages': 352}, 'doi': '10.1007/978-3-319-11080-6', 'date': [2014, 11, 5], 'crossref': {'type': 'book', 'deposited': [2022, 1, 25], 'refs-out': 0, 'refs-in': 64}, 'issn': '0172-6056', 'isbn': ['9783319110790', '9783319110806'], 'url': 'http://dx.doi.org/10.1007/978-3-319-11080-6', 'source': {'type': 'publisher', 'name': 'Springer International Publishing', 'location': 'Cham'}, 'author': [{'family': 'Axler', 'given': ['Sheldon']}], 'urls': [{'url': 'https://link.springer.com/content/pdf/10.1007/978-3-319-11080-6.pdf', 'name': 'text-mining'}, {'url': 'https://link.springer.com/content/pdf/10.1007/978-3-319-11080-6', 'name': 'similarity-checking'}], 'citekey': '2014axlerLADR'}
+
+@@type book
+
+@@kind Document
+
+@@title Linear Algebra Done Right
+
+@@ookdev {'source': 'preeook'}
+
+@@doi 10.1007/978-3-319-11080-6
+
+@@date [2014, 11, 5]
+
+@@crossref {'type': 'book', 'deposited': [2022, 1, 25], 'refs-out': 0, 'refs-in': 64}
+
+@@issn 0172-6056
+
+@@isbn 9783319110790 9783319110806
+
+@@url http://dx.doi.org/10.1007/978-3-319-11080-6
+
+@@source {'type': 'publisher', 'name': 'Springer International Publishing', 'location': 'Cham'}
+
+@@author [{'family': 'Axler', 'given': ['Sheldon']}]
+
+@@urls [{'url': 'https://link.springer.com/content/pdf/10.1007/978-3-319-11080-6.pdf', 'name': 'text-mining'}, {'url': 'https://link.springer.com/content/pdf/10.1007/978-3-319-11080-6', 'name': 'similarity-checking'}]
+
+@@citekey 2014axlerLADR
+
+{'kind': 'Document', 'ookdev': {'source': 'preeook'}, 'type': 'book', 'source': {'type': 'publisher', 'name': 'Springer International Publishing', 'location': 'Cham'}, 'date': [2014, 11, 5], 'title': 'Linear Algebra Done Right', 'author': [{'given': ['Sheldon'], 'family': 'Axler'}], 'citekey': '2014axlerLADR', 'crossref': {'type': 'book', 'deposited': [2022, 1, 25], 'refs-out': 0, 'refs-in': 64}, 'doi': '10.1007/978-3-319-11080-6', 'issn': '0172-6056', 'urls': [{'url': 'https://link.springer.com/content/pdf/10.1007/978-3-319-11080-6.pdf', 'name': 'text-mining'}, {'url': 'https://link.springer.com/content/pdf/10.1007/978-3-319-11080-6', 'name': 'similarity-checking'}], 'url': 'http://dx.doi.org/10.1007/978-3-319-11080-6', 'isbn': ['9783319110790', '9783319110806']}
+#+end_example
