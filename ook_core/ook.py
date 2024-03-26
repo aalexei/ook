@@ -458,7 +458,7 @@ def getSpaces(user_node):
 
     if scratch is None:
         # Create scratch space
-        scratch = user_node.graph.Node('Space', name='', content=dict())
+        scratch = user_node.graph.Node('Space', name='', nodes={}, edges={}, boxes={})
         scratch.save()
         user_node.graph.Edge(user_node, 'Has', scratch).save()
 
