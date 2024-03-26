@@ -8,6 +8,8 @@ from ook_core.ook import OokGraph, addDocumentNodeFromFile, \
     matchPerson, matchSource, updatePostEdit
 from ook_core.eek import collectEeks
 from ook_core.graphydb import NSet, ESet
+from ook_htmx import security
+import getpass
 
 import logging
 
@@ -32,8 +34,22 @@ def createdb(path):
     # Make the database file structure
     path.mkdir()
     (path/"Files").mkdir()
+    (path/"INBOX").mkdir()
+    (path/"ANNOTATE").mkdir()
+    (path/"TRASH").mkdir()
     dbpath = Path(path)/"graph.db"
-    OokGraph(dbpath.as_posix())
+    G = OokGraph(dbpath.as_posix())
+
+    # Add user
+    name=input("Name: ")
+    email=input("Email: ")
+    passwd=getpass.getpass()
+    user = G.Node('User',
+            email=email,
+            name=name,
+            hashedpass = security.getPasswordHash(passwd),
+            disabled = False)
+    user.save()
 
 
 def info(path):
