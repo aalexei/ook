@@ -555,7 +555,7 @@ async def ItemList(request):
         else:
             # Perform query and order by last changed
             try:
-                nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.mtime DESC', LIMIT=200)
+                nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.ctime DESC', LIMIT=200)
             except apsw.SQLError as x:
                 logging.error(x)
                 error = str(x)
