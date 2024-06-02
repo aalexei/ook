@@ -37,9 +37,13 @@ sys.path.insert(0, '..')
 from ook_core import ook, eek, files, parsing, bibtex, graphydb, dav
 import util
 
+# TODO should move settings to a settings file
 # if set to an email it will login that user
 #AUTOLOGINUSER = None
 AUTOLOGINUSER = "alexei@entropy.energy"
+
+# If not none with export to bib file when there are document changes
+BIBFILE = '~/notes/bin/all.bib'
 
 # Application level logging?
 logger = logging.getLogger()
@@ -1894,10 +1898,17 @@ async def backgroundTasks(G):
     Periodically run background tasks in import docs and sync annotations
     '''
     while True:
-        await asyncio.sleep(20)
-        logging.info("Background tasks running...")
-        await files.syncAnnotations(G)
-        await files.scanInbox(G)
+        try:
+            await asyncio.sleep(20)
+            logging.info("Background tasks running...")
+            await files.syncAnnotations(G)
+            await files.scanInbox(G)
+            if BIBFILE is not None:
+                await files.generate_bibfile(G, BIBFILE)
+        except Exception as x:
+            # Id a background process fails it should not derail the rest
+            logging.error(x)
+            pass
 
 async def startBackground():
     '''

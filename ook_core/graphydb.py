@@ -736,6 +736,14 @@ class Graph:
 
         return S
 
+    def lastnodechange(self, kind="Document"):
+        '''
+        Return last modification time of node of particular kind
+        '''
+        cursor = self.cursor()
+        mtime = cursor.execute('SELECT mtime FROM nodes WHERE nodes.kind = ? ORDER BY mtime DESC LIMIT 1',[kind]).fetchone()[0]
+        return mtime
+
     def _parsechain(self, CHAIN, PARAM):
         '''
         Break down the chain of edges and nodes.
