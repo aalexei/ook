@@ -312,15 +312,16 @@ def parseBibTeXFile(filepath):
 
 
 # ------------------------------------------------------------------------------
+# N.B. Arxiv seems to use @misc if unpublished otherwise @article.
 typemap = {
     'book':'BOOK',
     'article':'ARTICLE',
-    'preprint':'ARTICLE',
+    'preprint':'MISC',
 }
 
 def toBibEntry(entry):
     '''
-    Convert a single entry to bibtex
+    Convert a single entry to bibtex. Only use data in item itself.
     '''
 
     out = ['@',typemap.get(entry['type'],'MISC'),'{',entry.get('citekey',''),',\n']
