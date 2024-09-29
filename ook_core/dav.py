@@ -105,8 +105,8 @@ def propsResponse(G, path, depth, props):
         raise DavNotFound()
 
     multi_status = c.multistatus(depth, props)
-    multi_status.set('xmlns:D', "DAV:")
-    xml_string = ET.tostring(multi_status, encoding='utf8')
+    multi_status.set('xmlns:D', 'DAV:')
+    xml_string = ET.tostring(multi_status, encoding='UTF-8', method='xml', xml_declaration=True)
     return xml_string
 
 def getFileNode(G, path):
