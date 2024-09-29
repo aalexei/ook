@@ -48,6 +48,11 @@ class DPath:
         if so:
             self.uid = so.group(1)
 
+        # Dav spec requires href for collections end with '/'
+        # Take anything with no . or uid as a collection
+        if self.uid is None and self.ext == '' and self.href[-1] != '/':
+            self.href += '/'
+
     def __len__(self):
         return len(self.path)
     def __getitem__(self, idx):
@@ -62,17 +67,18 @@ class DPath:
 
 
 def propsRequestParse(xml):
-    ns = {'D': 'DAV:'}
+    '''
+    ElementTree expands all namespaces to "{uri}tag" format, for webdav these will be "{DAV:}tag"
+    '''
     root = ET.fromstring(xml)
-    if root.find('D:allprop', ns) is not None:
+    if root.find('{DAV:}allprop') is not None:
         return 'allprop'
-    elif root.find('D:propname', ns) is not None:
+    elif root.find('{DAV:}propname') is not None:
         return 'propname'
     else:
         props = []
-        for e in root.find('D:prop', ns):
-            # should only match {DAV:}tag format
-            props.append('D:'+e.tag[len('{DAV:}'):])
+        for e in root.find('{DAV:}prop'):
+            props.append(e.tag)
         return props
 
 def propsResponse(G, path, depth, props):
@@ -105,8 +111,9 @@ def propsResponse(G, path, depth, props):
         raise DavNotFound()
 
     multi_status = c.multistatus(depth, props)
-    multi_status.set('xmlns:D', 'DAV:')
-    xml_string = ET.tostring(multi_status, encoding='UTF-8', method='xml', xml_declaration=True)
+    # multi_status.set('xmlns:D', 'DAV:')
+    # xml_string = ET.tostring(multi_status, encoding='UTF-8', method='xml', xml_declaration=True)
+    xml_string = ET.tostring(multi_status, xml_declaration=True, encoding="unicode", default_namespace="DAV:")
     return xml_string
 
 def getFileNode(G, path):
@@ -129,13 +136,13 @@ def getFileNode(G, path):
 
 def lockParse(xml):
 
-    ns = {'D': 'DAV:'}
+    # ns = {'D': 'DAV:'}
     root = ET.fromstring(xml)
 
     lock = {
-        'owner': root.find('./D:owner/D:href', ns).text,
-        'type': root.find('./D:locktype', ns)[0].tag[len('{DAV:}'):],
-        'scope': root.find('./D:lockscope', ns)[0].tag[len('{DAV:}'):],
+        'owner': root.find('./{DAV:}owner/{DAV:}href', ns).text,
+        'type': root.find('./{DAV:}locktype', ns)[0].tag,
+        'scope': root.find('./{DAV:}lockscope', ns)[0].tag,
     }
 
     # breakpoint()
@@ -167,9 +174,11 @@ class DBase:
         self.G = G
         self.path = path
         self.props = {
-            'D:creationdate':'2024-01-01T12:00Z',
-            'D:displayname':path.name,
-            'D:resourcetype':ET.Element('D:collection'),
+            '{DAV:}creationdate':'2024-01-01T12:00Z',
+            '{DAV:}getlastmodified':'Mon, 01 Jan 2024 12:00:00 GMT',
+            '{DAV:}displayname':path.name,
+            '{DAV:}getcontentlength':'0',
+            '{DAV:}resourcetype':ET.Element('{DAV:}collection'),
         }
 
     def getChildren(self):
@@ -180,13 +189,13 @@ class DBase:
         Return response xml for prop
         props is either 'allprop', 'propname', or list of requested props
         '''
-        r = ET.Element('D:response')
+        r = ET.Element('{DAV:}response')
 
-        h = ET.SubElement(r, 'D:href')
+        h = ET.SubElement(r, '{DAV:}href')
         h.text = self.path.href
 
         # Record if prop names requested
-        propname = (props == 'D:propname')
+        propname = (props == '{DAV:}propname')
 
         allowed_props = set(self.props.keys())
         if props == 'allprop' or props == 'propname':
@@ -197,9 +206,10 @@ class DBase:
         # Allowed props
         props_y = props.intersection(allowed_props)
         if len(props_y)>0:
-            ps = ET.SubElement(r, 'D:propstat')
-            pr = ET.SubElement(ps, 'D:prop')
+            ps = ET.SubElement(r, '{DAV:}propstat')
+            pr = ET.SubElement(ps, '{DAV:}prop')
             if propname:
+                # Return just the propnames that are valid
                 for prop in props_y:
                       ET.SubElement(pr, prop)
             else:
@@ -210,17 +220,17 @@ class DBase:
                             ee.append(v)
                         else:
                             ee.text = v
-            st = ET.SubElement(ps, 'D:status')
+            st = ET.SubElement(ps, '{DAV:}status')
             st.text = 'HTTP/1.1 200 OK'
 
         # Disallowed props
         props_n = props.difference(allowed_props)
         if len(props_n)>0:
-            ps = ET.SubElement(r, 'D:propstat')
-            pr = ET.SubElement(ps, 'D:prop')
+            ps = ET.SubElement(r, '{DAV:}propstat')
+            pr = ET.SubElement(ps, '{DAV:}prop')
             for prop in props_n:
                 ET.SubElement(pr, prop)
-            st = ET.SubElement(ps, 'D:status')
+            st = ET.SubElement(ps, '{DAV:}status')
             st.text = 'HTTP/1.1 404 Not Found'
 
         return r
@@ -229,7 +239,7 @@ class DBase:
         '''
         Generate multistatus response for this element and possibly children
         '''
-        m = ET.Element('D:multistatus')
+        m = ET.Element('{DAV:}multistatus')
         # Add current element
         m.append(self.response(requested_props))
         if depth == '1':
@@ -259,10 +269,11 @@ class DGroup(DGroups):
         self.node = node
 
         self.props = {
-            'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(node['ctime'])),
-            'D:getlastmodified':rfc1123date(node['mtime']),
-            'D:displayname':node['name'],
-            'D:resourcetype':ET.Element('D:collection'),
+            '{DAV:}creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(node['ctime'])),
+            '{DAV:}getlastmodified':rfc1123date(node['mtime']),
+            '{DAV:}getcontentlength':'0',
+            '{DAV:}displayname':node['name'],
+            '{DAV:}resourcetype':ET.Element('{DAV:}collection'),
         }
 
     def getWithName(self, name):
@@ -335,10 +346,10 @@ class DBox(DBase):
         self.snode = snode
 
         self.props = {
-            'D:creationdate':'2024-01-01T00:00Z',
-            'D:displayname':path.name,
-            'D:resourcetype':ET.Element('D:collection'),
-            'D:getlastmodified':rfc1123date(snode['mtime']),
+            '{DAV:}creationdate':'2024-01-01T00:00Z',
+            '{DAV:}displayname':path.name,
+            '{DAV:}resourcetype':ET.Element('{DAV:}collection'),
+            '{DAV:}getlastmodified':rfc1123date(snode['mtime']),
         }
 
     def getChildren(self):
@@ -404,26 +415,25 @@ class DFile(DBase):
 
 
         # TODO generalise to a list of lockentries (can have multiple responses)
-        lockentry = ET.Element('D:lockentry')
-        lockscope = ET.SubElement(lockentry, 'D:lockscope')
-        ET.SubElement(lockscope, 'D:shared')
-        locktype = ET.SubElement(lockentry, 'D:locktype')
-        ET.SubElement(locktype, 'D:write')
+        lockentry = ET.Element('{DAV:}lockentry')
+        lockscope = ET.SubElement(lockentry, '{DAV:}lockscope')
+        ET.SubElement(lockscope, '{DAV:}shared')
+        locktype = ET.SubElement(lockentry, '{DAV:}locktype')
+        ET.SubElement(locktype, '{DAV:}write')
 
         self.props = {
             # 'D:creationdate':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(fnode['ctime'])),
-            'D:creationdate':f'{year}-{month}-{day}T00:00:01Z',
+            '{DAV:}creationdate':f'{year}-{month}-{day}T00:00:01Z',
             # 'D:getlastmodified':f'{year}-{month}-{day}T00:00:01Z',
             # 'D:getlastmodified':ts.strftime('%a, %d %b %Y %H:%M:%S GMT'),
-            'D:getlastmodified':rfc1123date(stats['mtime']),
-            # 'D:getcontentlength':str(size),
-            'D:getcontentlength':str(stats['size']),
-            'D:displayname':self.path.name,
-            # 'D:resourcetype':mime,
-            'D:resourcetype':stats['mime_type'],
-            'D:supportedlock':lockentry,
-            'D:lockdiscovery':'',
-            'D:getetag':stats['blake2b'],
+            '{DAV:}getlastmodified':rfc1123date(stats['mtime']),
+            '{DAV:}getcontentlength':str(stats['size']),
+            '{DAV:}displayname':self.path.name,
+            '{DAV:}resourcetype':None,
+            '{DAV:}getcontenttype':stats['mime_type'],
+            '{DAV:}supportedlock':lockentry,
+            '{DAV:}lockdiscovery':'',
+            '{DAV:}getetag':stats['blake2b'],
         }
     def getChildren(self):
         return []

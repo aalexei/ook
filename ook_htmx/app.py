@@ -42,7 +42,7 @@ import util
 #AUTOLOGINUSER = None
 AUTOLOGINUSER = "alexei@entropy.energy"
 
-# If not none with export to bib file when there are document changes
+# If not none, will export to bib file when there are document changes
 BIBFILE = '~/notes/bin/all.bib'
 
 # Application level logging?
@@ -1506,6 +1506,7 @@ async def PDFsave(request):
 
     ook.updatePostEdit(fnode)
 
+    dnode = ook.getDocumentFromNode(fnode)
     if 'annotate' in dnode:
         # Update from shared annottated version
         files.pushAnnotated(dnode)
@@ -1680,7 +1681,7 @@ async def webdav(request):
             lock = dav.lockParse(body)
             lockid = str(uuid.uuid1())
             clientid = lock['owner']
-            retstr = '<?xml version="1.0" encoding="utf-8" ?>\n<D:prop xmlns:D="DAV:">\n<D:lockdiscovery>\n<D:activelock>\n<D:locktype><D:write/></D:locktype>\n<D:lockscope><D:exclusive/></D:lockscope>\n<D:depth>Infinity</D:depth>\n<D:owner>\n<D:href>'+clientid+'</D:href>\n</D:owner>\n<D:timeout>Infinite</D:timeout>\n<D:locktoken><D:href>opaquelocktoken:'+lockid+'</D:href></D:locktoken>\n</D:activelock>\n</D:lockdiscovery>\n</D:prop>\n'
+            retstr = '<?xml version="1.0" encoding="UTF-8" ?>\n<D:prop xmlns:D="DAV:">\n<D:lockdiscovery>\n<D:activelock>\n<D:locktype><D:write/></D:locktype>\n<D:lockscope><D:exclusive/></D:lockscope>\n<D:depth>Infinity</D:depth>\n<D:owner>\n<D:href>'+clientid+'</D:href>\n</D:owner>\n<D:timeout>Infinite</D:timeout>\n<D:locktoken><D:href>opaquelocktoken:'+lockid+'</D:href></D:locktoken>\n</D:activelock>\n</D:lockdiscovery>\n</D:prop>\n'
 
             return Response(
                 content = retstr,
@@ -1946,7 +1947,8 @@ if __name__ == "__main__":
     app.state.G = G
 
     # uvicorn.run(app, host='0.0.0.0', port=8888)
-    uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile="localhost.key", ssl_certfile="localhost.crt")
+    # uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile="localhost.key", ssl_certfile="localhost.crt")
+    uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile="zt1_entropy_energy.key", ssl_certfile="zt1_entropy_energy.crt")
     # create self-signed certificate with
     # openssl req -x509 -sha256 -nodes -newkey rsa:2048 -days 365 -keyout localhost.key -out localhost.crt
 
