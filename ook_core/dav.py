@@ -4,6 +4,7 @@ import urllib
 from . import ook
 import re
 import string
+import urllib.parse
 
 class DavNotFound(Exception):
     pass
@@ -192,7 +193,7 @@ class DBase:
         r = ET.Element('{DAV:}response')
 
         h = ET.SubElement(r, '{DAV:}href')
-        h.text = self.path.href
+        h.text = urllib.parse.quote(self.path.href)
 
         # Record if prop names requested
         propname = (props == '{DAV:}propname')
