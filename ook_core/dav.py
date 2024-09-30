@@ -275,6 +275,7 @@ class DGroup(DGroups):
             '{DAV:}getcontentlength':'0',
             '{DAV:}displayname':node['name'],
             '{DAV:}resourcetype':ET.Element('{DAV:}collection'),
+            '{DAV:}getetag':f'"{node["uid"]}-{node["mtime"]}"', # etags have to be quoted strings
         }
 
     def getWithName(self, name):
@@ -351,6 +352,7 @@ class DBox(DBase):
             '{DAV:}displayname':path.name,
             '{DAV:}resourcetype':ET.Element('{DAV:}collection'),
             '{DAV:}getlastmodified':rfc1123date(snode['mtime']),
+            '{DAV:}getetag':f'"{snode["uid"]}-{snode["mtime"]}"', # etags have to be quoted strings
         }
 
     def getChildren(self):
@@ -434,7 +436,7 @@ class DFile(DBase):
             '{DAV:}getcontenttype':stats['mime_type'],
             '{DAV:}supportedlock':lockentry,
             '{DAV:}lockdiscovery':'',
-            '{DAV:}getetag':stats['blake2b'],
+            '{DAV:}getetag':f'"{stats["blake2b"]}"', # etags have to be quoted strings
         }
     def getChildren(self):
         return []
