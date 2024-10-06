@@ -1602,12 +1602,14 @@ async def webdav(request):
                     },
                 )
     G = request.app.state.G
-    # print('-'*30)
-    # print('Method:', request.method)
 
     path = dav.DPath( request.path_params['path'] )
-    # print('Path:', path)
-    # print('headers', request.headers)
+
+    # For debugging
+    print('-'*30)
+    print(request.path_params['path'])
+    print('* METHOD:', request.method, ' PATH:', path)
+    print('* HEADERS:', request.headers)
 
     try:
         if request.method=='OPTIONS':
@@ -1615,7 +1617,7 @@ async def webdav(request):
                 status_code = 200,
                 headers = {
                     # 'Allow':'GET, HEAD, POST, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
-                    'Allow':'GET, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
+                    'Allow':'GET, HEAD, PUT, OPTIONS, PROPFIND, LOCK, UNLOCK',
                     # 'Allow':'GET, HEAD, OPTIONS, PROPFIND',
                     'Content-length':'0',
                     'X-Server-Copyright':'Ook',
@@ -1640,40 +1642,36 @@ async def webdav(request):
                 return response
 
             body = await request.body()
+            print('* REQUEST:', body )
             props = dav.propsRequestParse(body)
-
             xml_string = dav.propsResponse(G, path, depth, props)
 
             response = Response(
                 content = xml_string,
-                media_type = 'text/xml',
+                media_type = 'application/xml; charset="utf-8"',
                 status_code = 207,
                 headers = {
                     'Content-length': str(len(xml_string)),
                     },
                 )
+            print("* RESPONSE:", response.body)
             return response
 
         elif request.method=='GET':
 
-            fnode = dav.getFileNode(G, path)
-            if fnode is None:
-                raise dav.DavNotFound()
+            fresponse = GET_response(G, path)
+            # print(fresponse.headers, fresponse.status_code, fresponse.send_header_only)
+            return fresponse
 
-            # See if there is an annotated version
-            annotated = fnode.outE('e.kind = "Annotated"').one
-            if annotated is not None:
-                fnode = annotated.end
 
-            full_path = G.filepath(fnode)
-            stat = full_path.stat()
-            size = stat.st_size
+        elif request.method=='HEAD':
 
-            return FileResponse(
-                path=full_path,
-                media_type=fnode['mime_type'],
-                filename=path.name,
-            )
+            fresponse = GET_response(G, path)
+            # fresponse.send_header_only = True
+            # TODO HEAD response might be automatic in Starlette?
+            return fresponse
+
+
 
         elif request.method=='LOCK':
             # pretend we've locked as not using locks yet
@@ -1681,11 +1679,15 @@ async def webdav(request):
             lock = dav.lockParse(body)
             lockid = str(uuid.uuid1())
             clientid = lock['owner']
+
             retstr = '<?xml version="1.0" encoding="UTF-8" ?>\n<D:prop xmlns:D="DAV:">\n<D:lockdiscovery>\n<D:activelock>\n<D:locktype><D:write/></D:locktype>\n<D:lockscope><D:exclusive/></D:lockscope>\n<D:depth>Infinity</D:depth>\n<D:owner>\n<D:href>'+clientid+'</D:href>\n</D:owner>\n<D:timeout>Infinite</D:timeout>\n<D:locktoken><D:href>opaquelocktoken:'+lockid+'</D:href></D:locktoken>\n</D:activelock>\n</D:lockdiscovery>\n</D:prop>\n'
+
+            print('* REQUEST:', body )
+            print('* RESPONSE:', retstr )
 
             return Response(
                 content = retstr,
-                media_type = 'text/xml',
+                media_type = 'application/xml; charset="utf-8"',
                 status_code=201,
                 headers = {
                     'Content-length':str(len(retstr)),
@@ -1747,8 +1749,33 @@ async def webdav(request):
         return Response(status_code=404)
     except dav.DavForbidden:
         return Response(status_code=403)
+    except dav.DavError:
+        return Response(status_code=500)
+    # except:
+    #     return Response(status_code=500)
 
+def GET_response(G, path):
+    '''
+    Common method to both GET and HEAD
+    '''
+    fnode = dav.getFileNode(G, path)
+    if fnode is None:
+        raise dav.DavNotFound()
 
+    # See if there is an annotated version
+    annotated = fnode.outE('e.kind = "Annotated"').one
+    if annotated is not None:
+        fnode = annotated.end
+
+    full_path = G.filepath(fnode)
+    stat = full_path.stat()
+    size = stat.st_size
+
+    return FileResponse(
+        path=full_path,
+        media_type=fnode['mime_type'],
+        filename=path.name,
+    )
 
 async def login(request):
     """

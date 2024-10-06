@@ -3,6 +3,7 @@ import time, datetime
 import urllib
 from . import ook
 import re
+import logging
 import string
 import urllib.parse
 
@@ -12,6 +13,8 @@ class DavNotFound(Exception):
 class DavForbidden(Exception):
     pass
 
+class DavError(Exception):
+    pass
 
 def rfc1123date(tstamp):
     return time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(tstamp))
@@ -31,7 +34,9 @@ class DPath:
         else:
             self.name = path[-1]
 
-        self.href = '/'+'/'.join(path)
+        # Dav spec allow for either fully qualified hrefs or relative starting with a "/"
+        # See 8.3 of http://www.webdav.org/specs/rfc4918.html
+        self.href = '/dav/'+'/'.join(path)
 
         self.dotfile = self.name.startswith('.')
 
@@ -71,7 +76,12 @@ def propsRequestParse(xml):
     '''
     ElementTree expands all namespaces to "{uri}tag" format, for webdav these will be "{DAV:}tag"
     '''
-    root = ET.fromstring(xml)
+    if len(xml)>0:
+        root = ET.fromstring(xml)
+    else:
+        # An empty PROPFIND request body must be treated as if it were an 'allprop' request
+        return 'allprop'
+
     if root.find('{DAV:}allprop') is not None:
         return 'allprop'
     elif root.find('{DAV:}propname') is not None:
@@ -174,12 +184,15 @@ class DBase:
     def __init__(self, G, path=DPath(), extra={}):
         self.G = G
         self.path = path
+        # for the fake directories generate a fake etag
+        #
         self.props = {
             '{DAV:}creationdate':'2024-01-01T12:00Z',
             '{DAV:}getlastmodified':'Mon, 01 Jan 2024 12:00:00 GMT',
             '{DAV:}displayname':path.name,
             '{DAV:}getcontentlength':'0',
             '{DAV:}resourcetype':ET.Element('{DAV:}collection'),
+            '{DAV:}getetag':f'"{path.name}"', # etags have to be quoted strings
         }
 
     def getChildren(self):
