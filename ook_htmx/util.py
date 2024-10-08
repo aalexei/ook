@@ -86,7 +86,7 @@ def inclusionFilter(filter_string, item_list, exclude_list=[]):
     filter_pieces = filter_string.split()
     for item in item_list:
         if item in exclude_list:
-            break
+            continue
         for f in filter_pieces:
             if f.lower() not in item.lower():
                 break

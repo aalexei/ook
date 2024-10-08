@@ -1014,6 +1014,7 @@ async def annotateFolders(request):
         exclude = []
 
     filtered_folders = util.inclusionFilter(filt, folders, exclude)
+    filtered_folders.sort()
 
     if len(filt)>0 and filt not in folders:
         new = filt
@@ -1066,7 +1067,7 @@ async def groupsEdit(request):
                     break
 
             if linked is not None:
-                # Group existed and is be delinked
+                # Group existed and is being delinked
                 logging.info(f'remove group "{group_name}" from {item["uid"]}')
                 es = item.outE('e.enduid == :enduid', enduid=linked['uid'])
                 if es is not None:
@@ -1110,6 +1111,7 @@ async def getGroups(request):
     existing_group_names = [g['name'] for g in existing_groups]
 
     filtered_groups = util.inclusionFilter(filt, group_names, existing_group_names)
+    filtered_groups.sort()
 
     if len(filt)>0 and filt not in group_names:
         new = filt
