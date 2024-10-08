@@ -30,7 +30,7 @@ class DPath:
         path = list(filter( lambda x:len(x)>0, path_string.split('/') ))
         self.path = path
         if len(path) == 0:
-            self.name = '/'
+            self.name = 'dav'
         else:
             self.name = path[-1]
 

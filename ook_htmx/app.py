@@ -1594,6 +1594,9 @@ async def getDetail(request):
 
 
 async def webdav(request):
+    '''
+    A WEBDAV server implementing a virtual filesystem
+    '''
     if not request.user.is_authenticated:
         return Response(
                 status_code = 401,
@@ -1606,10 +1609,10 @@ async def webdav(request):
     path = dav.DPath( request.path_params['path'] )
 
     # For debugging
-    print('-'*30)
-    print(request.path_params['path'])
-    print('* METHOD:', request.method, ' PATH:', path)
-    print('* HEADERS:', request.headers)
+    # print('-'*30)
+    # print(request.path_params['path'])
+    # print('* METHOD:', request.method, ' PATH:', path)
+    # print('* HEADERS:', request.headers)
 
     try:
         if request.method=='OPTIONS':
@@ -1642,7 +1645,7 @@ async def webdav(request):
                 return response
 
             body = await request.body()
-            print('* REQUEST:', body )
+            # print('* REQUEST:', body )
             props = dav.propsRequestParse(body)
             xml_string = dav.propsResponse(G, path, depth, props)
 
@@ -1654,7 +1657,7 @@ async def webdav(request):
                     'Content-length': str(len(xml_string)),
                     },
                 )
-            print("* RESPONSE:", response.body)
+            # print("* RESPONSE:", response.body)
             return response
 
         elif request.method=='GET':
@@ -1682,8 +1685,8 @@ async def webdav(request):
 
             retstr = '<?xml version="1.0" encoding="UTF-8" ?>\n<D:prop xmlns:D="DAV:">\n<D:lockdiscovery>\n<D:activelock>\n<D:locktype><D:write/></D:locktype>\n<D:lockscope><D:exclusive/></D:lockscope>\n<D:depth>Infinity</D:depth>\n<D:owner>\n<D:href>'+clientid+'</D:href>\n</D:owner>\n<D:timeout>Infinite</D:timeout>\n<D:locktoken><D:href>opaquelocktoken:'+lockid+'</D:href></D:locktoken>\n</D:activelock>\n</D:lockdiscovery>\n</D:prop>\n'
 
-            print('* REQUEST:', body )
-            print('* RESPONSE:', retstr )
+            # print('* REQUEST:', body )
+            # print('* RESPONSE:', retstr )
 
             return Response(
                 content = retstr,
