@@ -1,0 +1,4 @@
+
+npx tailwindcss -i ./input.css -o ./output.css --watch
+
+cp tailwind-daisy.css ../ook_htmx/static/css/
