@@ -262,6 +262,56 @@ async def detail(request):
 
 
 @requires('authenticated', redirect='login')
+async def listView(request):
+    """
+    A stream of items view
+    """
+    G = request.app.state.G
+    # Get user and requested space
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                   email=request.user.username).one
+
+    form = await request.form()
+    # space_name = form['spacename']
+    # G = request.app.state.G
+
+    error = None
+
+    items = []
+    query = form.get('query','ki:Document ')
+    if len(query.strip())==0:
+        # Get a list of recently changed documents
+        nodes = G.fetch("(n)", ORDER='n.data.ctime DESC', LIMIT=200)
+        # nodes, edges = ook.getRecentDocuments(G, include_groups=False)
+    else:
+        # Perform query and order by last changed
+        try:
+            nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.ctime DESC', LIMIT=200)
+        except apsw.SQLError as x:
+            logging.error(x)
+            error = str(x)
+            nodes = []
+
+    for node in nodes:
+        # node['_selected'] = node['uid'] in space['nodes']
+        items.append(node)
+
+    for item in items:
+        item['_icon'] = ook.getIcon(item)
+
+    context = {
+        "request": request,
+        "items": items,
+        "error": error,
+        "query": query,
+        "stats": G.stats,
+        "dbname": G.dbname,
+        "theme": user.get('theme','dark'),
+    }
+    return templates.TemplateResponse("list_view.html", context)
+
+
+@requires('authenticated', redirect='login')
 async def setRating(request):
 
     form = await request.form()
@@ -1886,6 +1936,7 @@ routes = [
     Route('/view/{uid}', endpoint=viewFile),
     Route('/citekey/{citekey}', endpoint=viewCitekey),
     Route('/detail/{citekey}', endpoint=getDetail),
+    Route('/list/', endpoint=listView, methods=["GET", "POST"]),
     Route('/x/detail', detail, methods=["GET","POST"]),
     Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
