@@ -36,21 +36,21 @@ document.addEventListener("keydown", handleShortcut);
 {% endif %}
 <!-- Search box -->
 <form action="/list" method="post">
-    <div class="flex flex-row gap-x-2 items-center p-2">
+    <div class="flex flex-row gap-x-2 items-center p-2 m-2">
         <input id="searchbox" type="text" name="query" placeholder="Filter" value="{{query}}" class="input input-bordered w-full" autofocus />
         <input name="search" value="Search" class="btn" type="submit" />
     </div>
 </form>
-<div id="results" class="overflow-x-auto h-full mt-4">
-<table class="table table-sm table-pin-rows table-zebra w-full mt-4">
+<div id="results" class="overflow-x-auto h-full m-2">
+<table class="table table-sm table-pin-rows table-zebra w-full">
     <tbody>
         {% for item in items %}
         <tr>
             <!-- Icon -->
-            <td class="w-14 min-w-14">
+            <td class="w-14">
                 <form><input name="uid" type="hidden" value="{{ item['uid'] }}" /></form>
-                <div class="flex-col items-center">
-                    <img src="/static/img/{{ item['_icon'] }}" class="w-14 self-center object-contain" />
+                <div class="flex flex-col items-center">
+                    <img src="/static/img/{{ item['_icon'] }}" class="w-14" />
                     <form action='/list' method="post"><input name="query" type="hidden" value="ki:{{ item['kind'] }}" />
                         <button class="btn btn-ghost btn-xs text-sm mt-2" >{{ item['kind'] }}</button>
                     </form>
@@ -61,7 +61,7 @@ document.addEventListener("keydown", handleShortcut);
                     <!-- Title line -->
                     <span class="text-xl italic text-primary">
                     {% if item['kind']=='Document' %}
-                        {{ item.get('title','?') }}
+                        <a href="/view/{{ item['uid'] }}" class="" target="_blank">{{ item.get('title','?') }}</a>
                     {% elif item['kind']=='Group' %}
                         {{ item.get('name','?') }}
                     {% elif item['kind']=='Source' %}
@@ -139,12 +139,11 @@ document.addEventListener("keydown", handleShortcut);
                     <div class="badge badge-ghost">
                         <a href="{{ item['url'] }}" class="url">URL</a>
                     </div>
-                    <a href="/view/{{ item['uid'] }}" class="btn btn-ghost btn-xs" target="_blank">View</a>
+                    {% endif %}
                     <form action="/space/" method="post">
                         <input type="hidden" name="uids" value='[{"uid":"{{ item['uid'] }}"}]' />
                         <button type="submit" class="btn btn-ghost btn-xs">Scratch</button>
                     </form>
-                    {% endif %}
                 </div>
             </div>
             </td>
