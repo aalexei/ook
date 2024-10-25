@@ -2,7 +2,7 @@
 import uvicorn
 import argparse, logging
 from pathlib import Path
-import sys, time, random, urllib
+import sys, time, random, urllib, re
 import tempfile
 import json
 import base64, uuid
@@ -278,32 +278,48 @@ async def listView(request):
     error = None
 
     items = []
-    query = form.get('query','ki:Document ')
-    if len(query.strip())==0:
-        # Get a list of recently changed documents
-        nodes = G.fetch("(n)", ORDER='n.data.ctime DESC', LIMIT=200)
-        # nodes, edges = ook.getRecentDocuments(G, include_groups=False)
+    query = form.get('query','so:year ki:Document ')
+
+    so = re.search(r'so:(\w+)', query)
+    if so:
+        order = so.group(1)
+        print(order)
+        query = re.sub(r'so:(\w+)','',query).strip()
     else:
-        # Perform query and order by last changed
-        try:
-            nodes = G.fetch("(n)", n_fts=query, ORDER='n.data.ctime DESC', LIMIT=200)
-        except apsw.SQLError as x:
-            logging.error(x)
-            error = str(x)
-            nodes = []
+        order = "year"
 
-    for node in nodes:
-        # node['_selected'] = node['uid'] in space['nodes']
-        items.append(node)
+    orders = {
+        'year':'json_extract(n.data,"$.date[0]") DESC',
+        'ryear':'json_extract(n.data,"$.date[0]") ASC',
+        'created':'n.data.ctime DESC',
+        'rcreated':'n.data.ctime ASC',
+        'modified':'n.data.mtime DESC',
+        'rmodified':'n.data.mtime ASC',
+        'rating':'n.data.rating DESC',
+        'rrating':'n.data.rating ASC',
+        }
 
-    for item in items:
-        item['_icon'] = ook.getIcon(item)
+    try:
+        ORDER = orders[order]
+
+        if len(query.strip())==0:
+            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=100)
+        else:
+            nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER, LIMIT=100)
+    except Exception as x:
+        logging.error(x)
+        error = str(x)
+        nodes = []
+
+    for n in nodes:
+        util.enhanceItem(n)
+        n['_icon'] = ook.getIcon(n)
 
     context = {
         "request": request,
-        "items": items,
+        "items": nodes,
         "error": error,
-        "query": query,
+        "query": f"so:{order} {query}",
         "stats": G.stats,
         "dbname": G.dbname,
         "theme": user.get('theme','dark'),
