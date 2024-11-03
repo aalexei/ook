@@ -283,7 +283,6 @@ async def listView(request):
     so = re.search(r'so:(\w+)', query)
     if so:
         order = so.group(1)
-        print(order)
         query = re.sub(r'so:(\w+)','',query).strip()
     else:
         order = "year"
@@ -1485,6 +1484,7 @@ async def viewFile(request):
             "fileName": name,
             "citekey": dnode.get('citekey','???'),
             "duid": dnode['uid'],
+            "dnode": dnode,
             "fuid": fnode['uid'],
             "dbname": G.dbname,
             "theme": theme,
@@ -1506,6 +1506,7 @@ async def viewFile(request):
             "fileName": name,
             "citekey": dnode.get('citekey','???'),
             "duid": dnode['uid'],
+            "dnode": dnode,
             "fuid": fnode['uid'],
             "APIKey": APIKey,
             "dbname": G.dbname,

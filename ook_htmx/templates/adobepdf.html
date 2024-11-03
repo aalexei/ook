@@ -1,6 +1,4 @@
-{% extends "uibase.html" %}
-
-{% block page_title %}{{ citekey }} ({{ dbname }}){% endblock %}
+{% extends "file.html" %}
 
 {% block head_end %}
 <script src="https://documentcloud.adobe.com/view-sdk/viewer.js"></script>
@@ -10,38 +8,6 @@
 {% block content %}
 <div class="split flex flex-col w-full h-full">
     <div id="adobe-dc-view"></div>
-</div>
-{% endblock %}
-
-
-{% block side %}
-<div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
-    <div class="text-lg text-accent-content bg-accent w-full italic p-2 rounded-box text-center">{{ dbname }}</div>
-    <div class="divider">Document</div>
-    <table class="p-2">
-        <tr>
-            <th>UID</th>
-            <td>
-                <span class="btn btn-xs badge shadow-md" onclick="navigator.clipboard.writeText('{{duid}}')"> {{duid}} </span>
-            </td>
-        </tr>
-        <tr>
-            <th>Citekey</th>
-            <td>
-                <span class="btn btn-xs badge shadow-md" onclick="navigator.clipboard.writeText('ook:{{citekey}}')"> {{citekey}} </span>
-            </td>
-        </tr>
-    </table>
-    <div class="divider">Actions</div>
-    <ul class="menu bg-base-100 text-base-content">
-        <!-- Sidebar content here -->
-        <li>
-            <form action="/space/" method="post">
-                <input type="hidden" name="uids" value='[{"uid":"{{duid}}"}]'>
-                <input type="submit" value="Scratch document" class="menu"/>
-            </form>
-        </li>
-    </ul>
 </div>
 {% endblock %}
 
