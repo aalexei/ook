@@ -118,6 +118,10 @@ def propsResponse(G, path, depth, props):
             c = DFile(G, path)
     elif path[0]=='Spaces' and len(path)==4:
         c = DFile(G, path)
+    elif path[0]=='Recent' and len(path)==1:
+        c = DRecent(G, path)
+    elif path[0]=='Recent' and len(path)==2:
+        c = DFile(G, path)
     else:
         raise DavNotFound()
 
@@ -185,7 +189,6 @@ class DBase:
         self.G = G
         self.path = path
         # for the fake directories generate a fake etag
-        #
         self.props = {
             '{DAV:}creationdate':'2024-01-01T12:00Z',
             '{DAV:}getlastmodified':'Mon, 01 Jan 2024 12:00:00 GMT',
@@ -196,7 +199,9 @@ class DBase:
         }
 
     def getChildren(self):
-        return [DGroups(self.G, DPath('Groups')), DSpaces(self.G, DPath('Spaces'))]
+        return [DGroups(self.G, DPath('Groups')),
+                DSpaces(self.G, DPath('Spaces')),
+                DRecent(self.G, DPath('Recent'))]
 
     def response(self, props):
         '''
@@ -382,6 +387,19 @@ class DBox(DBase):
                     for fnode in dnode.outN('n.kind="File"'):
                         children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
 
+        return children
+
+class DRecent(DBase):
+    def getChildren(self):
+        # These will be files
+        # Handle anotated/original division invisibly
+        # Works only if there is at most 1 annotated version per file
+        children = []
+        dnodes = self.G.fetch("(n:Document)", ORDER="n.data.mtime DESC", LIMIT=100)
+
+        for dnode in dnodes:
+            for fnode in dnode.outN('n.kind="File"'):
+                children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
         return children
 
 class DFile(DBase):

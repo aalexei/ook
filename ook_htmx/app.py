@@ -298,17 +298,33 @@ async def listView(request):
         'rrating':'n.data.rating ASC',
         }
 
+    so = re.search(r'ra:(\d+)', query)
+    if so:
+        rating = so.group(1)
+        query = re.sub(r'ra:(\d+)','',query).strip()
+    else:
+        rating=''
+
+
     try:
         ORDER = orders[order]
 
         if len(query.strip())==0:
-            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=100)
+            # nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=100)
+            nodes = G.fetch("(n)", ORDER=ORDER)
         else:
-            nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER, LIMIT=100)
+            # nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER, LIMIT=100)
+            nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER)
     except Exception as x:
         logging.error(x)
         error = str(x)
         nodes = []
+
+    if len(rating)>0:
+        nodes = [n for n in nodes if str(n.get('rating',0)) in rating]
+    # limit in python so rating filter works
+    nodes = nodes[:50]
+    # TODO also remove Space and User kinds
 
     for n in nodes:
         util.enhanceItem(n)
