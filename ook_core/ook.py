@@ -531,7 +531,9 @@ def matchPerson(graph, name):
 
     # now step through all authors till first exact match on given names
     for p in ps:
-        if p['given'] == name['given']:
+        if 'given' not in p and 'given' not in name:
+            return p
+        elif p.get('given','___X___') == name.get('given','___Y___'):
             # print('Exact match')
             return p
 
@@ -1461,7 +1463,7 @@ def ftsDocument(n):
         mime = fnode.get('mime_type','')
     data['mi'] = mime
     data['an'] = n.get('annotate','')
-    data['ra'] = str(n.get('rating',''))
+    data['ra'] = str(n.get('rating','0'))
     return data
 
 def ftsPerson(n):

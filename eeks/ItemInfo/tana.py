@@ -27,6 +27,6 @@ class Tana(Eek):
             names2.append(f"{given} {name.get('family','')}")
         lnames = ', '.join(names2)
 
-        response = f"{lnames}, <i>{ltitle}</i>, {lref}\n</br> {item.get('url','')}</br>ook://{item.get('citekey','')}"
+        response = f"<pre>%%tana%%<br/>- {item.get('citekey','???')} #ref<br/>  - Ook::ook://{item.get('citekey','???')}<br/>  - Link:: {item.get('url','')}<br/>  - <i>{ltitle}</i>, {lnames}, {lref}</pre>"
 
         return response
