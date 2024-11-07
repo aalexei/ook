@@ -120,7 +120,11 @@ def propsResponse(G, path, depth, props):
         c = DFile(G, path)
     elif path[0]=='Recent' and len(path)==1:
         c = DRecent(G, path)
-    elif path[0]=='Recent' and len(path)==2:
+    elif path[0]=='Created' and len(path)==1:
+        c = DCreated(G, path)
+    elif path[0]=='Modified' and len(path)==1:
+        c = DModified(G, path)
+    elif path[0] in ['Recent','Created','Modified'] and len(path)==2:
         c = DFile(G, path)
     else:
         raise DavNotFound()
@@ -201,7 +205,10 @@ class DBase:
     def getChildren(self):
         return [DGroups(self.G, DPath('Groups')),
                 DSpaces(self.G, DPath('Spaces')),
-                DRecent(self.G, DPath('Recent'))]
+                DRecent(self.G, DPath('Recent')),
+                DModified(self.G, DPath('Modified')),
+                DCreated(self.G, DPath('Created')),
+                ]
 
     def response(self, props):
         '''
@@ -310,6 +317,9 @@ class DGroup(DGroups):
         return children
 
 class DSpaces(DBase):
+    '''
+    List of Spaces
+    '''
     def getChildren(self):
         children = []
         for c in self.G.fetch('(n:Space)'):
@@ -317,6 +327,9 @@ class DSpaces(DBase):
         return children
 
 class DSpace(DGroup):
+    '''
+    Contents of Space: either Files or Boxes
+    '''
     def getWithName(self, name):
         return self.G.fetch('(n:Space)', WHERE='n.data.name = :name', name=name).one
 
@@ -352,6 +365,9 @@ class DSpace(DGroup):
 
 
 class DBox(DBase):
+    '''
+    A group within a space. Content of Files
+    '''
     def __init__(self, G, path, extra={}):
         self.G = G
         self.path = path
@@ -390,6 +406,32 @@ class DBox(DBase):
         return children
 
 class DRecent(DBase):
+    def getChildren(self):
+        # These will be files
+        # Handle anotated/original division invisibly
+        # Works only if there is at most 1 annotated version per file
+        children = []
+        dnodes = self.G.fetch("(n:Document)", ORDER='json_extract(n.data,"$.date[0]") DESC', LIMIT=100)
+
+        for dnode in dnodes:
+            for fnode in dnode.outN('n.kind="File"'):
+                children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
+        return children
+
+class DCreated(DBase):
+    def getChildren(self):
+        # These will be files
+        # Handle anotated/original division invisibly
+        # Works only if there is at most 1 annotated version per file
+        children = []
+        dnodes = self.G.fetch("(n:Document)", ORDER="n.data.ctime DESC", LIMIT=100)
+
+        for dnode in dnodes:
+            for fnode in dnode.outN('n.kind="File"'):
+                children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
+        return children
+
+class DModified(DBase):
     def getChildren(self):
         # These will be files
         # Handle anotated/original division invisibly
