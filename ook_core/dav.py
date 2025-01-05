@@ -19,6 +19,7 @@ class DavError(Exception):
 def rfc1123date(tstamp):
     return time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(tstamp))
 
+MAXRECENTFILES=50
 
 class DPath:
     '''
@@ -126,6 +127,8 @@ def propsResponse(G, path, depth, props):
         c = DModified(G, path)
     elif path[0] in ['Recent','Created','Modified'] and len(path)==2:
         c = DFile(G, path)
+    elif path[0]=='Inbox' and len(path)==1:
+        c = DInbox(G, path)
     else:
         raise DavNotFound()
 
@@ -203,7 +206,8 @@ class DBase:
         }
 
     def getChildren(self):
-        return [DGroups(self.G, DPath('Groups')),
+        return [DGroups(self.G, DPath('Inbox')),
+                DGroups(self.G, DPath('Groups')),
                 DSpaces(self.G, DPath('Spaces')),
                 DRecent(self.G, DPath('Recent')),
                 DModified(self.G, DPath('Modified')),
@@ -411,7 +415,7 @@ class DRecent(DBase):
         # Handle anotated/original division invisibly
         # Works only if there is at most 1 annotated version per file
         children = []
-        dnodes = self.G.fetch("(n:Document)", ORDER='json_extract(n.data,"$.date[0]") DESC', LIMIT=100)
+        dnodes = self.G.fetch("(n:Document)", ORDER='json_extract(n.data,"$.date[0]") DESC', LIMIT=MAXRECENTFILES)
 
         for dnode in dnodes:
             for fnode in dnode.outN('n.kind="File"'):
@@ -424,7 +428,7 @@ class DCreated(DBase):
         # Handle anotated/original division invisibly
         # Works only if there is at most 1 annotated version per file
         children = []
-        dnodes = self.G.fetch("(n:Document)", ORDER="n.data.ctime DESC", LIMIT=100)
+        dnodes = self.G.fetch("(n:Document)", ORDER="n.data.ctime DESC", LIMIT=MAXRECENTFILES)
 
         for dnode in dnodes:
             for fnode in dnode.outN('n.kind="File"'):
@@ -437,12 +441,16 @@ class DModified(DBase):
         # Handle anotated/original division invisibly
         # Works only if there is at most 1 annotated version per file
         children = []
-        dnodes = self.G.fetch("(n:Document)", ORDER="n.data.mtime DESC", LIMIT=100)
+        dnodes = self.G.fetch("(n:Document)", ORDER="n.data.mtime DESC", LIMIT=MAXRECENTFILES)
 
         for dnode in dnodes:
             for fnode in dnode.outN('n.kind="File"'):
                 children.append(DFile(self.G, path=self.path/filenameWithUid(fnode, dnode), extra={'fnode':fnode, 'dnode':dnode}))
         return children
+
+class DInbox(DBase):
+    def getChildren(self):
+        return []
 
 class DFile(DBase):
     def __init__(self, G, path, extra={}):
