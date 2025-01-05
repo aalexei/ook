@@ -203,7 +203,11 @@ async def generate_bibfile(G, bibpath):
     # Collect docs indexed by citekey
     ck_docs = {}
     for d in docs:
-        ck = d['citekey']
+        if 'citekey' not in d:
+            logging.warning('No citekey for %s', d['uid'])
+            continue
+        else:
+            ck = d['citekey']
         if '_' in ck:
             # Skip over docs with ill formed keys
             c[0] += 1
