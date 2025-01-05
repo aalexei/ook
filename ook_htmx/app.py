@@ -278,7 +278,7 @@ async def listView(request):
     error = None
 
     items = []
-    query = form.get('query','so:year ki:Document ')
+    query = form.get('query','so:created ki:Document ')
 
     so = re.search(r'so:(\w+)', query)
     if so:
@@ -1791,47 +1791,64 @@ async def webdav(request):
             )
 
         elif request.method=='PUT':
-            fnode = dav.getFileNode(G, path)
-            if fnode is None:
-                raise dav.DavNotFound()
+            if path[0] == 'Inbox':
+                # Files being added, write to INBOX dir and let periodic import handle it.
+                # TODO do we want to show th inbox files?
 
-            anode = fnode.outN('e.kind = "Annotated"').one
-            if anode is None:
-                # Create new annotated file
-                logging.info("Creating new child annotated file")
+                # Don't trust the supplied name
+                uniquename = graphydb.generateUUID()+Path(path[-1]).suffix
+                fpath = G.inboxpath/uniquename
+                logging.info("Adding file %s to %s", path[-1], fpath)
+                content = await request.body()
 
-                fpath = G.filepath(fnode)
-                # First copy filenode under new uid
-                out = ook.addFile(G, fpath, allow_duplicates=True)
-                if out['status'] == 'error':
-                    logging.warning("Unable to add annotation copy, error %s", out['error'])
-                    raise DavNotFound()
+                fp = fpath.open('wb')
+                fp.write(content)
+                fp.close()
 
-                anode = out['node']
-                G.Edge(fnode,'Annotated',anode).save()
+                return Response(status_code=201)
+            else:
+                # Annotated files being saved
+                fnode = dav.getFileNode(G, path)
+                if fnode is None:
+                    raise dav.DavNotFound()
+
+                anode = fnode.outN('e.kind = "Annotated"').one
+                if anode is None:
+                    # Create new annotated file
+                    logging.info("Creating new child annotated file")
+
+                    fpath = G.filepath(fnode)
+                    # First copy filenode under new uid
+                    out = ook.addFile(G, fpath, allow_duplicates=True)
+                    if out['status'] == 'error':
+                        logging.warning("Unable to add annotation copy, error %s", out['error'])
+                        raise DavNotFound()
+
+                    anode = out['node']
+                    G.Edge(fnode,'Annotated',anode).save()
 
 
-            apath = G.filepath(anode)
+                apath = G.filepath(anode)
 
-            content = await request.body()
+                content = await request.body()
 
-            fp = apath.open('wb')
-            fp.write(content)
-            fp.close()
+                fp = apath.open('wb')
+                fp.write(content)
+                fp.close()
 
-            ook.addFileStats(anode, apath)
-            anode.save()
+                ook.addFileStats(anode, apath)
+                anode.save()
 
-            ook.updatePostEdit(anode)
+                ook.updatePostEdit(anode)
 
-            dnode = ook.getDocumentFromNode(fnode)
-            if 'annotate' in dnode:
-                # Update from shared annottated version
-                files.pushAnnotated(dnode)
+                dnode = ook.getDocumentFromNode(fnode)
+                if 'annotate' in dnode:
+                    # Update from shared annottated version
+                    files.pushAnnotated(dnode)
 
-            return Response(status_code=201)
-        else:
-            return Response(status_code=403)
+                    return Response(status_code=201)
+                else:
+                    return Response(status_code=403)
 
     except dav.DavNotFound:
         return Response(status_code=404)
@@ -1878,6 +1895,9 @@ async def login(request):
         if user is None:
             raise Exception(f"Auto-login user '{AUTOLOGINUSER}' not in database")
         next_url = request.query_params.get("next","/")
+        # TODO can we save the parameters to the state?
+        # e.g.  request.app.state.allowed[sessionid]
+        # TODO how often does the session id change and how do we garbage collect
         sessionid = security.make_session_id()
         response = RedirectResponse(url=next_url, status_code=303)
         response.set_cookie(
@@ -1918,6 +1938,7 @@ async def login(request):
 
         except (KeyError, AuthenticationError):
             # Get any 'next' parameter and store in form for post-authentication
+            # TODO need to also add other parameters so space and list don't reset
             context = {"request": request, "next":request.query_params.get("next","/")}
             return templates.TemplateResponse("login.html", context)
 
@@ -2018,8 +2039,11 @@ async def backgroundTasks(G):
         try:
             await asyncio.sleep(20)
             logging.info("Background tasks running...")
+            # logging.info("    Sync annotations...")
             await files.syncAnnotations(G)
+            # logging.info("    Scan inbox...")
             await files.scanInbox(G)
+            # logging.info("    Generate bibfile...")
             if BIBFILE is not None:
                 await files.generate_bibfile(G, BIBFILE)
         except Exception as x:
