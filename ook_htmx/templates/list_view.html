@@ -99,8 +99,8 @@ document.addEventListener("keydown", handleShortcut);
                 <div class="flex flex-wrap gap-x-2 mt-2">
                     <!-- Controls and buttons -->
                     {% if item['kind']=='Document' %}
-                    <div class="btn btn-xs badge badge-ghost" onclick="navigator.clipboard.writeText('{{item['citekey']}}')">
-                        {{item['citekey']}}
+                    <div class="btn btn-xs badge badge-ghost" onclick="navigator.clipboard.writeText('@{{item['citekey']}}')">
+                        @{{item['citekey']}}
                     </div>
                     <form id="rating_{{item['uid']}}" hx-post="/x/rating" hx-swap="outerHTML" hx-trigger='click'  class="rating rating-sm">
                         <input type="hidden" name="uid" value="{{item['uid']}}"/>

@@ -8,8 +8,8 @@
         {{item['uid']}}
     </span>
     {% if item['kind']=='Document' %}
-    <span class="btn btn-xs badge shadow-md" onclick="navigator.clipboard.writeText('{{item['citekey']}}')">
-        {{item['citekey']}}
+    <span class="btn btn-xs badge shadow-md" onclick="navigator.clipboard.writeText('@{{item['citekey']}}')">
+        @{{item['citekey']}}
     </span>
     <form id="rating_{{item['uid']}}" hx-post="/x/rating" hx-swap="outerHTML" hx-trigger='click'  class="rating rating-sm">
         <input type="hidden" name="uid" value="{{item['uid']}}"/>
