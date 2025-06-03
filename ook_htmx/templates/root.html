@@ -1,0 +1,670 @@
+{% extends "uibase.html" %}
+
+{% block page_title %}{% if spacename=='' %}Scratch{% else %}{{ spacename }}{% endif %} ({{ dbname }}){% endblock %}
+
+{% block head_end %}
+<!-- split.js from https://github.com/nathancahill/split -->
+<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.0/split.min.js"></script> -->
+<script src="/static/js/split.min.js"></script>
+<style>
+#cy {
+    float:left;
+    width: 98%;
+    height: 98%;
+    display: block;
+    /* border: 1px solid #cccccc; */
+}
+</style>
+<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.16.3/cytoscape.min.js"></script> -->
+<script src="/static/js/cytoscape.min.js"></script>
+<script src="/static/js/cytoscape-cxtmenu.js"></script>
+<script src="/static/js/layout-base.js"></script>
+<script src="/static/js/cose-base.js"></script>
+<script src="/static/js/cytoscape-fcose.js"></script>
+<script src="/static/js/cytoscape-compound-drag-and-drop.js"></script>
+<script src="/static/js/cytoscape-canvas.js"></script>
+<!-- <script src="https://unpkg.com/layout-base/layout-base.js"></script>
+     <script src="https://unpkg.com/cose-base/cose-base.js"></script>
+     <script src="https://unpkg.com/cytoscape-fcose/cytoscape-fcose.js"></script> -->
+{% endblock %}
+
+{% block titlebar %}
+{% if spacename=='' %}
+<span class="mr-1 italic text-accent">Scratch</span><span>Space</span>
+{% else %}
+<span class="mr-1">{{spacename}}</span><span>Space</span>
+{% endif %}
+{% endblock %}
+
+{% block detailbutton %}
+<div class="flex-none">
+    <button class="btn btn-square btn-ghost" hx-get="/x/space/manage/{{spaceuid}}" hx-target="#peri_modal" >
+        <!-- <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block w-5 h-5 stroke-current"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path fill-rule="evenodd" clip-rule="evenodd" d="M20.7703 12C20.7703 11.6412 20.5762 11.4056 20.188 10.9343C18.768 9.21014 15.6357 6 12 6C8.36428 6 5.23207 9.21014 3.81198 10.9343C3.42382 11.4056 3.22974 11.6412 3.22974 12C3.22974 12.3588 3.42382 12.5944 3.81198 13.0657C5.23207 14.7899 8.36428 18 12 18C15.6357 18 18.768 14.7899 20.188 13.0657C20.5762 12.5944 20.7703 12.3588 20.7703 12ZM12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3432 9 9.00002 10.3431 9.00002 12C9.00002 13.6569 10.3432 15 12 15Z" fill="#c0c0c0"></path> </g></svg> -->
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"  class="inline-block w-5 h-5 stroke-current"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M14.9536 14.9458L21 21M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z" stroke="fff000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
+    </button>
+</div>
+{% endblock %}
+
+{% block modal %}
+{% endblock %}
+
+{% block content %}
+<!-- <div class="split flex flex-col w-full h-full"> -->
+<div class="split flex flex-col h-full w-full">
+    <div id="split0" class="p-2">
+        <!-- Top Panel -->
+        <div id="cy" class="" style="z-index:0"></div>
+    </div>
+    <div id="split1" class="p-4">
+        <!-- Bottom Panel -->
+        <div id="one" class="">
+            <div id="detail" hx-post="/x/detail" hx-trigger="select from:body" hx-vals='js:{selected: event.detail["selected"]}'>&nbsp;</div>
+        </div>
+    </div>
+</div>
+<div id="dummy"></div>
+{% endblock %}
+
+{% block side %}
+<div class="flex flex-col p-3 w-80 bg-base-100 min-h-full">
+    <!-- <div class="divider">Current Space</div> -->
+    <div class="text-lg text-accent-content bg-accent w-full italic p-2 rounded-box text-center">{{ dbname }}</div>
+    <div class="card w-full shadow-md card-compact">
+        <div id="spacecontrol" class="card-body items-center text-center">
+            <div hx-get="/x/space/view/{{spacename}}" hx-trigger="load" hx-target="#spacecontrol"></div>
+        </div>
+    </div>
+    <div class="divider">Switch Space</div>
+    <ul class="menu menu-xs bg-base-100 w-full rounded-box shadow-md">
+        {% for s in spaces %}
+        {% if s['name']!=spacename %}
+        <li><a class=" w-full " href="/space/{{ s['name'] }}">
+            {% if s['name']=='' %}
+            <span class="italic text-accent">Scratch</span>
+            {% else %}
+            {{ s['name'] }}
+            {% endif %}
+        </a></li>
+        {% endif %}
+        {% endfor %}
+    </ul>
+    <div class="divider">Expand only</div>
+    <form hx-post="/x/space/settings" method="POST" class="" hx-trigger="change" hx-swap="none">
+        <input type="hidden" name="spaceuid" value="{% if spaceuid != None%}{{spaceuid}}{% endif %}" />
+        <label class="label cursor-pointer text-sm">Citation
+            <input name="showcite" type="checkbox" {% if 'showcite' in space %}checked="checked"{% endif %} class="checkbox" />
+        </label>
+        <label class="label cursor-pointer text-sm">Grouping
+            <input name="showgroup" type="checkbox" {% if 'showgroup' in space %}checked="checked"{% endif %} class="checkbox" />
+        </label>
+    </form>
+    <div class="divider">Background</div>
+    <form hx-post="/x/space/background" method="POST">
+        <div class="flex flex-row">
+            <input type="text" name="url" placeholder="URL" value="{{ space.get('bgurl','') }}" class="input input-xs w-full" />
+            <button class="btn btn-xs">Set</button>
+        </div>
+        <div class="flex flex-row items-center">
+            <input type="hidden" name="spaceuid" value="{% if spaceuid != None%}{{spaceuid}}{% endif %}" />
+            <label class="label text-sm">Scale</label>
+            <input type="number" name="scale" value="{{ space.get('bgscale', 1.0) }}" size="3" min="0.1" max="10" step="0.1" class="input input-xs w-1/2" />
+            <label class="label text-sm">Opacity</label>
+            <input type="range" name="opacity" min="0" max="1" step="0.05" value="{{ space.get('bgopacity',1) }}" class="range range-xs" />
+        </div>
+        </form>
+    <div class="divider">Stats</div>
+    <div class="stats shadow-md">
+        <div class="stat">
+            <div class="stat-title">Nodes</div>
+            <div class="stat-value text-sm">{{ stats['Total nodes'] }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Edges</div>
+            <div class="stat-value text-sm">{{ stats['Total edges'] }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_end %}
+<script>
+ document.getElementById("cy").addEventListener('wheel', (e) => {
+     e.preventDefault();
+     // e.stopPropagation();
+     
+     if (e.ctrlKey) {
+         // console.log("ctr-wheel");
+         var delta = Math.max(-1,Math.min(1,e.deltaY)); // cap the delta to [-1,1] for cross browser consistency
+         var scale = cy.zoom();
+         scale -= delta * 0.05 * scale;
+         const rect = document.getElementById("cy").getBoundingClientRect();
+         cy.zoom({level:scale, renderedPosition:{x:e.clientX-rect.left, y:e.clientY-rect.top}});
+     } else {
+         cy.panBy({x:-1.5*e.deltaX, y:-1.5*e.deltaY});
+     }
+ }, {passive: false});
+</script>
+<style>
+ .gutter {
+     background-color: oklch(var(--b1));
+     cursor: row-resize;
+ }
+</style>
+<script>
+ Split(['#split0', '#split1'], {
+     direction: 'vertical',
+     sizes: [70, 30],
+     minSize: 100,
+     snapOffset: 10,
+     gutterAlign: 'end',
+ })
+</script>
+<script>
+ var graph_stylesheet=[
+     {'selector': 'edge',
+      'style': {'target-arrow-shape': 'triangle',
+                'curve-style': 'bezier',
+                'text-rotation':'autorotate',
+                'label':'data(label)',
+                'text-wrap':'wrap',
+                'color':'white',
+                'width':5,
+                'font-size':4}},
+
+     {'selector': 'node[kind != "box"]',
+      'style': {'content': 'data(label)', 'font-size':4,
+                'width':'70px',
+                'text-wrap':'wrap',
+                'text-max-width':'60px',
+                'text-outline-width': 1,
+                'text-halign':'center',
+                'text-valign':'center'}},
+
+     {'selector': 'node[kind="Document"]',
+      'style': {'shape': 'round-rectangle',
+                'background-color':'#D6EED6',
+                'background-opacity': 'data(rat)',
+                'text-outline-width': 0,
+                // 'border-width':'data(rat)',
+                // 'border-color':'#A6BEA6',
+                //'text-opacity': 'data(opacity)',
+                // 'text-outline-opacity': 'data(opacity)',
+                'text-outline-color':'#D6EED6',
+     }},
+
+     {'selector': 'node[kind="Group"]',
+      'style': {'shape': 'round-hexagon',
+                'background-color':'#92B3A6',
+                'text-outline-color':'#92B3A6',
+     }},
+
+     {'selector': 'node[kind="Person"]',
+      'style': {'shape': 'ellipse',
+                'background-color':'#90ABC3',
+                'text-outline-color':'#90ABC3',
+     }},
+
+     {'selector': 'node[kind="Source"]',
+      'style': {'shape': 'round-octagon',
+                'background-color':'#A3A4C2',
+                'text-outline-color':'#A3A4C2',
+     }},
+
+     {'selector': 'node[kind="File"]',
+      'style': {'background-color': '#eee',
+                'shape': 'round-diamond',
+                'text-outline-color':'#eee',
+     }},
+
+     {'selector': 'node[kind="Missing"]',
+      'style': {'background-color': '#ffcc99',
+                'shape': 'round-diamond',
+                'text-outline-color':'#ffcc99',
+     }},
+
+     {'selector': 'node:selected',
+      'style': {'background-color':'#f0eaaf',
+                'text-outline-color':'#f0eaaf',
+     }},
+
+     {'selector': 'edge:selected',
+      'style': {'line-color':'#f0eaaf',
+                'target-arrow-color': '#f0eaaf',
+     }},
+
+     // Boxes
+     {'selector': 'node[kind="boxparent"]',
+      'style': {
+          // 'content': 'data(label)',
+          // 'font-size':4,
+          // 'width':null,
+          'shape': 'round-rectangle',
+          // 'text-wrap':null,
+          // 'text-max-width':null,
+          // 'text-outline-width': 1,
+          // 'text-halign':'center',
+          // 'text-valign':'center',
+          'background-color':'data(bgcolor)',
+          'border-color':'data(bgcolor)',
+          'background-opacity': 0.4,
+          'border-opacity': 0.4,
+          'text-outline-color':'data(bgcolor)',
+     }},
+     {'selector': 'node[kind="box"]',
+      'style': {
+          'content': 'data(label)',
+          'font-size':8,
+          'width':null,
+          'height':null,
+          'shape': 'round-rectangle',
+          'padding': '10px',
+          // 'z-compound-depth': 'orphan',
+          'z-index': -1,
+          'width':'60px',
+          'text-max-width':'50px',
+          'text-wrap': 'wrap',
+          // 'text-max-width':null,
+          'text-outline-width': 0,
+          'text-halign':'center',
+          'text-valign':'center',
+          'background-color':'data(bgcolor)',
+          'background-opacity': 0.7,
+          //'text-outline-color':'#acc',
+     }},
+
+     {'selector': '.cdnd-grabbed-node',
+      'style': {'background-color': 'red',
+     }},
+     {'selector': '.cdnd-drop-target',
+      'style': {'border-color': 'red',
+                'border-style': 'dashed',
+     }},
+ ]
+
+ var cy = cytoscape({
+     container: document.getElementById('cy'), // container to render in
+     elements: {{elements | safe}},
+     style: graph_stylesheet,
+     minZoom: 0.01,
+     maxZoom: 6,
+     zIndex:1,
+     userZoomingEnabled: false,
+     layout: {name: 'preset', fit:false, zoom: {{ zoom }}, pan: {{ pan | safe }} },
+ });
+
+ {% if 'bgurl' in space %}
+ const layer = cy.cyCanvas({zIndex: -1});
+ const canvas = layer.getCanvas();
+ const ctx = canvas.getContext('2d');
+
+ function drawBg() {
+    // layer.resetTransform(ctx);
+    layer.clear(ctx);
+    layer.setTransform(ctx);
+
+    //ctx.save();
+    const scale = {{ space['bgscale'] }};
+    const width = background.width*scale;
+    const height = background.height*scale;
+    ctx.globalAlpha = {{ space['bgopacity'] }};
+    ctx.drawImage(background, -width/2, -height/2, width, height);
+    //ctx.restore();
+ };
+ const background = new Image();
+ background.onload = () => {
+     cy.on("render cyCanvas.resize", function(evt) {
+         drawBg();
+     });
+     drawBg();
+ };
+
+ background.src = "{{ space['bgurl']|safe }}";
+{% endif %}
+
+ const cdnd = cy.compoundDragAndDrop({
+     // grabbedNode: node => true,
+     grabbedNode: function (node) {
+         // Return true if grabbed item is valid for DnD
+         // console.log(node);
+         return node.data('kind')!="box";
+     },
+     dropTarget: function (dropTarget, node) {
+         // Return true if drop target is valid for DnD i.e. "box" or "boxparent"
+         return  ["box","boxparent"].includes(dropTarget.data('kind')) ;
+     },
+     dropSibling: (dropSibling, grabbedNode) => false,
+     newParentNode: function (grabbedNode, dropSibling) {
+         // console.log(dropSibling);
+         // record the actual box id on item
+         // grabbedNode.data('box', dropSibling.data('id'));
+         return {
+             'data':{
+                 'label':'',
+                 'kind':'boxparent',
+                 'bgcolor': dropSibling.data('bgcolor'),
+                 'box': dropSibling.data('id'),
+             },
+             'selectable': false,
+         };
+     },
+ });
+
+ // Catch events to add and remove nodes from Boxes
+ // Both a Box and a parent to the box have field 'box with uid of Box item in space
+ cy.on('cdnddrop', function(ev, dropTarget, dropSibling) {
+     if (ev.target.data('parent')) {
+         // Check if different box
+         var boxid = cy.$id( ev.target.data('parent') ).data('box');
+         if ( boxid != ev.target.data('box') ) {
+             // console.log('Add to Box ', boxid);
+             htmx.ajax('POST', '/x/space/{{spaceuid}}/boxitem',
+                       {swap:"none", values:{action:'add', item:ev.target.data('id'), box:boxid}});
+             ev.target.data('box', boxid);
+         }
+     } else {
+         if (ev.target.data('box')) {
+             // console.log('Remove from Box', ev.target.data('box'));
+             htmx.ajax('POST', '/x/space/{{spaceuid}}/boxitem',
+                       {swap:"none", values:{action:'remove', item:ev.target.data('id'), box:ev.target.data('box')}});
+             ev.target.data('box', null);
+         }
+     }
+     // console.log(ev.target.data(), dropTarget.data());
+ });
+
+ const spaceuid = "{{spaceuid}}";
+ // cy.on('tap', function(ev){
+ //      target = (typeof ev.target.id == 'function') ? ev.target.id() : ""
+ //      htmx.trigger(htmx.find('body'), "tap", {'target':target});
+ //      console.log('Emitted tap');
+ //  });
+
+ cy.on('select', function(ev){
+     let selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+     // JSON.stringify(selected)
+     // console.log('select event', selected);
+     htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
+ });
+
+ cy.on('unselect', function(ev){
+     let selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+     // JSON.stringify(selected)
+     // console.log('unselect event', selected);
+     htmx.ajax('POST', '/x/detail', {target:'#detail', values:{selected:selected, spaceuid:spaceuid}})
+ });
+
+ // cy.on('dblclick', function(ev){
+ //     // var selected = cy.elements(':selected').map( (element) => element.id() ).join(',');
+ //     // JSON.stringify(selected)
+ //     // TODO not working
+ //     console.log('dblclick', ev);
+ //     //htmx.ajax('POST', '/pdf', {target:'#detail', values:{selected:selected}})
+ //     //htmx.trigger(htmx.find('body'), "select", {'selected':selected});
+ // });
+ //
+
+ // AJAX POST handler
+ // data will be encoded in 'data' field as json string
+ function postJsonData(to, json_data) {
+     htmx.ajax('POST', to,
+               {handler: function(arg) {},
+                swap:'none',
+                values:{data:JSON.stringify(json_data)},
+     });
+ }
+
+ // Helper function to rerun the layout and store all positions
+ function runLayoutAndSave(elements, layoutdetail) {
+     let layout = elements.layout(layoutdetail);
+     layout.pon('layoutstop').then(function( event ){
+         // Once layout is complete use callback to save positions
+         // console.log('postlayout', cy.elements().jsons());
+         var allnodes = elements.filter('node');
+         var nodes = allnodes.filter( n => {return n.data("kind") != "boxparent"} );
+         for (n in allnodes.filter( n => {return n.data("kind") == "boxparent"} )) {
+             nodes.concat( n.children );
+         }
+         let nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y, kind:D.data().kind}});
+         postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodedata, zoom:cy.zoom(), pan:cy.pan()});
+     });
+     layout.run();
+ }
+
+ // Update positions of dragged item and all selected
+ // dragfreeon will only report the item pointer is on
+ cy.on('dragfreeon', function(ev){
+     if ( ev.target.data("kind")=="boxparent" ) {
+         // store children
+         var nodes = ev.target.children();
+     } else {
+         var nodes = cy.nodes(':selected');
+         // Add current item in case item not selected when dragged
+         if (!nodes.includes(ev.target)) { nodes.push(ev.target) }
+     }
+     var nodedata = nodes.map(D => {return {uid:D.data().id, x:D.position().x, y:D.position().y, kind:D.data().kind}});
+     postJsonData('/x/position', {spaceuid:spaceuid, nodes:nodedata, zoom:cy.zoom(), pan:cy.pan()});
+ });
+
+ cy.on('zoom', function(ev){
+     postJsonData('/x/position', {spaceuid:spaceuid, zoom:cy.zoom()});
+ });
+
+ cy.on('pan', function(ev){
+     postJsonData('/x/position', {spaceuid:spaceuid, pan:cy.pan()});
+ });
+
+ // Menu items common to all nodes and edges including labels
+ const basemenu1 = [
+     // Edit node
+     { content: 'Edit',
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/edit/'+ele.id(), '#peri_modal')
+     }},
+
+     // Delete node
+     { content: 'Delete',
+       fillColor: 'rgba(200, 50, 50, 0.75)',
+       select: function(ele){
+           htmx.ajax('GET', '/x/items/delete/'+ele.id(), '#peri_modal')
+     }},
+ ];
+
+
+ // More menu items common to all nodes and edges
+ const basemenu2 = [
+     // Select this node and nearest neighbours
+     { content: 'Select Nearest',
+       select: function(ele){
+           ele.neighborhood().select();
+           ele.select();
+     }},
+
+     // Remove node from space
+     { content: 'Hide',
+       // remove element from graph
+       select: function(ele){
+           // let data = [{id:ele.data("id")}];
+           let data = {spaceuid:spaceuid, items:[ele.data("id")]};
+           postJsonData('/x/space/hide', data);
+           ele.remove();
+           // htmx.trigger(htmx.find('body'),"tap",{'target':ele.id()});
+     }},
+ ];
+
+ const menu_reveal = { content: 'Expand',
+                       select: async function(ele){
+                           // TODO should be called nn? Nearest Neighbours?
+                           let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
+                           let data = await response.json();
+                           // skip boxparent as it has no position and will crash layout
+                           let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                           console.log(ele.position());
+                           cy.add(data);
+                           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+ }}
+
+ // from https://stackoverflow.com/questions/9038625/detect-if-device-is-ios
+ function iOS() {
+     return [
+         'iPad Simulator', 'iPhone Simulator', 'iPod Simulator', 'iPad', 'iPhone', 'iPod'
+     ].includes(navigator.platform)
+     // iPad on iOS 13 detection
+         || (navigator.userAgent.includes("Mac") && "ontouchend" in document)
+ }
+
+ // Menu on Document nodes
+ cy.cxtmenu({
+     selector: 'node[kind="Document"],node[kind="File"]',
+     commands: [
+         ...basemenu2,
+         ...basemenu1,
+         menu_reveal,
+
+         // Open pdf in another tab
+         { content: 'View',
+           select: function(ele){
+               cy.$().unselect();
+               ele.select();
+               // window.open("/pdf/"+ele.id(), '_blank');
+               // window.open("/pdf/"+ele.id(), '_top');
+               if (iOS()) {
+                   // Safari on iOS won't accept '_blank'
+                   window.open("/view/"+ele.id(), '_top');
+               } else {
+                   window.open("/view/"+ele.id(), '_blank');
+               }
+         }},
+
+         // Download pdf in another tab
+         { content: 'File',
+           select: function(ele){
+               cy.$().unselect();
+               ele.select();
+               // setTimeout(() => {
+               //     window.open("/file/"+ele.id(), '_top');
+               // })
+               if (iOS()) {
+                   // Safari on iOS won't accept '_blank'
+                   window.open("/file/"+ele.id(), '_top');
+               } else {
+                   window.open("/file/"+ele.id(), '_blank');
+               }
+
+         }},
+
+         // Edit citations
+         { content: 'Citations',
+           select: function(ele){
+               htmx.ajax('GET', '/x/items/citations/'+ele.id(), '#peri_modal')
+         }},
+ ]});
+
+ // Menu on other nodes
+ cy.cxtmenu({
+     selector: 'node[kind!="Document"][kind!="File"][kind!="box"][kind!="boxparent"]',
+     commands: [
+         ...basemenu2,
+         ...basemenu1,
+         menu_reveal,
+ ]});
+
+ cy.cxtmenu({
+     selector: 'node[kind="box"]',
+     commands: [
+         // Edit node
+         { content: 'Edit',
+           select: function(ele){
+               htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
+         }},
+
+         // Delete node
+         { content: 'Delete',
+           fillColor: 'rgba(200, 50, 50, 0.75)',
+           select: function(ele){
+               htmx.ajax('GET', '/x/space/{{ spaceuid }}/box/'+ele.id(), '#peri_modal')
+         }},
+ ]});
+
+ // Edge menu
+ cy.cxtmenu({
+     selector: 'edge',
+     commands: [
+         ...basemenu2,
+         ...basemenu1,
+ ]});
+
+ // Background menu
+ cy.cxtmenu({
+     selector: 'core',
+
+     commands: [
+         // Pan and Zoom view to fit all nodes
+         { content: 'Fit',
+           select: function(){
+               cy.fit();
+         }},
+
+         // Rerun layout
+         { content: 'Lay',
+           select: function(){
+               let selected = cy.nodes(':selected');
+               if (selected.length>0) {
+                   // Rerun layout on selected nodes (keeping rest fixed)
+                   // Skip boxparent  as it has no position and will crash layout
+                   // (can't be selected so seems to be skipped anyway, but to be safe)
+                   let fixed = cy.nodes('[kind!="boxparent"]:unselected').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                   // Need all elements for layout to figure structure
+                   runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed});
+                   //selected.select(); // TODO this doesn't select them, need to be run after layout save?
+               } else {
+                   runLayoutAndSave(cy.elements(), {name: 'fcose'});
+               }
+         }},
+
+         // Remove selected nodes from space
+         { content: 'Hide',
+           // remove element from graph
+           select: function(ele){
+               let selected = cy.elements(':selected');
+               let items = selected.map(D => D.data().id);
+               postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});
+               selected.remove();
+         }},
+
+         // Reveal selected nodes
+         { content: 'Expand',
+           // remove element from graph
+           select: async function(ele){
+               let selected = cy.elements(':selected');
+               // skip boxparent as it has no position and will crash layout
+               let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+               for (let i = 0; i < selected.length; i++) {
+                   let response = await fetch('/x/expand/{{spaceuid}}/'+selected[i].id(), {});
+                   let data = await response.json();
+                   cy.add(data);
+               };
+               runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+         }},
+
+         // Add Label
+         { content: '+Box',
+           // remove element from graph
+           select: function(ele){
+               htmx.ajax('GET', '/x/space/{{spaceuid}}/box', '#peri_modal')
+               // let selected = cy.elements(':selected');
+               // let items = selected.map(D => D.data().id);
+               // postJsonData('/x/space/hide', {items:items, spaceuid:spaceuid});
+               // selected.remove();
+         }},
+
+ ]});
+
+ window.onload = function() {
+     {% if runlayout %}
+     // If we animate a layout need to wait till it's finished to get positions
+     runLayoutAndSave(cy.elements(), {name: 'fcose', animate:false});
+     {% endif %}
+ };
+</script>
+
+{% endblock %}

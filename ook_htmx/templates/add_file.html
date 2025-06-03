@@ -1,0 +1,27 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Attach file to <span class="text-accent">{{ item['citekey'] }}</span> <span class="italic text-sm">({{ item['uid'] }})</span>
+{% endblock %}
+
+{% block dialog_form %}id='fileform' hx-encoding='multipart/form-data' hx-put='/x/items/addfile/{{ item["uid"] }}' hx-target="#peri_modal"{% endblock %}
+
+{% block dialog_buttons %}
+<button class="btn flex-none" hx-target="#peri_modal" hx-params="none" hx-post="/x/items/addfile/{{ item['uid'] }}">Close</button>
+{% endblock %}
+
+{% block dialog_body %}
+    <div class="flex flex-row items-center content-center gap-x-4 mt-4">
+    <input type='file' name='file' class="file-input file-input-bordered file-input-sm ">
+    <button class="btn btn-sm">
+        Upload
+    </button>
+    <progress id='progress' value='0' max='100'></progress>
+    </div>
+<script>
+    htmx.on('#fileform', 'htmx:xhr:progress', function(evt) {
+        htmx.find('#progress').setAttribute('value', evt.detail.loaded/evt.detail.total * 100)
+    });
+</script>
+{% endblock %}
+

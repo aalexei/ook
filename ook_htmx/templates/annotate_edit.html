@@ -1,0 +1,19 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Annotation copy of <span class="text-accent">{{ item['uid'] }}</span>
+{% endblock %}
+
+{% block dialog_buttons %}
+<button class="btn flex-none" hx-target="#peri_modal" hx-params="none" hx-post="/x/items/annotate/{{ item['uid'] }}">Close</button>
+{% endblock %}
+
+{% block dialog_body %}
+<input name="filter"
+    hx-post="/x/items/annotate/{{ item['uid'] }}/folders"
+    hx-trigger="input changed delay:500ms, load"
+    hx-target="#folders"
+    type="text" placeholder="Filter or new"
+    class="input input-bordered w-full flex-none" autofocus />
+<div id="folders"></div>
+{% endblock %}

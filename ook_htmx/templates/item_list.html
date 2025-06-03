@@ -1,0 +1,44 @@
+{% if error is not none %}
+<div class="alert alert-warning"><span>{{error|safe}}</span></div>
+{% endif %}
+<table class="table table-sm table-pin-rows table-zebra w-full mt-4">
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <th><label><form>
+                <input name="on" hx-post="/x/items/change" hx-trigger="change" hx-include="#spacename" hx-swap="none" type="checkbox" class="checkbox" {% if item['_selected'] %} checked {% endif %} />
+                <input name="uid" type="hidden" value="{{ item['uid'] }}" />
+            </form></label></th>
+            <td class="w-14 min-w-14"><img src="/static/img/{{ item['_icon'] }}" class="object-cover object-center w-full" /> </td>
+            <td>
+                {% if item['kind']=='Document' %}
+                <span class="badge badge-ghost">@{{ item['citekey'] }}</span> {{ item.get('title','?') }}
+                <!-- <br/>
+                     <span class="badge badge-ghost">{{ item['citekey'] }}</span> -->
+                {% elif item['kind']=='Group' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+                {% elif item['kind']=='Source' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+                {% elif item['kind']=='File' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('mime_type','?') }}
+                {% elif item['kind']=='Person' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('var_name','?') }}
+                {% elif item['kind']=='Missing' %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item['citekey'] }}: {{ item['reference'] }}
+                {% else %}
+                <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+                {% endif %}
+            </td>
+            <td>
+                <div class="flex flex-row">
+                <a href="/view/{{ item['uid'] }}" class="btn btn-ghost btn-xs" target="_blank">View</a>
+                <form action="/space/" method="post">
+                    <input type="hidden" name="uids" value='[{"uid":"{{ item['uid'] }}"}]' />
+                    <button type="submit" class="btn btn-ghost btn-xs">Scratch</button>
+                </form>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

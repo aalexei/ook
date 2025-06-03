@@ -1,0 +1,15 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Citations from <span class="text-accent">{{ item['citekey'] }}</span> <span class="text-sm">({{ item['uid'] }})</span>
+{% endblock %}
+
+{% block dialog_buttons %}
+<button name="clean" class="btn flex-none" hx-target="#peri_modal" hx-patch="/x/items/citations/{{ item['uid'] }}">Clean</button>
+<button class="btn flex-none" hx-target="#peri_modal" hx-patch="/x/items/citations/{{ item['uid'] }}">Submit</button>
+<button class="btn flex-none" hx-target="#peri_modal" hx-params="none" hx-post="/x/items/citations/{{ item['uid'] }}">Close</button>
+{% endblock %}
+
+{% block dialog_body %}
+<textarea name="citations" class="textarea textarea-bordered w-full h-full">{{citations}}</textarea>
+{% endblock %}

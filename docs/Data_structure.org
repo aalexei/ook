@@ -30,7 +30,7 @@ See [[./Bibliographic_fields.org]]
 
 In addition to the bibliographic fields, /Documents/ have the following fields.
 
-*** citekey
+*** citekey (str)
 The /citekey/ is a reasonably unique identifier for a document that can be /entirely determined/ from a printed reference. It is used in several places in /Ook/ such are resolving custom urls: ~ook:citekey~ and in linking to existing nodes with the /citations/ fields.
 
 Requirements:
@@ -57,7 +57,7 @@ e.g. 2018pearlTBOW, 2019barrett190610726
 #+end_example
 
 
-*** citations
+*** citations (str)
 specially formatted field that automatically generates /Cite/ links with context. Format is:
 
 #+BEGIN_SRC
@@ -82,7 +82,7 @@ Another blurb with reference to [n2]
 
 The source for the Document
 
-*** type
+*** type (str)
 
 |-------------+---------------|
 | type        | for           |
@@ -94,19 +94,19 @@ The source for the Document
 | archive     | preprint      |
 |-------------+---------------|
 
-*** name
+*** name (str)
     e.g. International Journal of Quantum Information
-*** abbreviation
+*** abbreviation (str)
     e.g. IBM Journal of Research and Development
     e.g. J. Phys. A
-*** publisher
+*** publisher (str)
     Only valid for journal and then it should be a link and/or metadata field
     e.g. Cornell University Library
     e.g. Springer US
-*** summary
+*** summary (str)
     e.g. Open access to e-prints in Physics, Mathematics, Computer Science, Quantitative Biology, Quantitative Finance and Statistics
-*** url
-*** location
+*** url (str)
+*** location (str)
     e.g. Chamonix, (France)
     e.g. San Jose, California (USA)
     e.g. Växjö (Sweden)
@@ -152,6 +152,17 @@ Common fields:
 | mime_type | e.g. application/pdf                                              |
 | ext       | The file extension with leading '.'. e.g. '.pdf'                  |
 
+doi
+src_isbn
+isbn
+
+source  TODO source should not be here for file
+'src_preprint'
+ 'preprintversion'
+ 'preprintclass']
+ 'preprintid'] = s
+'date'
+
 *** blake2b
      string of blake2b hash (32-bit encoding so more compact than hex)
      e.g. IXFXWFISDY7ZXLJG3ISFTHRBSZ6UJWR3
@@ -176,18 +187,68 @@ The file is assumed to be uid+ext
     |-----------+--------+------|
     | reference | string |      |
     | citekey   | string |      |
+** User
+A user of the DB. Contains permissions, user specific views etc
+
+    | Field      | Type   | Description                        |
+    |------------+--------+------------------------------------|
+    | name       | string | Human friendly low fidelity UID    |
+    | email      | string | User's email as username           |
+    | hashedpass | string | Hashed password for authentication |
+
+** Space
+A collection of nodes and edges a user works with. Every user has at least a 'Scratch' space but may have many saved spaces.
+
+| Field | Type      | Description                           |
+|-------+-----------+---------------------------------------|
+| name  | string    | Name of space, None for Scratch space |
+| zoom  | float     | zoom level of space                   |
+| pan   | dict      | {'x':0, 'y':0} pan position of space  |
+| nodes | dict:dict | Nodes in space                        |
+| edges | dict:dict | Edges in space                        |
+| boxes | dict:dict | Boxes in space                        |
+
+*** Node items:
+A map uid:dict
+
+- uid
+- kind
+- [pos] (x,y)
+- [box] (uid to parent box)
+
+*** Edge items:
+A map uid:dict
+
+- uid
+- kind
+- startuid
+- enduid
+
+*** boxes
+A map uid:dict
+
+- name
+- [pos] (x,y)
+- [bgcolor]
+- [grabby]
+
+
+
+
+
+
 
 * Edges
 
    Edges all have reserved fields /uid/, /startuid/, /enduid/, /mtime/, /ctime/, /kind/.
 
 ** Editor [Document -> Person]
-*** order
+*** order (int)
 (0-based ordering)
     e.g. 2
 
 ** Author [Document -> Person]
-*** order
+*** order (int)
 (0-based ordering)
     e.g. 2
 
@@ -200,12 +261,13 @@ The file is assumed to be uid+ext
 An annotated version of the file
 (e.g. pdf annotations)
 ** Cite [Document -> Document] or [Document -> Missing]
-*** context
+*** context ([str])
 List of strings giving the context of the citation
 
 ** Attached [Document -> File]
-*** order
+*** order (int)
 (0-based ordering)
 The 0th file is the main file, subsequent ones are supplemental material / data etc
     e.g. 0
 ** Annotated [File -> File]
+** Has [User -> Space]

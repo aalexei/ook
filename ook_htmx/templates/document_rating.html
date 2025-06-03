@@ -1,0 +1,7 @@
+<form id="rating_{{uid}}" hx-post="/x/rating" hx-swap="outerHTML" hx-trigger='click' class="rating rating-sm">
+    <input type="hidden" name="uid" value="{{uid}}"/>
+    <input type="radio" name="rating" value="0" class="rating-hidden" {% if rating==0 %} checked {% endif %}  />
+    {% for i in range(1,6) %}
+    <input type="radio" name="rating" value="{{i}}" class="mask mask-star-2 bg-accent" {% if rating==i %} checked {% endif %}  />
+    {% endfor %}
+</form>

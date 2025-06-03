@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+# Get dir of this script
+SCRIPT=$(readlink -f $0)
+SCRIPTPATH=`dirname $SCRIPT`
+
+# Get the full path passed in as argument
+TARGET=$(realpath "$1")
+
+# Run app from dir so modules are found
+cd $SCRIPTPATH/ook_htmx
+../env/bin/python app.py $TARGET

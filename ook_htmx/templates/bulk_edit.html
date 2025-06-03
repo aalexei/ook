@@ -1,0 +1,35 @@
+{% extends "dialog_base.html" %}
+
+{% block dialog_title %}
+Edit <span class="text-accent">{{ uid }}</span>
+{% endblock %}
+
+{% block dialog_buttons %}
+{% if isdoc %}
+<div class="flex-none">
+    <label class="label cursor-pointer">
+        <input name="extract" type="checkbox" class="checkbox" />
+        <span class="label-text ml-2">Extract</span>
+    </label>
+</div>
+<div class="flex-none">
+    <label class="label cursor-pointer">
+        <input name="fetch" type="checkbox" class="checkbox" />
+        <span class="label-text ml-2">Fetch</span>
+    </label>
+</div>
+<div class="flex-none">
+    <label class="label cursor-pointer">
+        <input name="link" type="checkbox" class="checkbox" />
+        <span class="label-text ml-2">Link</span>
+    </label>
+</div>
+{% endif %}
+<button class="btn flex-none" hx-target="#peri_modal" hx-patch="/x/items/edit/{{uid}}">Submit</button>
+<button class="btn flex-none" hx-target="#peri_modal" hx-params="none" hx-post="/x/items/edit/{{uid}}">Close</button>
+{% endblock %}
+
+{% block dialog_body %}
+<textarea name="itemcontent" class="textarea textarea-bordered w-full h-full">{{itemcontent}}</textarea>
+{% endblock %}
+

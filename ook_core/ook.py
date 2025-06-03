@@ -4,7 +4,7 @@ import sys, os, configparser, subprocess, shutil
 import importlib.util
 import re, ast, inspect, mimetypes
 import hashlib, base64
-from . import graphydb, eek, parsing
+from . import graphydb, eek, parsing, files
 from pprint import pprint
 
 import logging
@@ -17,7 +17,7 @@ import logging
 class OokGraph(graphydb.Graph):
 
 
-    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa','ki']
+    FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa','ki','an','mi','ra']
     FTSedgefields=None
 
     def __init__(self, path=':memory:'):
@@ -78,6 +78,12 @@ class OokGraph(graphydb.Graph):
     @property
     def trashpath(self):
         return self.dbdirpath/"TRASH"
+    @property
+    def inboxpath(self):
+        return self.dbdirpath/"INBOX"
+    @property
+    def annotatepath(self):
+        return self.dbdirpath/"ANNOTATE"
 
 # from https://stackoverflow.com/a/14996816
 suffixes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
@@ -86,10 +92,8 @@ def humanSize(nbytes):
     while nbytes >= 1024 and i < len(suffixes)-1:
         nbytes /= 1024.
         i += 1
-    f = ('%.2f' % nbytes).rstrip('0').rstrip('.')
+    f = ('%.1f' % nbytes).rstrip('0').rstrip('.')
     return '%s %s' % (f, suffixes[i])
-
-
 
 def hashFile(path, blocksize=1024 * 512):
     '''
@@ -116,15 +120,19 @@ def stripNonAlnum(text):
     '''
     return ''.join(x for x in text if x.isalnum())
 
+
 def makeCitekey(node):
     '''
-    Generate a citekey
+    Generate a 10-character citekey
     '''
+
+    if 'citekeymanual' in node:
+        return node['citekeymanual']
 
     year = node.get('date', [0])[0]
     if year == 0:
-        year = '_'
-       
+        year = '____'
+
     author=''
     try:
         if 'author' in node:
@@ -134,23 +142,29 @@ def makeCitekey(node):
     except:
         pass
     if author == '':
-        author = '_'
+        author = '___'
+    else:
+        author = author[:3]
 
     # something that can be determined from a princed reference to make key pseudo-unique
     num = ''
-    for k in ['articleid', 'preprintid', 'startpage']:
+    for k in ['preprintid', 'articleid', 'startpage']:
+        # Some preprints have ended up with an articleid too
         if k in node:
             num = stripNonAlnum(node[k])
             break
     else:
-         # go for title if we don;t have id (eg book)
+         # go for title if we don't have id (eg book)
          num=''.join([l[0].upper() for l in node.get('title','').split() if l[0].isalnum()])
     if num == '':
-        num = '_'
+        num = '___'
+    else:
+        num = num[-3:]
 
     citekey = "{}{}{}".format(year, author, num)
 
     return citekey
+
 
 def formatReference(doc):
 
@@ -276,7 +290,8 @@ def linkOrCreatePeople(dnode):
         # remove edges and search again
         # This assumes there is no data stored in the edges beside author order
         # so can be deleted without loss of data
-        currentedges = dnode.outE('e.kind = "{}"'.format(role))
+        # TODO reuse edges if possible - less impact on graph
+        currentedges = dnode.outE('e.kind == "{}"'.format(role))
         for e in currentedges:
             e.delete()
 
@@ -377,6 +392,102 @@ def getAnnotatedOrSelf(fnode):
     else:
         return fnode
 
+def getDocumentFromCitekey(G, citekey):
+    '''
+    Return document node from a citekey or None
+    '''
+    if citekey is None:
+        return None
+
+    dnodes = G.fetch('(n:Document)',WHERE='n.data.citekey = :citekey',citekey=citekey)
+    if len(dnodes)==0:
+        logging.error(f'Citekey "{citekey}" failed to match any documents.')
+        return None
+    elif len(dnodes)>1:
+        logging.error(f'Multiple documents matched citekey "{citekey}". Returning details for first match.')
+        return dnodes.one
+    else:
+        return dnodes.one
+
+
+def getDocumentFromNode(node):
+    '''
+    Return Document node from Document/File/Annotated File node or None
+    '''
+
+    G = node.graph
+
+    if node is None:
+        return None
+
+    if node['kind']=='Document':
+        # already a Document, just return it
+        return node
+
+    if node['kind']!='File':
+        return None
+
+    # first check to see if it's an annotated file
+    parent=node.inN('e.kind="Annotated"').one
+    if parent is not None and parent['kind']=='File':
+        # step up one link in the chain
+        node=parent
+
+    parent=node.inN('e.kind="Attached"').one
+    if parent is not None and parent['kind']=='Document':
+        return parent
+
+    return None
+
+
+def getSpaces(user_node):
+    '''
+    Get User's spaces. If scratch space is missing, create it.
+    '''
+    spaces = user_node.outN('n.kind = "Space"')
+    scratch = None
+    ordered_spaces = []
+    for space in spaces:
+        if space['name'] == '':
+            if scratch is None:
+                scratch = space
+            else:
+                raise Exception(f'Multiple Scratch spaces for user {user_node["uid"]}')
+        else:
+            ordered_spaces.append(space)
+
+    if scratch is None:
+        # Create scratch space
+        scratch = user_node.graph.Node('Space', name='', nodes={}, edges={}, boxes={})
+        scratch.save()
+        user_node.graph.Edge(user_node, 'Has', scratch).save()
+
+    ordered_spaces.insert(0, scratch)
+    return ordered_spaces
+
+def getScratchSpace(user_node):
+    spaces = getSpaces(user_node)
+    scratch = spaces[0]
+    assert scratch['name'] == ''
+    return scratch
+
+def getRecentDocuments(G, include_groups=True, limit=200):
+    """
+    Get a list of recently modified Documents.
+    """
+
+    nodes = G.fetch("(n:Document)", ORDER='n.data.mtime DESC', LIMIT=limit)
+    edges = graphydb.ESet()
+
+    if include_groups:
+        group_edges = nodes.outE('e.kind = "In"')
+        groups = group_edges.end
+        nodes |= groups
+        edges |= group_edges
+
+    return nodes, edges
+
+
 def matchGroup(graph, group):
     '''
     Find a matching Group node or return None
@@ -420,7 +531,9 @@ def matchPerson(graph, name):
 
     # now step through all authors till first exact match on given names
     for p in ps:
-        if p['given'] == name['given']:
+        if 'given' not in p and 'given' not in name:
+            return p
+        elif p.get('given','___X___') == name.get('given','___Y___'):
             # print('Exact match')
             return p
 
@@ -502,7 +615,7 @@ def fetchMeta(dnode, save=True):
         dnode.save()
 
     return {'status':'ok'}
-    
+
 
 def copyMetaKeys(fnode, dnode):
     '''
@@ -523,6 +636,37 @@ def copyMetaKeys(fnode, dnode):
     copyExistingKeys(['doi','issn'], fnode, dnode)
     dnode.save()
 
+def reextractIdsFromFile(item):
+    '''
+    Extract text from document nodes main file and collect id keys like doi, isbn etc.
+    Changes to File and Document nodes saved.
+    '''
+    # Eeeks should be registered before this
+    fnode=item.outN('n.kind == "File"', ORDER='e.data.order').one
+    result = {}
+    if fnode is not None:
+        # reextract text
+        fpath = item.graph.filepath(fnode)
+        fdir = fpath.parent
+        logging.info("Extacting text for %s", fpath)
+        result = extractText(fpath, fdir/"text.txt", replace=True)
+        if 'error' in result:
+            logging.error(result['error'])
+
+        result = fileInspection(fnode)
+        if 'error' in result:
+            logging.error(result['error'])
+
+        if 'data' in result:
+            copyUserKeys(result['data'], fnode)
+
+        fnode.save()
+
+        copyMetaKeys(fnode, item)
+        item.save()
+
+    # TODO accumulate results for feedback
+    return result
 
 
 def addDocumentNodeFromFile(graph, source):
@@ -575,7 +719,8 @@ def addDocumentNodeFromFile(graph, source):
         if 'error' in result:
             logging.error(result['error'])
 
-        copyUserKeys(result['data'], fnode)
+        if 'data' in result:
+            copyUserKeys(result['data'], fnode)
         fnode.save()
         logging.debug("Created new File node %s",fnode)
 
@@ -609,13 +754,14 @@ def addFileStats(filenode, source):
 
     # Used on file import
     # Also used to update stats after annotation
-   
+
     ext = source.suffix.lower()
     filenode['ext'] = ext
 
     stat = source.stat()
     filenode['size'] = stat.st_size
     filenode['ctime'] = stat.st_ctime
+    filenode['mtime'] = stat.st_mtime
 
     mime = mimetypes.guess_type(source.as_posix())
     filenode['mime_type'] = mime[0]
@@ -692,8 +838,247 @@ def deleteFileNodeAndFile(filenode):
     return {'status':'ok'}
 
 # --------------------------------------------------------------------------
+class DeleteAction:
+    '''
+    Hold specific delete actions to process
+    '''
+    def __init__(self, cmd, item = None, desc = ''):
+        self.cmd = cmd
+        self.item = item
+        self.desc = desc
+    def __repr__(self):
+        return f"DeleteAction('{self.cmd}', '{self.item.get('uid','?')}', '{self.desc}')"
+
+def deleteActions(item):
+    '''
+    Collect actions to delete each node and edge kind.
+    User facing method to give a chance for verification.
+    '''
+    # N.B. Deletion is tricky with lots of consequences
+    # Collect together actions so user can verify
+    # Heal local neighbourhood
+    # Order of operations matters
+
+    kind = item['kind']
+
+    actions = []
+
+    #
+    # NODES
+    #
+    if kind == 'Document':
+        # Remove from annotation dir if in use
+        if 'annotate' in item:
+            actions.append(DeleteAction('deannotate', item, 'Remove file from annotation dir'))
+
+        # Now delete actual Document node
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+
+        # Attached files should be deleted.
+        # Also any annotated files (attached to the Files)
+        actioned = []
+        for fnode in item.outN('n.kind = "File"'):
+            actions.append(DeleteAction('deletefile', fnode, f'Delete attached File {fnode["uid"]}'))
+            actioned.append(fnode)
+
+            for anode in fnode.outN('e.kind = "Annotated"'):
+                actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {anode["uid"]}'))
+                actioned.append(anode)
+
+        # Remove attached Missing items if it is to be orphaned
+        for mnode in item.outN('n.kind = "Missing"'):
+            if mnode.bothE(COUNT=True)==1:
+                actions.append(DeleteAction('deletenode', mnode, f'Delete orphaned Missing node {mnode["uid"]}'))
+                actioned.append(mnode)
+
+        # Update caches on attached nodes (unused kinds get ignored)
+        for g in item.bothN():
+            if g not in actioned:
+                actions.append(DeleteAction('updatevar', g, f'Update cache for {g["kind"]}:{g["uid"]}'))
+
+    elif kind == 'Person':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # LinkOrCreate people on documents
+        for dnode in item.inN('n.kind = "Document"'):
+            actions.append(DeleteAction('relinkpeople', dnode, f'Relink people of {dnode["uid"]}'))
+
+    elif kind == 'Source':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # LinkOrCreate Source on documents
+        for dnode in item.inN('n.kind = "Document"'):
+            actions.append(DeleteAction('relinksource', dnode, f'Relink source of {dnode["uid"]}'))
+
+    elif kind == 'Group':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+
+    elif kind == 'File':
+        # Delete annotated version
+        dnode = getDocumentParent(item)
+        if 'annotate' in dnode:
+            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
+
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # TODO fix others to append
+
+        for anode in item.outN('e.kind = "Annotated"'):
+            actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {item["uid"]}'))
+
+
+        n = dnode
+        actions.append(DeleteAction('reorderfiles', n, f'Update order for files of {n["kind"]}:{n["uid"]}'))
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Missing':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # Regenerate cite links on connected
+        for dnode in item.inN('n.kind = "Document"'):
+            actions.append(DeleteAction('recite', dnode, f'Redo citations for {dnode["uid"]}'))
+
+    elif kind == 'User':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+        # Delete attached spaces
+        for snode in item.outN('n.kind = "Space"'):
+            actions.append(DeleteAction('deletenode', snode, f'Delete Space node {snode["uid"]}'))
+
+    elif kind == 'Space':
+        actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
+
+    #
+    # EDGES
+    #
+    elif kind == 'In':
+        # Document -IN-> Group
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'From':
+        # Document -From-> Source
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('relinksource', item.start, f'Relink Source of {item["startuid"]}'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Author':
+        # Document -Author-> Person
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('relinkpeople', item.start, f'Relink people of {item["startuid"]}'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Editor':
+        # Document -Editor-> Person
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('relinkpeople', item.start, f'Relink people of {item["startuid"]}'))
+        n = item.end
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Attached':
+        # Document -Attached-> File
+        dnode = item.start
+        if 'annotate' in dnode:
+            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
+
+        n = item.end
+        actions.append(DeleteAction('deletefile', n, f'Delete attached File {n["uid"]}'))
+        for anode in item.end.outN('e.kind = "Annotated"'):
+            actions.append(DeleteAction('deletefile', anode, f'Delete annotated File {anode["uid"]}'))
+
+        n = dnode
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Cite':
+        # Document -Cite-> Document
+        # Document -Cite-> Missing
+        actions.append(DeleteAction('deleteedge', item, f'Delete current {item["kind"]} edge'))
+        actions.append(DeleteAction('recite', item.start, f'Redo citations for {item["startuid"]}'))
+        n = item.end
+        if n['kind'] == "Missing" and n.bothE(COUNT=True)==1:
+            actions.append(DeleteAction('deletenode', n, f'Delete orphaned Missing node {n["uid"]}'))
+
+    elif kind == 'Annotated':
+        # File -Annotated-> File
+        dnode = getDocumentParent(item.start)
+        if 'annotate' in dnode:
+            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
+
+        n = item.end
+        actions.append(DeleteAction('deletefile', n, f'Delete attached File {n["uid"]}'))
+
+        n = dnode
+        actions.append(DeleteAction('updatevar', n, f'Update cache for {n["kind"]}:{n["uid"]}'))
+
+    elif kind == 'Has':
+        # User -Has-> Space
+        n = item.end
+        actions.append(DeleteAction('deletenode', n, f'Delete Space node {n["uid"]}'))
+
+    else:
+        pass
+
+    return actions
+
+def doDeleteActions(actions):
+    '''
+    Perform delete actions in sequence as provided by deleteActions()
+    '''
+    for action in actions:
+        logging.debug(action.desc)
+
+        if action.cmd == 'deletenode':
+            action.item.delete(disconnect=True)
+
+        elif action.cmd == 'deleteedge':
+            action.item.delete()
+
+        elif action.cmd == 'deletefile':
+            deleteFileNodeAndFile(action.item)
+
+        elif action.cmd == 'deannotate':
+            files.pullAnnotated(action.item, remove=True)
+
+        elif action.cmd == 'relinkpeople':
+            linkOrCreatePeople(action.item)
+
+        elif action.cmd == 'relinksource':
+            linkOrCreateSource(action.item)
+
+        elif action.cmd == 'updatevar':
+            if action.item['kind'] == 'Person':
+                updateVarPerson(action.item)
+            elif action.item['kind'] == 'Source':
+                updateVarSource(action.item)
+            elif action.item['kind'] == 'Missing':
+                updateVarMissing(action.item)
+            elif action.item['kind'] == 'File':
+                updateVarFile(action.item)
+            elif action.item['kind'] == 'Document':
+                updateVarDocument(action.item)
+            action.item.save()
+
+        elif action.cmd == 'recite':
+            relinkCitations(action.item)
+
+        elif action.cmd == 'reorderfiles':
+            es = action.item.outE('e.kind == "Attached"')
+
+            # Sort according to order, if missing put at end
+            ess = [(e.get('order',1000), e) for e in es]
+            ess.sort(key=lambda x:x[0])
+            for new_order, oe in enumerate(ess):
+                old_order,e = oe
+                if new_order != old_order:
+                    e['order'] = new_order
+                    e.save()
+
+        else:
+            raise Exception(f'Unknown delete action {action.cmd}')
+
+
+# --------------------------------------------------------------------------
 def extractText(source, destination, replace=False):
     '''
+    Run Eeks
     Extract text of <source> to <destination> if it doesn't exist or <replace>=True.
     <source> and <destination> are both Path's
     '''
@@ -711,6 +1096,7 @@ def extractText(source, destination, replace=False):
 # --------------------------------------------------------------------------
 def fileInspection(filenode):
     '''
+    Run Eeks
     Extract extra info from either binary or text of file into filenode
     e.g. number of pages, DOI, arxiv number etc
     '''
@@ -727,6 +1113,7 @@ def fileInspection(filenode):
 # --------------------------------------------------------------------------
 def metaDiscovery(documentnode):
     '''
+    Run Eeks
     Discover and populate meta info for ducument
     '''
 
@@ -856,7 +1243,7 @@ def guessKey(R):
     R['year'] = year
     R['name'] = name
     R['page'] = page
-    R['key'] = f'{year}{name}{page}'
+    R['key'] = f'{year}{name[:3]}{page[-3:]}'
 
 def splitRefs(text):
     '''
@@ -986,45 +1373,72 @@ def relinkCitations(node):
     '''
     Relink the citations based on the 'citations' field of a Document node
     '''
+    # Citation links we want
     citations = parseCitations(node.get('citations',''))
 
-    # first remove any Cite links
-    citeedges =node.outE('e.kind = "Cite"')
-    logging.debug('Removing %d Cite links', len(citeedges))
-    for e in citeedges:
-        e.delete()
+    # Citation links we have
+    citeedges = node.outE('e.kind = "Cite"')
 
-    # now create links to existing documents and record where documents are missing
+    # Collect existing cite links that are still relevant
+    # Remove if redundant or duplicate
+    existing = {}
+    for e in citeedges:
+        target = e.end
+        citekey = target['citekey']
+        if citekey not in citations or citekey in existing:
+            # Remove link
+            e.delete()
+
+            # Remove target if Missing and unlinked
+            if target['kind'] == 'Missing' and target.inE(COUNT=True)==0:
+                target.delete()
+
+        else:
+            existing[citekey] = (e,target)
+
+
     g = node.graph
-    missing = []
     for citekey, data in citations.items():
         dnode = g.fetch('(n:Document)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
-        if dnode is None:
-            missing.append(citekey)
-        else:
-            g.Edge(node,'Cite',dnode, context=data['context']).save()
-    logging.debug('Added %d Cite links to existing items', len(citations)-len(missing))
-
-    # Add missing references
-    newmissing = 0
-    for citekey in missing:
         mnode = g.fetch('(n:Missing)',WHERE='n.data.citekey = :citekey', citekey=citekey).one
-        if mnode is None:
-            mnode = g.Node('Missing', citekey=citekey)
-            # TODO what if there are multiple references to same citekey?
-            mnode['reference']=citations[citekey]['reference']
-            mnode.save()
-            newmissing+=1
+        check = None
 
-        g.Edge(node,'Cite',mnode, context=citations[citekey]['context']).save()
-    logging.debug('Added %d Cite links to Missing items, created %d Missing items', len(missing), newmissing)
+        # Ensure intended target of edge is correct
+        if dnode is not None:
+            # target is a Document in database
+            target = dnode
+        else:
+            # Target is a Missing item
+            if mnode is not None:
+                # There is an existing Missing item
+                target = mnode
+            else:
+                # Create new Missing item
+                target = g.Node('Missing', citekey=citekey)
+            # Update reference
+            target['reference'] = data['reference']
+            target.save()
 
+        # Ensure edge is linked correctly
+        if citekey in existing:
+            e,n = existing[citekey]
+            # Update context of edge
+            e['context'] = data['context']
+            # Fix up end point if necessary
+            if n['uid'] != target['uid']:
+                # Record old target in case it needs deletion later
+                check = n['uid']
+                e['enduid'] = target['uid']
+            e.save()
 
-    # Remove unlinked missing references
-    for mnode in g.fetch('(n:Missing)'):
-        if mnode.inE(COUNT=True)==0:
-            mnode.delete()
+        else:
+            # Create new edge to target
+            g.Edge(node, 'Cite', target, context=data['context']).save()
 
+        # Remove any orphaned Missing items
+        for n in [check, mnode]:
+            if n is not None and n['kind']=='Missing' and n.inE(COUNT=True)==0:
+                n.delete()
 
     # TODO update all affected Document nodes too?
 
@@ -1042,6 +1456,14 @@ def ftsDocument(n):
     data['na'] = ' '.join(['{} {}'.format(' '.join(a.get('given',[])), a.get('family','')) for a in authors])
     data['gr'] = ' '.join([g['name'] for g in n.outN('n.data.kind="Group"')])
     data['re'] = formatReference(n)['plain']
+    data['an'] = n.get('annotate','')
+    mime = ''
+    fnode = n.outN('n.kind = "File"', ORDER='e.data.order').one
+    if fnode is not None:
+        mime = fnode.get('mime_type','')
+    data['mi'] = mime
+    data['an'] = n.get('annotate','')
+    data['ra'] = str(n.get('rating','0'))
     return data
 
 def ftsPerson(n):
@@ -1122,32 +1544,9 @@ def updateVarDocument(n):
 
         pages = f.get('pages',0)
         fdata['pages'] = pages
-        # TODO is 'pages' still used? flatten var_file
-
-        # if n['type']=='preprint':
-        #     if pages <=5:
-        #         fdata['icon']='Preprint1.svg'
-        #     elif pages <=10:
-        #         fdata['icon']='Preprint2.svg'
-        #     elif pages <=15:
-        #         fdata['icon']='Preprint3.svg'
-        #     else:
-        #         fdata['icon']='Preprint4.svg'
-        # elif n['type']=='article':
-        #     if pages <=5:
-        #         fdata['icon']='Paper1.svg'
-        #     elif pages <=10:
-        #         fdata['icon']='Paper2.svg'
-        #     elif pages <=15:
-        #         fdata['icon']='Paper3.svg'
-        #     else:
-        #         fdata['icon']='Paper4.svg'
-        # elif n['type']in ['book','thesis']:
-        #     fdata['icon']='Book.svg'
-    # else:
-    #     fdata['icon']='None.svg'
 
     n['var_file'] = fdata
+    # TODO flatten var_file?
     # TODO search should add the list of files (separate to be clean?)
     # n['var_files'] = files
 
@@ -1223,7 +1622,7 @@ def updatePostEdit(node):
         for n in node.outN('n.kind = "File"'):
             updateVarFile(n)
             n.save()
-       
+
         updateVarDocument(node)
         node.save()
         node.updatefts(**ftsDocument(node))

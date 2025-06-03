@@ -79,10 +79,11 @@ class Document(NODEBASE):
 
     # general
     source: SourceDict = None
-    date: conlist(item_type=int, min_items=1, max_items=3) = None
+    date: conlist(item_type=int, min_length=1, max_length=3) = None
     title: str = None
     author: List[NameDict] = None
     citekey: str = None
+    citekeymanual: str = None
 
     # TODO move crossref to ookdev
     crossref: dict = None
@@ -212,6 +213,21 @@ class Missing(NODEBASE):
     # cache
     var_cite_count: int = None
 
+class User(NODEBASE):
+    name: str
+    email: str
+    hashedpass: str
+    theme: str = None
+
+class Space(NODEBASE):
+    name: str
+    content: dict
+    boxes: dict
+    zoom: float = None
+    pan: dict = None
+
+
+
 class EDGEBASE(BaseModel):
     uid: str = None
     kind: Literal['In','Author','Editor',
@@ -248,6 +264,9 @@ class Cite(EDGEBASE):
 class Annotated(EDGEBASE):
     pass
 
+class Has(EDGEBASE):
+    pass
+
 SCHEMA = {
     'Document':Document,
     'Person':Person,
@@ -255,6 +274,8 @@ SCHEMA = {
     'Group':Group,
     'File':File,
     'Missing':Missing,
+    'User':User,
+    'Space':Space,
     'In':In,
     'From':From,
     'Author':Author,
@@ -262,16 +283,18 @@ SCHEMA = {
     'Attached':Attached,
     'Cite':Cite,
     'Annotated':Annotated,
+    'Has':Has,
     }
 
 # structural fields we don't want to make user editable
-skipfields=['uid','ctime','mtime', 'startuid', 'enduid']
+skipfields=['uid','ctime','mtime', 'startuid', 'enduid', 'annotate']
 
 # long awkward fields that shouldn't appear in bulk edit
 awkwardfields=['references', 'citations']
 
 class EditValidateError(Exception):
     pass
+
 
 def parse(text):
     '''
@@ -286,18 +309,24 @@ def parse(text):
             continue
         key = p1[2:]
         value = pieces.pop(0).strip()
-        try:
-            value = ast.literal_eval(value)
-        except SyntaxError:
-            pass
-        except ValueError:
-            pass
+
+        # Skip evaluation for keys that should be strings but might be code
+        if key not in ['startpage', 'endpage', 'number', 'volume', 'isbn', 'issn', 'preprintid', 'issue', 'articleid']:
+            try:
+                value = ast.literal_eval(value)
+            except SyntaxError:
+                pass
+            except ValueError:
+                pass
 
         fields[key]=value
 
     if 'kind' not in fields:
         raise EditValidateError('kind\n  field "kind" must be present')
     kind = fields['kind']
+
+    if 'isbn' in fields:
+        fields['isbn'] = [f.strip() for f in fields['isbn'].split()]
 
     for k in ['author','editor']:
         if k in fields:
@@ -334,9 +363,12 @@ def parse(text):
 def unparse(data):
     out=[]
     for key,value in data.items():
-        if key in skipfields or key.startswith('var_'):
+        if key in skipfields or key in awkwardfields or key.startswith('var_'):
             continue
-        if isinstance(value, str) and '\n' in value:
+        if key=="isbn":
+            # isbn is a list of strings just add then as space delimited strings
+            out.append('@@isbn '+' '.join(value))
+        elif isinstance(value, str) and '\n' in value:
             out.append('@@{}\n{}'.format(key, value))
         else:
             out.append('@@{} {}'.format(key, value))
