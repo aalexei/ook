@@ -79,7 +79,7 @@ class Document(NODEBASE):
 
     # general
     source: SourceDict = None
-    date: conlist(item_type=int, min_length=1, max_length=3) = None
+    date: conlist(item_type=int, min_items=1, max_items=3) = None
     title: str = None
     author: List[NameDict] = None
     citekey: str = None
