@@ -1148,11 +1148,11 @@ def nranges(m):
     out = []
     for bit in inside.split(','):
         bit=bit.strip()
-        so = re.match('^\d+$', bit)
+        so = re.match(r'^\d+$', bit)
         if so:
             out.append(bit)
             continue
-        so = re.match('^(\d+)[-–](\d+)$', bit)
+        so = re.match(r'^(\d+)[-–](\d+)$', bit)
         if so:
             start = int(so.group(1))
             end = int(so.group(2))
@@ -1175,7 +1175,7 @@ def splitCitesRefs(raw):
         refss = bits[1]
     else:
         # look for line begining with [ as the break
-        bits = re.split('\n\[',raw, 1)
+        bits = re.split(r'\n\[',raw, 1)
         citess = bits[0]
         if len(bits)>1:
             refss = '['+bits[1]
@@ -1194,7 +1194,7 @@ def splitCites(text):
     cites = []
     for cite in re.split('--+',text):
         # collapse multiple spaces
-        cite = re.sub('[\ \t]+',' ', cite.strip())
+        cite = re.sub(r'[\ \t]+',' ', cite.strip())
         cite = re.sub(r'\[([\d\-–, ]+)\]', nranges, cite)
         cite = re.sub(r'\n{1}',' ', cite)
         cites.append(cite)
@@ -1212,22 +1212,22 @@ def guessKey(R):
     page=''
     ref = R['ref']
     ref = re.sub(r'\n',' ', ref)
-    so = re.search('arXiv:(\d+\.\d+)', ref)
+    so = re.search(r'arXiv:(\d+\.\d+)', ref)
     if so:
         year = '20'+so.group(1)[:2]
-        page = re.sub('\.','',so.group(1))
+        page = re.sub(r'\.','',so.group(1))
 
     so = re.search('([a-zA-Z]){3,}', stripAccents(ref))
     if so:
         name = so.group(0).lower()
 
-    so = re.search('(19\d\d|20\d\d)',ref)
+    so = re.search(r'(19\d\d|20\d\d)',ref)
     if len(year)==0 and so:
         year = so.group(0)
         if int(year) > 2025:
             year = ''
 
-    so = re.search('(\d+)\s*[-––]+\s*\d+', ref)
+    so = re.search(r'(\d+)\s*[-––]+\s*\d+', ref)
     if len(page)==0 and so:
         page = so.group(1)
 
@@ -1252,7 +1252,7 @@ def splitRefs(text):
     '''
     refs = []
     ck = ''
-    for r in re.split('(?===|\[\d+\])',text):
+    for r in re.split(r'(?===|\[\d+\])',text):
         r = r.strip()
         if len(r)==0:
             continue
@@ -1261,7 +1261,7 @@ def splitRefs(text):
             ck = r[2:]
             continue
         else:
-            so = re.search('\[(\d+)\](.*)',r)
+            so = re.search(r'\[(\d+)\](.*)',r)
             if so:
                 ref = {'key':ck.strip(), 'local':int(so.group(1)), 'ref':so.group(2).strip()}
                 refs.append(ref)
@@ -1324,7 +1324,7 @@ def parseCitations(data):
         cites = []
         for b in bits:
             if '[' in b:
-                localkeys = re.split('\s*,\s*', b[1:-1])
+                localkeys = re.split(r'\s*,\s*', b[1:-1])
                 convertedkeys = []
                 for k in localkeys:
                     if k in local2cite:
