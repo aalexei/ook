@@ -1514,6 +1514,7 @@ async def viewFile(request):
         APIKeys = {
             "localhost":"31f06deb7bdf42ddb058dfc36613230b",
             "zt1.entropy.energy":"7a3126ae84804275a04ed5ecc5f8e488",
+            "ook.entropy.energy":"74e42ac702794d1fbb82f491c9848fa6",
             }
         APIKey = APIKeys.get(request.url.hostname,"")
 
