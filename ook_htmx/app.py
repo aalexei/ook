@@ -36,6 +36,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, '..')
 from ook_core import ook, eek, files, parsing, bibtex, graphydb, dav
 import util
+import settings
 
 # TODO should move settings to a settings file
 # if set to an email it will login that user
@@ -1511,12 +1512,7 @@ async def viewFile(request):
     else:
         name = dnode.get('citekey', 'Document')+".pdf"
 
-        APIKeys = {
-            "localhost":"31f06deb7bdf42ddb058dfc36613230b",
-            "zt1.entropy.energy":"7a3126ae84804275a04ed5ecc5f8e488",
-            "ook.entropy.energy":"74e42ac702794d1fbb82f491c9848fa6",
-            }
-        APIKey = APIKeys.get(request.url.hostname,"")
+        APIKey = settings.ADOBE_APIKEYS.get(request.url.hostname,"")
 
         context = {
             "request": request,
@@ -2087,11 +2083,4 @@ if __name__ == "__main__":
 
     app.state.G = G
 
-    # uvicorn.run(app, host='0.0.0.0', port=8888)
-    # uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile="localhost.key", ssl_certfile="localhost.crt")
-    uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile="zt1_entropy_energy.key", ssl_certfile="zt1_entropy_energy.crt")
-    # create self-signed certificate with
-    # openssl req -x509 -sha256 -nodes -newkey rsa:2048 -days 365 -keyout localhost.key -out localhost.crt
-
-    # see also https://stackoverflow.com/questions/66051867/starlettes-url-for-doesnt-create-links-with-https-scheme-behind-nginx-via-uvi
-    # for running begind reverse proxy
+    uvicorn.run(app, host='0.0.0.0', port=8888, ssl_keyfile=settings.SSL_KEYFILE, ssl_certfile=settings.SSL_CERTFILE)
