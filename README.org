@@ -25,11 +25,11 @@ So what I wanted was an entirely open-sourced reference manager that was well do
 
 Default external programs:
 
-1) /pdftotext/
-2) /pdfinfo/
-3) /djvutxt/
-4) /djvused/
-5) /mudraw/
+1) /pdftotext/ (in eek: ~extract_text.py~, ~extract_arxiv.py~)
+2) /pdfinfo/ (in eek: ~extract_pagenumber.py~)
+3) /djvutxt/ (in eek: ~extract_text.py~)
+4) /djvused/ (in eek: ~extract_pagenumber.py~)
+5) /mudraw/ (in eek: ~generate_pdf_image.py~)
 
 
 pip htmx new requirements:
