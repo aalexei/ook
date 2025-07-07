@@ -2073,7 +2073,7 @@ if __name__ == "__main__":
     G.ookeekdir = G.ookeekdir.parent.parent/"eeks"
     eek.collectEeks(G.ookeekdir)
 
-    app = Starlette(debug=True,
+    app = Starlette(debug=settings.DEBUG,
                     routes=routes,
                     middleware=middleware,
                     exception_handlers=exception_handlers,
