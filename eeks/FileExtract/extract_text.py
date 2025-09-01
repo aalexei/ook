@@ -10,10 +10,11 @@ class extractPdfTextEek(Eek):
     priority = 1.0
     
     def run(self, source, destination):
+        env = {'PATH': '/run/current-system/sw/bin:/opt/homebrew/bin'}
         
         if source.suffix == '.pdf':
 
-            subprocess.call(["pdftotext", source.as_posix(), destination.as_posix()])
+            subprocess.call(["pdftotext", source.as_posix(), destination.as_posix()], env=env)
 
         return {}
 
@@ -25,9 +26,10 @@ class extractDjvuTextEek(Eek):
     priority = 1.0
 
     def run(self, source, destination):
+        env = {'PATH': '/run/current-system/sw/bin:/opt/homebrew/bin'}
 
         if source.suffix in ['.djvu', '.djv']:
 
-            subprocess.call(["djvutxt", source.as_posix(), destination.as_posix()])
+            subprocess.call(["djvutxt", source.as_posix(), destination.as_posix()], env=env)
 
         return {}
