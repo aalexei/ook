@@ -1340,9 +1340,69 @@ async def boxItem(request):
     response = Response()
     return response
 
+def addEdgeAndNode(e,n,elements,nodes,edges):
+    '''
+    Helper function to add edge and node
+    '''
+    # data of edge for cytoscape
+    datum = {
+        'id':e['uid'],
+        'kind':e['kind'],
+        'source':e['startuid'],
+        'target':e['enduid'],
+        'label': util.defaultItemLabel(e),
+    }
+    elements.append({'data':datum})
+    # add edge to space
+    if e['uid'] not in edges:
+        edges[e['uid']] = {
+            'uid': e['uid'],
+            'kind': e['kind'],
+            'startuid': e['startuid'],
+            'enduid': e['enduid'],
+        }
 
-async def expand(request):
+    # data of node for cytoscape
+    datum = {
+        'id':n['uid'],
+        'kind':n['kind'],
+        'label': util.defaultItemLabel(n),
+    }
+    elements.append({'data':datum})
+    # add node to space
+    if n['uid'] not in nodes:
+        nodes[n['uid']] = {
+            'kind': n['kind'],
+            'uid': n['uid'],
+            'pos': (
+                random.uniform(-initial_spread, initial_spread),
+                random.uniform(-initial_spread, initial_spread)
+            )
+        }
 
+
+async def expandCite(request):
+    '''
+    Expand nodes to include citation related links
+    '''
+    return expand(request, 'cite')
+
+async def expandGroup(request):
+    '''
+    Expand nodes to include group related links
+    '''
+    return expand(request, 'group')
+
+async def expandAll(request):
+    '''
+    Expand nodes to include all linked
+    '''
+    return expand(request, 'all')
+
+def expand(request, scope):
+    '''
+    Expand graph nodes to include types in scope
+    '''
     node_uid = request.path_params.get('nodeuid', None)
     space_uid = request.path_params.get('spaceuid', None)
 
@@ -1353,46 +1413,6 @@ async def expand(request):
     # TODO get space and append to that also.
     elements = []
 
-    def addEdgeAndNode(e,n,elements,nodes,edges):
-        '''
-        Helper function to add edge and node
-        '''
-        # data of edge for cytoscape
-        datum = {
-            'id':e['uid'],
-            'kind':e['kind'],
-            'source':e['startuid'],
-            'target':e['enduid'],
-            'label': util.defaultItemLabel(e),
-        }
-        elements.append({'data':datum})
-        # add edge to space
-        if e['uid'] not in edges:
-            edges[e['uid']] = {
-                'uid': e['uid'],
-                'kind': e['kind'],
-                'startuid': e['startuid'],
-                'enduid': e['enduid'],
-            }
-
-        # data of node for cytoscape
-        datum = {
-            'id':n['uid'],
-            'kind':n['kind'],
-            'label': util.defaultItemLabel(n),
-        }
-        elements.append({'data':datum})
-        # add node to space
-        if n['uid'] not in nodes:
-            nodes[n['uid']] = {
-                'kind': n['kind'],
-                'uid': n['uid'],
-                'pos': (
-                    random.uniform(-initial_spread, initial_spread),
-                    random.uniform(-initial_spread, initial_spread)
-                    )
-            }
-
     nodes = space['nodes']
     edges = space['edges']
 
@@ -1400,11 +1420,11 @@ async def expand(request):
     showall = ('showgroup' not in space and 'showcite' not in space)
 
     for e in node.inE():
-        if showall or ('showgroup' in space and e['kind'] == 'In') or ('showcite' in space and e['kind'] == 'Cite'):
+        if (scope == 'all') or (scope == 'group' and e['kind'] == 'In') or (scope == 'cite' and e['kind'] == 'Cite'):
             addEdgeAndNode(e, e.start, elements, nodes, edges)
 
     for e in node.outE():
-        if showall or ('showgroup' in space and e['kind'] == 'In') or ('showcite' in space and e['kind'] == 'Cite'):
+        if (scope == 'all') or (scope == 'group' and e['kind'] == 'In') or (scope == 'cite' and e['kind'] == 'Cite'):
             addEdgeAndNode(e, e.end, elements, nodes, edges)
 
     space['nodes'] = nodes
@@ -1989,7 +2009,10 @@ routes = [
     Route('/detail/{citekey}', endpoint=getDetail),
     Route('/list/', endpoint=listView, methods=["GET", "POST"]),
     Route('/x/detail', detail, methods=["GET","POST"]),
-    Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
+    # Route('/x/expand/{spaceuid}/{nodeuid}', expand, methods=["GET"]),
+    Route('/x/expandall/{spaceuid}/{nodeuid}', expandAll, methods=["GET"]),
+    Route('/x/expandgroup/{spaceuid}/{nodeuid}', expandGroup, methods=["GET"]),
+    Route('/x/expandcite/{spaceuid}/{nodeuid}', expandCite, methods=["GET"]),
     Route('/x/position', positionUpdate, methods=["POST"]),
     Route('/x/space/view/', spaceControlView, methods=["GET"]),
     Route('/x/space/view/{spacename}', spaceControlView, methods=["GET"]),

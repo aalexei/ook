@@ -88,16 +88,6 @@
         {% endif %}
         {% endfor %}
     </ul>
-    <div class="divider">Expand only</div>
-    <form hx-post="/x/space/settings" method="POST" class="" hx-trigger="change" hx-swap="none">
-        <input type="hidden" name="spaceuid" value="{% if spaceuid != None%}{{spaceuid}}{% endif %}" />
-        <label class="label cursor-pointer text-sm">Citation
-            <input name="showcite" type="checkbox" {% if 'showcite' in space %}checked="checked"{% endif %} class="checkbox" />
-        </label>
-        <label class="label cursor-pointer text-sm">Grouping
-            <input name="showgroup" type="checkbox" {% if 'showgroup' in space %}checked="checked"{% endif %} class="checkbox" />
-        </label>
-    </form>
     <div class="divider">Background</div>
     <form hx-post="/x/space/background" method="POST">
         <div class="flex flex-row">
@@ -491,17 +481,40 @@
      }},
  ];
 
- const menu_reveal = { content: 'Expand',
+ const menu_reveal = [{ content: '+All',
                        select: async function(ele){
                            // TODO should be called nn? Nearest Neighbours?
-                           let response = await fetch('/x/expand/{{spaceuid}}/'+ele.id(), {});
+                           let response = await fetch('/x/expandall/{{spaceuid}}/'+ele.id(), {});
                            let data = await response.json();
                            // skip boxparent as it has no position and will crash layout
                            let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
                            console.log(ele.position());
                            cy.add(data);
                            runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
- }}
+		       }},
+		      { content: '+Group',
+                       select: async function(ele){
+                           // TODO should be called nn? Nearest Neighbours?
+                           let response = await fetch('/x/expandgroup/{{spaceuid}}/'+ele.id(), {});
+                           let data = await response.json();
+                           // skip boxparent as it has no position and will crash layout
+                           let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                           console.log(ele.position());
+                           cy.add(data);
+                           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+		       }},
+		      { content: '+Cite',
+                       select: async function(ele){
+                           // TODO should be called nn? Nearest Neighbours?
+                           let response = await fetch('/x/expandcite/{{spaceuid}}/'+ele.id(), {});
+                           let data = await response.json();
+                           // skip boxparent as it has no position and will crash layout
+                           let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+                           console.log(ele.position());
+                           cy.add(data);
+                           runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+		       }},
+		      ]
 
  // from https://stackoverflow.com/questions/9038625/detect-if-device-is-ios
  function iOS() {
@@ -518,7 +531,7 @@
      commands: [
          ...basemenu2,
          ...basemenu1,
-         menu_reveal,
+         ...menu_reveal,
 
          // Open pdf in another tab
          { content: 'View',
@@ -565,7 +578,7 @@
      commands: [
          ...basemenu2,
          ...basemenu1,
-         menu_reveal,
+         ...menu_reveal,
  ]});
 
  cy.cxtmenu({
@@ -632,20 +645,48 @@
          }},
 
          // Reveal selected nodes
-         { content: 'Expand',
+         { content: '+All',
            // remove element from graph
            select: async function(ele){
                let selected = cy.elements(':selected');
                // skip boxparent as it has no position and will crash layout
                let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
                for (let i = 0; i < selected.length; i++) {
-                   let response = await fetch('/x/expand/{{spaceuid}}/'+selected[i].id(), {});
+                   let response = await fetch('/x/expandall/{{spaceuid}}/'+selected[i].id(), {});
                    let data = await response.json();
                    cy.add(data);
                };
                runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
          }},
 
+	 { content: '+Group',
+           // remove element from graph
+           select: async function(ele){
+               let selected = cy.elements(':selected');
+               // skip boxparent as it has no position and will crash layout
+               let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+               for (let i = 0; i < selected.length; i++) {
+                   let response = await fetch('/x/expandgroup/{{spaceuid}}/'+selected[i].id(), {});
+                   let data = await response.json();
+                   cy.add(data);
+               };
+               runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+           }},
+	 
+	 { content: '+Cite',
+           // remove element from graph
+           select: async function(ele){
+               let selected = cy.elements(':selected');
+               // skip boxparent as it has no position and will crash layout
+               let fixed = cy.elements('node[kind!="boxparent"]').map(D => {return {nodeId:D.data().id, position:D.position()}});
+               for (let i = 0; i < selected.length; i++) {
+                   let response = await fetch('/x/expandcite/{{spaceuid}}/'+selected[i].id(), {});
+                   let data = await response.json();
+                   cy.add(data);
+               };
+               runLayoutAndSave(cy.elements(), {name: 'fcose', fixedNodeConstraint:fixed, fit:false});
+           }},
+	 
          // Add Label
          { content: '+Box',
            // remove element from graph
