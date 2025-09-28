@@ -311,11 +311,11 @@ async def listView(request):
         ORDER = orders[order]
 
         if len(query.strip())==0:
-            # nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=100)
-            nodes = G.fetch("(n)", ORDER=ORDER)
+            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=50)
+            # nodes = G.fetch("(n)", ORDER=ORDER)
         else:
-            # nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER, LIMIT=100)
-            nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER)
+            nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER, LIMIT=50)
+            # nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER)
     except Exception as x:
         logging.error(x)
         error = str(x)
@@ -323,7 +323,7 @@ async def listView(request):
 
     if len(rating)>0:
         nodes = [n for n in nodes if str(n.get('rating',0)) in rating]
-    # limit in python so rating filter works
+    # limit in python so rating filter works (rating not always present)
     nodes = nodes[:50]
     # TODO also remove Space and User kinds
 

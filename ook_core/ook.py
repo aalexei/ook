@@ -1462,7 +1462,6 @@ def ftsDocument(n):
     if fnode is not None:
         mime = fnode.get('mime_type','')
     data['mi'] = mime
-    data['an'] = n.get('annotate','')
     data['ra'] = str(n.get('rating','0'))
     return data
 
