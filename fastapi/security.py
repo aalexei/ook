@@ -1,0 +1,79 @@
+import secrets
+import logging
+from datetime import datetime
+from passlib.context import CryptContext
+from fastapi import Request
+from loguru import logger
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def verify_password(plain_password, hashed_password):
+    """
+    Verify password against hashed password.
+    """
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password):
+    """
+    Hash password so hash can be stored.
+    """
+    return pwd_context.hash(password)
+
+def verify_user(username, plain_password, G):
+    """
+    Verify password of user in G.
+    """
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                   email=username).one
+
+    if user is not None:
+        if verify_password(plain_password, user["hashedpass"]):
+            return username
+        else:
+            logging.warning("Incorrect password for username '%s'", username)
+
+    else:
+        logging.warning("Unknown username '%s'", username)
+
+    return None
+
+
+def make_session_id() -> str:
+    '''
+    Make a URL safe random session ID
+    '''
+    return secrets.token_urlsafe(64)
+
+def validate_session(request: Request) -> bool:
+    session_authorization = request.cookies.get("ook_token")
+    session_id = request.session.get("session_id")
+    #session_access_token = request.session.get("access_token")
+    token_exp = request.session.get('token_expiry')
+
+    logger.info("Here")
+    if not session_authorization and not session_id:
+        logger.info("No Ook token or Session ID")
+        return False
+    
+    if session_authorization != session_id:
+        logger.info("Ook token does not match Session ID")
+        return False
+    
+    if is_token_expired(token_exp):
+        logger.info("Access_token is expired")
+        return False
+    
+    logger.info("Valid Session, Access granted.")
+    return True
+
+def is_token_expired(timestamp: int) -> bool:
+    if timestamp:
+        datetime_from_cookie = datetime.fromtimestamp(timestamp)
+        current_time = datetime.now()
+        difference_in_minutes = (current_time - datetime_from_cookie).total_seconds() / 60
+        return difference_in_minutes >= 1
+    else:
+        return True
+
+
+
