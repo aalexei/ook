@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
+import uvicorn
 from pydantic import BaseModel
 from typing import Annotated
 import logging
@@ -14,27 +15,87 @@ import security
 from security import RequiresLogin
 from urllib.parse import urlparse, quote
 
+#
+# App
+#
 app = FastAPI(title=settings.TITLE, version=settings.VERSION)
 templates = Jinja2Templates(directory="templates")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 app.add_middleware(SessionMiddleware, secret_key='some-secret-key')
 
-#logger = logging.getLogger('uvicorn.error')
 
-# Remove the default handler
-logger.remove()
+#
+# Logging
+#
+# adapted from
+# https://medium.com/@muh.bazm/how-i-unified-logging-in-fastapi-with-uvicorn-and-loguru-6813058c48fc
+# Remove existing logging handlers
+for handler in logging.root.handlers[:]:
+    logging.root.removeHandler(handler)
+    
+# Intercept standard logging
+class InterceptHandler(logging.Handler):
+    def emit(self, record):
+        # Get corresponding Loguru level
+        try:
+            level = logger.level(record.levelname).name
+        except ValueError:
+            level = record.levelno
 
-# Add a stylish, ready-to-parse sink
+        # Find caller to get correct stack depth
+        frame, depth = logging.currentframe(), 2
+        while frame.f_back and frame.f_code.co_filename == logging.__file__:
+            frame = frame.f_back
+            depth += 1
+
+        logger.opt(depth=depth, exception=record.exc_info).log(
+            level, record.getMessage()
+        )
+
+logging.basicConfig(handlers=[InterceptHandler()], level=logging.DEBUG)
+
+# handle logs and output to sys.stderr and file
+log_format = "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>"
 logger.add(
-    sys.stdout,
+    sys.stderr,
     level="DEBUG",
-    format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | <level>{level: <7}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
-    colorize=True,
     backtrace=True,
     diagnose=True,
+    colorize=True,
     enqueue=True, # safe concurrent logging
+    format=log_format,
+)
+logger.add(
+    "logs/application.log",
+    rotation="500 MB",
+    compression="zip",
+    level="DEBUG",
+    backtrace=True,
+    colorize=False,
+    diagnose=True,
+    enqueue=True, # safe concurrent logging
+    format=log_format,
 )
 
+# propagate Uvicorn and FastAPI up to the root logger 
+loggers = (
+    "uvicorn",
+    "uvicorn.access",
+    "uvicorn.error",
+    "fastapi",
+    "asyncio",
+    "starlette",
+)
+
+for logger_name in loggers:
+    logging_logger = logging.getLogger(logger_name)
+    logging_logger.handlers = []
+    logging_logger.propagate = True
+
+    
+#
+# Mock Databases
+#
 # Mock user database 
 users_db = { 
     "alexei": "pass", 
@@ -122,3 +183,13 @@ async def logout(request: Request):
     response.delete_cookie(key="ook_token")
     return response
 
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=8000,
+        log_config=None, # Use the existing logging
+        log_level=None, # Prevent resetting the log level
+        reload=True,
+    )
