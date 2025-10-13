@@ -105,7 +105,9 @@ users_db = {
 # Dummy datastore
 items = ["Item 1", "Item 2"]
 
-
+#
+# Exception handlers
+#
 @app.exception_handler(RequiresLogin)
 async def requires_login(request: Request,
                          e: Exception):
@@ -121,6 +123,10 @@ async def requires_login(request: Request,
     else:
         return RedirectResponse(f"/login?next={next}")
 
+#
+# End points
+#
+    
 @app.get("/", response_class=HTMLResponse)
 def get_items(request: Request):
     return templates.TemplateResponse("items.html", {"request": request, "items": items})
@@ -184,6 +190,9 @@ async def logout(request: Request):
     return response
 
 
+#
+# __main__
+#
 if __name__ == "__main__":
     uvicorn.run(
         "main:app",
