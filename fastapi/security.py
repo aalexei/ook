@@ -67,17 +67,18 @@ async def current_user(request: Request):
         logger.info("Access_token is expired")
         raise RequiresLogin("Log in expired")
     
-    logger.info("Valid Session, Access granted.")
+    logger.debug("Valid Session, Access granted.")
     user_id = request.session.get("user_id")
     
     return user_id
 
 def is_token_expired(timestamp: int) -> bool:
     if timestamp:
+        # TODO should store timestamp in session not cookie where it can be tampered with
         datetime_from_cookie = datetime.fromtimestamp(timestamp)
         current_time = datetime.now()
         difference_in_minutes = (current_time - datetime_from_cookie).total_seconds() / 60
-        return difference_in_minutes >= 1
+        return difference_in_minutes >= settings.MAX_SESSION_MINUTES
     else:
         return True
 
