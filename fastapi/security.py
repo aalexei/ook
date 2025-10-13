@@ -4,6 +4,7 @@ from datetime import datetime
 from passlib.context import CryptContext
 from fastapi import Request
 from loguru import logger
+import settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -23,6 +24,7 @@ def verify_user(username, plain_password, G):
     """
     Verify password of user in G.
     """
+    # TODO encapsulate direct use of database into ook module
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                    email=username).one
 

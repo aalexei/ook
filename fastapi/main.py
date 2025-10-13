@@ -45,9 +45,9 @@ users_db = {
 items = ["Item 1", "Item 2"]
 
 
-
 @app.exception_handler(RequiresLogin)
-async def requires_login(request: Request, e: Exception):
+async def requires_login(request: Request,
+                         e: Exception):
     next = quote(request.url.path)
     if len(e.args)>0:
         error = quote(str(e.args[0]))
@@ -65,7 +65,8 @@ def get_items(request: Request):
     return templates.TemplateResponse("items.html", {"request": request, "items": items})
 
 @app.post("/add-item")
-def add_item(request: Request, item: str = Form(...)):
+def add_item(request: Request,
+             item: str = Form(...)):
     items.append(item)
     return templates.TemplateResponse("partials/item.html", {"request": request, "item": item})
 
@@ -78,7 +79,9 @@ async def some_api(request: Request, user_id: str = Depends(security.current_use
 
 
 @app.get("/login", response_class=HTMLResponse)
-async def login_get(request: Request, next: str = "", error: str|None = None):
+async def login_get(request: Request,
+                    next: str = "",
+                    error: str|None = None):
     '''
     Present a login form
     '''
@@ -113,8 +116,9 @@ async def login_post(request: Request,
         )
 
 @app.get("/logout")
-async def logout(request: Request, response: RedirectResponse):
+async def logout(request: Request):
     request.session.clear()
+    response = RedirectResponse("/login", status_code=303)
     response.delete_cookie(key="ook_token")
-    return RedirectResponse("/login", status_code=303)
+    return response
 
