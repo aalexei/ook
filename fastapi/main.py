@@ -11,6 +11,8 @@ import logging
 from loguru import logger
 import settings
 import security
+from security import RequiresLogin
+from urllib.parse import urlparse, quote
 
 app = FastAPI(title=settings.TITLE, version=settings.VERSION)
 templates = Jinja2Templates(directory="templates")
@@ -43,6 +45,21 @@ users_db = {
 items = ["Item 1", "Item 2"]
 
 
+
+@app.exception_handler(RequiresLogin)
+async def requires_login(request: Request, e: Exception):
+    next = quote(request.url.path)
+    if len(e.args)>0:
+        error = quote(str(e.args[0]))
+        logger.debug(f"exception: '{error}'")
+    else:
+        error = None
+    logger.debug(f"next: {next}")
+    if error is not None:
+        return RedirectResponse(f"/login?next={next}&error={error}")
+    else:
+        return RedirectResponse(f"/login?next={next}")
+
 @app.get("/", response_class=HTMLResponse)
 def get_items(request: Request):
     return templates.TemplateResponse("items.html", {"request": request, "items": items})
@@ -55,40 +72,44 @@ def add_item(request: Request, item: str = Form(...)):
 
 
 @app.get("/api")
-async def some_api(request: Request, is_valid_session: bool = Depends(security.validate_session)):
-    if not is_valid_session:
-        logger.debug("/api: redirecting to logout")
-        return RedirectResponse("/logout", status_code=303)
+async def some_api(request: Request, user_id: str = Depends(security.current_user)):
     
     return {"message": "Welcome to the protected route!"}
 
 
 @app.get("/login", response_class=HTMLResponse)
-async def login_get(request: Request):
+async def login_get(request: Request, next: str = "", error: str|None = None):
     '''
     Present a login form
     '''
-    return templates.TemplateResponse("login.html", {"request": request})
+    logger.debug(f"Login with next: '{next}'")
+    params = {"request":request, "next":next}
+    if error is not None:
+        params['error'] = error
+    return templates.TemplateResponse("login.html", params)
 
 @app.post("/login")
 async def login_post(request: Request,
                      username: Annotated[str, Form()],
                      password: Annotated[str, Form()],
-                     response: RedirectResponse = RedirectResponse("/some-api", status_code=303)):
+                     next: Annotated[str, Form()]):
     '''
     Check login credentials
     '''
-    
+    logger.debug(f"Login by {username}")
+
     if username in users_db and users_db[username]==password:
+        response = RedirectResponse(next, status_code=303)
         session_id = request.session["session_id"] = security.make_session_id()
-        request.session["token_expiry"] = time.time() 
+        request.session["token_expiry"] = time.time()
+        request.session["user_id"] = username
         response.set_cookie(key="ook_token", value=session_id)
         response.status_code = 303
-        logger.debug("Login:", request.session)
+        logger.debug(f"Redirecting to {next}")
         return response
     else:
         return templates.TemplateResponse(
-            "login.html", {"request": request, "error": "Incorrect Login"}
+            "login.html", {"request":request, "error":"Incorrect Login", "next":next}
         )
 
 @app.get("/logout")

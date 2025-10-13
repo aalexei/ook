@@ -38,33 +38,37 @@ def verify_user(username, plain_password, G):
     return None
 
 
+class RequiresLogin(Exception):
+    pass
+
+
 def make_session_id() -> str:
     '''
     Make a URL safe random session ID
     '''
     return secrets.token_urlsafe(64)
 
-def validate_session(request: Request) -> bool:
+async def current_user(request: Request):
     session_authorization = request.cookies.get("ook_token")
     session_id = request.session.get("session_id")
-    #session_access_token = request.session.get("access_token")
-    token_exp = request.session.get('token_expiry')
+    token_exp = request.session.get("token_expiry")
 
-    logger.info("Here")
     if not session_authorization and not session_id:
         logger.info("No Ook token or Session ID")
-        return False
+        raise RequiresLogin("You must be logged in")
     
     if session_authorization != session_id:
         logger.info("Ook token does not match Session ID")
-        return False
+        raise RequiresLogin("You must be logged in")
     
     if is_token_expired(token_exp):
         logger.info("Access_token is expired")
-        return False
+        raise RequiresLogin("Log in expired")
     
     logger.info("Valid Session, Access granted.")
-    return True
+    user_id = request.session.get("user_id")
+    
+    return user_id
 
 def is_token_expired(timestamp: int) -> bool:
     if timestamp:
