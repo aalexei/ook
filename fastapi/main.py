@@ -1,5 +1,7 @@
 import time
 import sys
+from urllib.parse import urlparse, quote
+import logging
 from fastapi import FastAPI, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -8,12 +10,9 @@ from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 from pydantic import BaseModel
 from typing import Annotated
-import logging
 from loguru import logger
 import settings
 import security
-from security import RequiresLogin
-from urllib.parse import urlparse, quote
 
 #
 # App
@@ -27,7 +26,7 @@ app.add_middleware(SessionMiddleware, secret_key='some-secret-key')
 #
 # Logging
 #
-# adapted from
+# Adapted from
 # https://medium.com/@muh.bazm/how-i-unified-logging-in-fastapi-with-uvicorn-and-loguru-6813058c48fc
 # Remove existing logging handlers
 for handler in logging.root.handlers[:]:
@@ -77,16 +76,8 @@ logger.add(
     format=log_format,
 )
 
-# propagate Uvicorn and FastAPI up to the root logger 
-loggers = (
-    "uvicorn",
-    "uvicorn.access",
-    "uvicorn.error",
-    "fastapi",
-    "asyncio",
-    "starlette",
-)
-
+# Propagate Uvicorn and FastAPI up to the root logger 
+loggers = ("uvicorn", "uvicorn.access", "uvicorn.error", "fastapi", "asyncio", "starlette")
 for logger_name in loggers:
     logging_logger = logging.getLogger(logger_name)
     logging_logger.handlers = []
@@ -108,7 +99,7 @@ items = ["Item 1", "Item 2"]
 #
 # Exception handlers
 #
-@app.exception_handler(RequiresLogin)
+@app.exception_handler(security.RequiresLogin)
 async def requires_login(request: Request,
                          e: Exception):
     next = quote(request.url.path)
@@ -128,21 +119,16 @@ async def requires_login(request: Request,
 #
     
 @app.get("/", response_class=HTMLResponse)
-def get_items(request: Request):
+def get_items(request: Request,
+              user_id: str = Depends(security.current_user)):
     return templates.TemplateResponse("items.html", {"request": request, "items": items})
 
 @app.post("/add-item")
 def add_item(request: Request,
-             item: str = Form(...)):
+             item: str = Form(...),
+             user_id: str = Depends(security.current_user)):
     items.append(item)
     return templates.TemplateResponse("partials/item.html", {"request": request, "item": item})
-
-
-
-@app.get("/api")
-async def some_api(request: Request, user_id: str = Depends(security.current_user)):
-    
-    return {"message": "Welcome to the protected route!"}
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -191,7 +177,7 @@ async def logout(request: Request):
 
 
 #
-# __main__
+# Launch server
 #
 if __name__ == "__main__":
     uvicorn.run(
