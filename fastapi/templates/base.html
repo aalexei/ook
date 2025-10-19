@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Ook reference manager">
+    <meta name="author" content="Alexei">
+
+    <title>
+        {% block page_title %}Base template{% endblock %}
+    </title>
+
+    <link rel="shortcut icon" href="/static/img/ook.png">
+    <!-- htmx -->
+    <script src="/static/js/htmx.min.js"></script>
+    <!-- DaisyUI -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <!-- Add all DaisyUI themes -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+    <!-- <link href="https://cdn.jsdelivr.net/npm/daisyui@4.4.2/dist/full.min.css" rel="stylesheet" type="text/css" /> -->
+    <!-- <link href="https://cdn.jsdelivr.net/npm/daisyui@2.47.0/dist/full.css" rel="stylesheet" type="text/css" /> -->
+    <!-- Tailwind -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    {% block head_end %}{% endblock %}
+  </head>
+  <body class="bg-base-300 h-screen">
+
+    <!-- navbar -->
+    <div class="navbar bg-neutral text-neutral-content shadow-sm">
+      <div class="navbar-start">
+	<div class="dropdown">
+	  <div tabindex="0" role="button" class="btn btn-ghost btn-square">
+	    <!-- Ook Icon -->
+	    <svg width="7.83mm" height="7.83mm" viewBox="0 0 7.83 7.83" xmlns="http://www.w3.org/2000/svg">
+	      <g transform="translate(-6.47,-4.16)">
+		<circle fill="currentcolor" stroke="none" stroke-width="0.15" id="path1" cx="12.56" cy="10.30" r="0.91" />
+		<circle fill="currentcolor" stroke="none" stroke-width="0.15" id="path1-0" cy="8.26" cx="8.86" r="1.70" />
+		<circle fill="currentcolor" stroke="none" stroke-width="0.15" cx="11.66" cy="6.30" r="1.14" />
+		<path stroke="currentcolor" stroke-width="0.6" fill="none" d="M 10.28,7.27 10.73,7.00" />
+		<path stroke-width="0.4" fill="none" stroke="currentcolor" d="m 10.38,9.08 2.21,1.19" />
+	      </g>
+	    </svg>
+	  </div>
+	  <ul tabindex="-1" class="menu menu-sm dropdown-content bg-base-100 text-base-content rounded-box z-1 mt-3 w-52 p-2 shadow">
+            <li><a>Home</a></li>
+            <li><a>Search</a></li>
+            <li><a>Spaces</a></li>
+	  </ul>
+	</div>
+      </div>
+      <div class="navbar-center">
+	<span class="text-xl">Ook</span>
+      </div>
+      <div class="navbar-end">
+	<!-- Theme selector -->
+	<div class="dropdown dropdown-end">
+	  <div tabindex="0" role="button" class="btn btn-ghost btn-square">
+            <svg width="24" height="24" class="h-6 w-6 stroke-current group-hover:text-blue-600" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 21C10.8181 21 9.64778 20.7672 8.55585 20.3149C7.46392 19.8626 6.47177 19.1997 5.63604 18.364C4.80031 17.5282 4.13738 16.5361 3.68508 15.4442C3.23279 14.3522 3 13.1819 3 12C3 10.8181 3.23279 9.64778 3.68508 8.55585C4.13738 7.46392 4.80031 6.47177 5.63604 5.63604C6.47177 4.80031 7.46392 4.13738 8.55585 3.68508C9.64778 3.23279 10.8181 3 12 3C14.3869 3 16.6761 3.84285 18.364 5.34315C20.0518 6.84344 21 8.87827 21 11C21 12.0609 20.5259 13.0783 19.682 13.8284C18.8381 14.5786 17.6935 15 16.5 15H14C13.5539 14.9928 13.1181 15.135 12.7621 15.404C12.4061 15.673 12.1503 16.0533 12.0353 16.4844C11.9203 16.9155 11.9528 17.3727 12.1276 17.7833C12.3025 18.1938 12.6095 18.5341 13 18.75C13.1997 18.9342 13.3366 19.1764 13.3915 19.4425C13.4465 19.7085 13.4167 19.9851 13.3064 20.2334C13.196 20.4816 13.0107 20.6891 12.7764 20.8266C12.5421 20.9641 12.2705 21.0247 12 21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7.5 11C7.77614 11 8 10.7761 8 10.5C8 10.2239 7.77614 10 7.5 10C7.22386 10 7 10.2239 7 10.5C7 10.7761 7.22386 11 7.5 11Z" fill="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M12 8C12.2761 8 12.5 7.77614 12.5 7.5C12.5 7.22386 12.2761 7 12 7C11.7239 7 11.5 7.22386 11.5 7.5C11.5 7.77614 11.7239 8 12 8Z" fill="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M16.5 11C16.7761 11 17 10.7761 17 10.5C17 10.2239 16.7761 10 16.5 10C16.2239 10 16 10.2239 16 10.5C16 10.7761 16.2239 11 16.5 11Z" fill="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+	  <ul tabindex="-1"
+	      class="menu menu-sm dropdown-content bg-base-100 text-base-content rounded-box z-1 mt-3 w-52 p-2 shadow">
+	    <li>
+	      <input type="radio" name="theme-dropdown"
+		     class="theme-controller w-full btn btn-sm btn-block btn-ghost justify-start"
+		     aria-label="Default" value="default" />
+	    </li>
+	    <li>
+	      <input type="radio" name="theme-dropdown"
+		     class="theme-controller w-full btn btn-sm btn-block btn-ghost justify-start"
+		     aria-label="Retro" value="retro" />
+	    </li>
+	    <li>
+	      <input type="radio" name="theme-dropdown"
+		     class="theme-controller w-full btn btn-sm btn-block btn-ghost justify-start"
+		     aria-label="Cyberpunk" value="cyberpunk" />
+	    </li>
+	    <li>
+	      <input type="radio" name="theme-dropdown"
+		     class="theme-controller w-full btn btn-sm btn-block btn-ghost justify-start"
+		     aria-label="Valentine" value="valentine" />
+	    </li>
+	    <li>
+	      <input type="radio" name="theme-dropdown"
+		     class="theme-controller w-full btn btn-sm btn-block btn-ghost justify-start"
+		     aria-label="Aqua" value="aqua" />
+	    </li>
+	  </ul>
+	</div>
+	<!-- User menu -->
+	<div class="dropdown dropdown-end">
+	  <div tabindex="0" role="button" class="btn btn-ghost btn-square">
+            <div role="button" class="btn btn-ghost btn-square">
+	      <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6 stroke-current"  xmlns="http://www.w3.org/2000/svg">
+		<path d="M16 7C16 9.20914 14.2091 11 12 11C9.79086 11 8 9.20914 8 7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+		<path d="M12 14C8.13401 14 5 17.134 5 21H19C19 17.134 15.866 14 12 14Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+	      </svg>
+        </div>
+      </div>
+      <ul
+        tabindex="-1"
+        class="menu menu-sm dropdown-content bg-base-100 text-base-content rounded-box z-1 mt-3 w-52 p-2 shadow">
+        <li>
+          <a class="justify-between">
+            Profile
+            <span class="badge">New</span>
+          </a>
+        </li>
+        <li><a>Settings</a></li>
+        <li><a href="/logout">Logout</a></li>
+      </ul>
+    </div>
+      </div>
+    </div>
+    <!-- end navbar -->
+    
+    <div class="m-5">
+      <!-- Page content here -->
+      {% block body %}{% endblock %}
+      {% block body_end %}{% endblock %}
+    </div>
+
+
+  </body>
+</html>

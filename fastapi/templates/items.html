@@ -1,11 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>FastAPI + HTMX Demo</title>
-    <script src="https://unpkg.com/htmx.org"></script>
-</head>
-<body>
+{% extends "base.html" %}
+{% block body %}
     <h1>Item List</h1>
     <ul id="item-list">
         {% for item in items %}
@@ -16,5 +10,4 @@
         <input type="text" id="item-input" name="item" required>
         <button type="submit">Add Item</button>
     </form>
-</body>
-</html>
+{% endblock %}
