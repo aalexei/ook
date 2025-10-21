@@ -7,10 +7,10 @@
     <meta name="author" content="Alexei">
 
     <title>
-        {% block page_title %}Base template{% endblock %}
+        {% block page_title %}Ook{% endblock %}
     </title>
 
-    <link rel="shortcut icon" href="/static/img/ook.png">
+    <link rel="shortcut icon" href="/static/img/ook-icon.svg">
     <!-- htmx -->
     <script src="/static/js/htmx.min.js"></script>
     <!-- DaisyUI -->
@@ -21,11 +21,9 @@
     <!-- <link href="https://cdn.jsdelivr.net/npm/daisyui@2.47.0/dist/full.css" rel="stylesheet" type="text/css" /> -->
     <!-- Tailwind -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-
     {% block head_end %}{% endblock %}
   </head>
   <body class="bg-base-300 h-screen">
-
     <!-- navbar -->
     <div class="navbar bg-neutral text-neutral-content shadow-sm">
       <div class="navbar-start">
@@ -71,7 +69,7 @@
 		    <div data-theme="{{theme}}" class="bg-base-100 grid grid-cols-4 gap-1 rounded-md p-1 shadow-sm">
 		      <div class="bg-base-content size-2 rounded-full"></div>
 		      <div class="bg-primary size-2 rounded-full"></div>
-		      <div class="bg-secondary size-2 rounded-full"></div>
+		      <div class=ss="bg-secondary size-2 rounded-full"></div>
 		      <div class="bg-accent size-2 rounded-full"></div></div>
 		    <div class="w-28 truncate">{{theme|capitalize}}</div>
 		    </label>
@@ -105,7 +103,14 @@
       </div>
     </div>
     <!-- end navbar -->
-    
+    {% if error %}
+    <div role="alert" class="alert alert-warning mx-10 my-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 shrink-0 stroke-current" fill="none" viewBox="0 0 24 24">
+	<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
     <div class="m-5">
       <!-- Page content here -->
       {% block body %}{% endblock %}
