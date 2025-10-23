@@ -1,7 +1,9 @@
 import time
 import sys
 from urllib.parse import urlparse, quote
+from pathlib import Path
 import logging
+import argparse
 from fastapi import FastAPI, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -11,6 +13,12 @@ import uvicorn
 from pydantic import BaseModel
 from typing import Annotated
 from loguru import logger
+
+#
+# Fix import path
+#
+sys.path.insert(0, '..')
+from ook_core import ook, eek, files, parsing, bibtex, graphydb, dav
 import settings
 import security
 
@@ -182,6 +190,21 @@ async def logout(request: Request):
 # Launch server
 #
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description='Run Ook reference manager')
+    parser.add_argument("dbfile", help='DB file')
+
+    args = parser.parse_args()
+
+    dbdirpath = Path(args.dbfile).expanduser().resolve()
+    if not dbdirpath.exists():
+        raise Exception('db does not exist')
+
+    G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
+
+    # since we are off by a sub-dir
+    G.ookeekdir = G.ookeekdir.parent.parent/"eeks"
+    eek.collectEeks(G.ookeekdir)
+    
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
