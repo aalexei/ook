@@ -85,6 +85,14 @@ class OokGraph(graphydb.Graph):
     def annotatepath(self):
         return self.dbdirpath/"ANNOTATE"
 
+    def getUser(self, username):
+        '''
+        Get user node matching username or None
+        '''
+        user = self.fetch('(n:User)', WHERE='n.data.email = :email',
+                       email=username).one
+        return user
+
 # from https://stackoverflow.com/a/14996816
 suffixes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
 def humanSize(nbytes):
