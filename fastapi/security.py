@@ -1,33 +1,35 @@
 import secrets
 import logging
 from datetime import datetime
-from passlib.context import CryptContext
+import bcrypt
 from fastapi import Request
 from loguru import logger
 import settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-def verify_password(plain_password, hashed_password):
+def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
     Verify password against hashed password.
     """
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(
+        plain_password.encode("utf-8"),
+        hashed_password.encode("utf-8"),
+    )
 
-def get_password_hash(password):
+def get_password_hash(password: str) -> str:
     """
     Hash password so hash can be stored.
     """
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 def verify_user(username, plain_password, G):
     """
     Verify password of user in G.
     """
     # TODO encapsulate direct use of database into ook module
-    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
-                   email=username).one
-
+    # user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+    #                email=username).one
+    user = G.getUser(username)
+    
     if user is not None:
         if verify_password(plain_password, user["hashedpass"]):
             return username
