@@ -116,19 +116,7 @@ for logger_name in loggers:
 
     
 #
-# Mock Databases
-#
-# Mock user database 
-users_db = { 
-    "alexei": "pass", 
-    "bob": "xxx" 
-} 
-
-# Dummy datastore
-items = ["Item 1", "Item 2"]
-
-#
-# Exception handlers
+# Authentication exception handler
 #
 @app.exception_handler(security.RequiresLogin)
 async def requires_login(request: Request,
