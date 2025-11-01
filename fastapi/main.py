@@ -133,23 +133,22 @@ async def requires_login(request: Request,
     else:
         return RedirectResponse(f"/login?next={next}")
 
-
-    
 #
 # End points
 #
     
 @app.get("/", response_class=HTMLResponse)
 def get_items(request: Request,
-              user_id: str = Depends(security.current_user)):
-    return templates.TemplateResponse("items.html", {"request": request, "items": items})
+              G: ookgraph_dependency,
+              username: str = Depends(security.current_user),
+               ):
+    stats = G.stats
+    return templates.TemplateResponse("home.html",
+                                      {"request": request,
+                                       "username": username,
+                                       "graphname": G.dbname,
+                                       "stats": stats})
 
-@app.post("/add-item")
-def add_item(request: Request,
-             item: str = Form(...),
-             user_id: str = Depends(security.current_user)):
-    items.append(item)
-    return templates.TemplateResponse("partials/item.html", {"request": request, "item": item})
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -167,6 +166,7 @@ async def login_get(request: Request,
 
 @app.post("/login")
 async def login_post(request: Request,
+                     G: ookgraph_dependency,
                      username: Annotated[str, Form()],
                      password: Annotated[str, Form()],
                      next: Annotated[str, Form()]):
@@ -175,7 +175,12 @@ async def login_post(request: Request,
     '''
     logger.debug(f"Login by {username}")
 
-    if username in users_db and users_db[username]==password:
+    if security.verify_user(username, password, G):
+        #
+        # Authenticated correctly, set session cookie
+        #
+        if len(next)==0:
+            next="/"
         response = RedirectResponse(next, status_code=303)
         session_id = request.session["session_id"] = security.make_session_id()
         request.session["token_expiry"] = time.time()
@@ -185,6 +190,9 @@ async def login_post(request: Request,
         logger.debug(f"Redirecting to {next}")
         return response
     else:
+        #
+        # Return login form
+        #
         return templates.TemplateResponse(
             "login.html", {"request":request, "error":"Incorrect Login", "next":next}
         )
@@ -201,25 +209,26 @@ async def logout(request: Request):
 # Launch server
 #
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description='Run Ook reference manager')
-    parser.add_argument("dbfile", help='DB file')
+    # parser = argparse.ArgumentParser(description='Run Ook reference manager')
+    # parser.add_argument("dbfile", help='DB file')
 
-    args = parser.parse_args()
+    # args = parser.parse_args()
 
-    dbdirpath = Path(args.dbfile).expanduser().resolve()
-    if not dbdirpath.exists():
-        raise Exception('db does not exist')
+    # dbdirpath = Path(args.dbfile).expanduser().resolve()
+    # if not dbdirpath.exists():
+    #     raise Exception('db does not exist')
 
-    G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
-
-    # since we are off by a sub-dir
-    G.ookeekdir = G.ookeekdir.parent.parent/"eeks"
-    eek.collectEeks(G.ookeekdir)
+    # G = ook.OokGraph((dbdirpath/"graph.db").as_posix())
+    # app.state.G = G
+    
+    # # since we are off by a sub-dir
+    # G.ookeekdir = G.ookeekdir.parent.parent/"eeks"
+    # eek.collectEeks(G.ookeekdir)
     
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
-        port=8000,
+        port=8888,
         log_config=None, # Use the existing logging
         log_level=None, # Prevent resetting the log level
         reload=True,

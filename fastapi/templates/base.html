@@ -41,14 +41,17 @@
 	    </svg>
 	  </div>
 	  <ul tabindex="-1" class="menu menu-sm dropdown-content bg-base-100 text-base-content rounded-box z-1 mt-3 w-52 p-2 shadow">
-            <li><a>Home</a></li>
+	    {% if graphname %}
+	    <li class="text-center">{{graphname}}</li>
+	    {% endif %}
+            <li><a href="/">Home</a></li>
             <li><a>Search</a></li>
             <li><a>Spaces</a></li>
 	  </ul>
 	</div>
       </div>
       <div class="navbar-center">
-	<span class="text-xl">{% block pagetitle %}Ook{% endblock %}</span>
+	<span class="text-xl">{% block titlebar %}Ook{% endblock %}</span>
       </div>
       <div class="navbar-end">
 	<!-- Theme selector -->
@@ -90,6 +93,9 @@
       <ul
         tabindex="-1"
         class="menu menu-sm dropdown-content bg-base-100 text-base-content rounded-box z-1 mt-3 w-52 p-2 shadow">
+	{% if username %}
+	<li class="text-center">{{username}}</li>
+	{% endif %}
         <li>
           <a class="justify-between">
             Profile

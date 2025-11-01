@@ -25,9 +25,6 @@ def verify_user(username, plain_password, G):
     """
     Verify password of user in G.
     """
-    # TODO encapsulate direct use of database into ook module
-    # user = G.fetch('(n:User)', WHERE='n.data.email = :email',
-    #                email=username).one
     user = G.getUser(username)
     
     if user is not None:
