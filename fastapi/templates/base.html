@@ -21,6 +21,7 @@
     <!-- <link href="https://cdn.jsdelivr.net/npm/daisyui@2.47.0/dist/full.css" rel="stylesheet" type="text/css" /> -->
     <!-- Tailwind -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/theme-change@2.0.2/index.js"></script>
     {% block head_end %}{% endblock %}
   </head>
   <body class="bg-base-300 h-screen">
@@ -66,7 +67,7 @@
           </div>
 	  <ul tabindex="-1" class="menu menu-sm dropdown-content bg-base-100 text-base-content rounded-box z-1 mt-3 w-52 p-2 shadow">
 		  {% for theme in ['light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate', 'synthwave', 'retro', 'cyberpunk', 'valentine', 'halloween', 'garden', 'forest', 'aqua', 'lofi', 'pastel', 'fantasy', 'wireframe', 'black', 'luxury', 'dracula', 'cmyk', 'autumn', 'business', 'acid', 'lemonade', 'night', 'coffee', 'winter', 'dim', 'nord', 'sunset', 'caramellatte', 'abyss', 'silk'] %}
-		  <li><label>
+		  <li><label data-set-theme="{{theme}}">
 		    <input type="radio" name="theme-dropdown" value="{{theme}}"
 			   class="theme-controller hidden w-full btn btn-sm btn-block btn-ghost justify-start"/>
 		    <div data-theme="{{theme}}" class="bg-base-100 grid grid-cols-4 gap-1 rounded-md p-1 shadow-sm">
