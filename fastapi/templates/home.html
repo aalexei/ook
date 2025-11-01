@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titlebar %}Home{% endblock %}
+{% block body %}
+<div class="flex flex-col">
+  <div class="divider">Stats</div>
+  <div class="stats shadow-md">
+    <div class="stat">
+      <div class="stat-title">Nodes</div>
+      <div class="stat-value text-sm">{{ stats['Total nodes'] }}</div>
+    </div>
+    {% for k,v in stats['Node kinds'].items() %}
+    <div class="stat">
+      <div class="stat-title">{{k}}</div>
+      <div class="stat-value text-sm">{{ v }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="stats shadow-md">
+    <div class="stat">
+      <div class="stat-title">Edges</div>
+      <div class="stat-value text-sm">{{ stats['Total edges'] }}</div>
+    </div>
+    {% for k,v in stats['Edge kinds'].items() %}
+    <div class="stat">
+      <div class="stat-title">{{k}}</div>
+      <div class="stat-value text-sm">{{ v }}</div>
+    </div>
+    {% endfor %}
+  </div>
+    <div class="stats shadow-md">
+    <div class="stat">
+      <div class="stat-title">Size</div>
+      <div class="stat-value text-sm">{{ stats['File size'] }}</div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

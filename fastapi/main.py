@@ -23,13 +23,36 @@ import settings
 import security
 
 #
+# Exceptions
+#
+HTML_404_PAGE = "<h1>404</h1>"
+
+async def not_found(request, exc):
+    return templates.TemplateResponse("404.html", {"request": request})
+
+    
+exceptions = {
+    404: not_found,
+} 
+
+#
 # App
 #
-app = FastAPI(title=settings.TITLE, version=settings.VERSION)
+app = FastAPI(title=settings.TITLE, version=settings.VERSION, exception_handlers=exceptions)
 templates = Jinja2Templates(directory="templates")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 app.add_middleware(SessionMiddleware, secret_key='some-secret-key')
+dbdirpath = Path(settings.OOKPATH).expanduser().resolve()
+G = ook.OokGraph(dbdirpath.as_posix())
+    
+# since we are off by a sub-dir
+G.ookeekdir = G.ookeekdir.parent.parent/"eeks"
+eek.collectEeks(G.ookeekdir)
 
+def get_ookgraph():
+    return G
+
+ookgraph_dependency = Annotated[ook.OokGraph, Depends(get_ookgraph)]
 
 #
 # Logging
