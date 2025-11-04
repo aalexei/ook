@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titlebar %}Search{% endblock %}
+{% block help %}
+    <!-- <div class="p-2 m-2 text-sm"> -->
+      <b>so</b>rt <b>ki</b>nd
+      Document:
+      <b>ty</b>pe <b>ci</b>tekey <b>ti</b>tle <b>ab</b>stract <b>na</b>me <b>gr</b>oup <b>re</b>fererence <b>an</b>notate <b>ra</b>ting <b>mi</b>me
+      Person:
+      <b>na</b>me <b>fa</b>mily
+      Source:
+      <b>ty</b>pe <b>na</b>me
+      Group:
+      <b>na</b>me
+      Missing:
+      <b>ci</b>tekey <b>re</b>ference
+    <!-- </div> -->
+{% endblock %}
+{% block body %}
+<div class="flex-col">
+  <form action="/search" method="get">
+    <div class="flex flex-row gap-x-2 items-center p-2 m-2">
+      <input id="searchbox" type="text" name="q" placeholder="Seach" value="{{q}}" class="input input-bordered w-full" autofocus />
+      <input class="btn" type="submit" />
+    </div>
+  </form>
+  <div id="results" class="overflow-x-auto h-full m-2">
+    <table class="table table-sm table-pin-rows table-zebra w-full">
+      {% for item in items %}
+      <tr>
+	<!-- Icon -->
+	<td class="w-14">
+          <div class="flex flex-col items-center">
+            <img src="/static/img/{{ item['_icon'] }}" class="w-14" />
+            <div class="text-sm mt-2" >
+	      <a href="/search?q=ki%3A{{ item['kind'] }}">{{ item['kind'] }}</a>
+	    </div>
+          </div>
+        </td>
+	<td>
+	  <span class="text-xl italic text-primary">
+	    {{ item['uid'] }}
+	  </span>
+	</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

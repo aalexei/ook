@@ -1,6 +1,7 @@
 # {{{ Imports
 import time
 import sys
+import re
 from urllib.parse import urlparse, quote
 from pathlib import Path
 import logging
@@ -95,7 +96,84 @@ def home(request: Request,
                                        "graphname": G.dbname,
                                        "stats": stats})
 
+@app.get("/search", response_class=HTMLResponse)
+def search(request: Request,
+              G: ookgraph_dependency,
+              username: str = Depends(security.current_user),
+              q: str | None = None,
+               ):
 
+    error = ""
+    if q is None:
+        q = 'so:created ki:Document'
+
+    so = re.search(r'so:(\w+)', q)
+    if so:
+        order = so.group(1)
+        q = re.sub(r'so:(\w+)', '', q)
+    else:
+        order = "year"
+
+    orders = {
+        'year':'json_extract(n.data,"$.date[0]") DESC',
+        'ryear':'json_extract(n.data,"$.date[0]") ASC',
+        'created':'n.data.ctime DESC',
+        'rcreated':'n.data.ctime ASC',
+        'modified':'n.data.mtime DESC',
+        'rmodified':'n.data.mtime ASC',
+        'rating':'n.data.rating DESC',
+        'rrating':'n.data.rating ASC',
+    }
+
+    so = re.search(r'ra:(\d+)', q)
+    if so:
+        rating = so.group(1)
+        q = re.sub(r'ra:(\d+)', '', q)
+    else:
+        rating=''
+
+    q = q.strip()
+        
+    try:
+        ORDER = orders[order]
+
+        if len(q.strip())==0:
+            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=50)
+            # nodes = G.fetch("(n)", ORDER=ORDER)
+        else:
+            nodes = G.fetch("(n)", n_fts=q, ORDER=ORDER, LIMIT=50)
+            # nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER)
+    except Exception as x:
+        logger.error(x)
+        error = str(x)
+        nodes = []
+
+    if len(rating)>0:
+        nodes = [n for n in nodes if str(n.get('rating',0)) in rating]
+    # limit in python so rating filter works (rating not always present)
+    nodes = nodes[:50]
+    # TODO also remove Space and User kinds
+
+        
+    return templates.TemplateResponse("search.html",
+                                      {"request": request,
+                                       "username": username,
+                                       "graphname": G.dbname,
+                                       "items": nodes,
+                                       "error": error,
+                                       "q": q+' ',
+                                       })
+
+@app.get("/space", response_class=HTMLResponse)
+def space(request: Request,
+              G: ookgraph_dependency,
+              username: str = Depends(security.current_user),
+               ):
+    return templates.TemplateResponse("space.html",
+                                      {"request": request,
+                                       "username": username,
+                                       "graphname": G.dbname,
+                                       })
 
 @app.get("/login", response_class=HTMLResponse)
 async def login_get(request: Request,
