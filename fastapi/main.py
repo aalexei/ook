@@ -80,7 +80,7 @@ async def requires_login(request: Request,
 #
     
 @app.get("/", response_class=HTMLResponse)
-def get_items(request: Request,
+def home(request: Request,
               G: ookgraph_dependency,
               username: str = Depends(security.current_user),
                ):
