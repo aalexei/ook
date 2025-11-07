@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% block page_title %}Ook-search{% endblock %}
 {% block titlebar %}Search{% endblock %}
-{% block help %}
+{% block help_body %}
     <!-- <div class="p-2 m-2 text-sm"> -->
       <b>so</b>rt <b>ki</b>nd
       Document:
@@ -28,7 +29,7 @@
       {% for item in items %}
       <tr>
 	<!-- Icon -->
-	<td class="w-14">
+ 	<td class="w-14">
           <div class="flex flex-col items-center">
             <img src="/static/img/{{ item['_icon'] }}" class="w-14" />
             <div class="text-sm mt-2" >
@@ -37,9 +38,11 @@
           </div>
         </td>
 	<td>
-	  <span class="text-xl italic text-primary">
-	    {{ item['uid'] }}
-	  </span>
+	  {% if item['kind'] == 'Document' %}
+	    {% include "components/kind_document.html" %}
+	  {% else %}
+	    {% include "components/kind_other.html" %}
+	  {% endif %}
 	</td>
       </tr>
       {% endfor %}

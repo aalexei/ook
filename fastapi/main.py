@@ -24,6 +24,7 @@ from ook_core import ook, eek, files, parsing, bibtex, graphydb, dav
 import settings
 import security
 import log
+import util
 # }}}
 
 #
@@ -104,15 +105,19 @@ def search(request: Request,
                ):
 
     error = ""
-    if q is None:
+
+    # Default search
+    if q is None or len(q.strip())==0:
         q = 'so:created ki:Document'
 
     so = re.search(r'so:(\w+)', q)
     if so:
         order = so.group(1)
         q = re.sub(r'so:(\w+)', '', q)
+        sortq = 'so:'+order
     else:
-        order = "year"
+        order = 'year'
+        sortq = ''
 
     orders = {
         'year':'json_extract(n.data,"$.date[0]") DESC',
@@ -129,8 +134,10 @@ def search(request: Request,
     if so:
         rating = so.group(1)
         q = re.sub(r'ra:(\d+)', '', q)
+        ratingq = 'ra:'+rating
     else:
-        rating=''
+        rating = ''
+        ratingq = ''
 
     q = q.strip()
         
@@ -154,14 +161,18 @@ def search(request: Request,
     nodes = nodes[:50]
     # TODO also remove Space and User kinds
 
-        
+    for n in nodes:
+        util.enhanceItem(n)
+    
+    query = f'{sortq} {ratingq} {q} '
+    
     return templates.TemplateResponse("search.html",
                                       {"request": request,
                                        "username": username,
                                        "graphname": G.dbname,
                                        "items": nodes,
                                        "error": error,
-                                       "q": q+' ',
+                                       "q": query,
                                        })
 
 @app.get("/space", response_class=HTMLResponse)
@@ -174,6 +185,32 @@ def space(request: Request,
                                        "username": username,
                                        "graphname": G.dbname,
                                        })
+
+
+@app.get("/node/{uid}", response_class=HTMLResponse)
+def node(request: Request,
+              G: ookgraph_dependency,
+              uid: str,
+              username: str = Depends(security.current_user),
+               ):
+    
+    try:
+        node = G.getuid(uid)
+        kind = node['kind']
+        util.enhanceItem(node)
+        tamplatename = f"node_{kind}.html".lower()
+        template = templates.get_template(tamplatename)
+    except Exception as x:
+        logger.error(x)
+        template=templates.get_template("node_other.html")
+
+    return template.render({"request": request,
+                            "username": username,
+                            "graphname": G.dbname,
+                            "node": node,
+                            })
+    
+
 
 @app.get("/login", response_class=HTMLResponse)
 async def login_get(request: Request,
