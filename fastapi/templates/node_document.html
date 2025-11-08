@@ -3,6 +3,7 @@
 {% block titlebar %}Document{% endblock %}
 {% block body %}
 
+<div class="p-6">
 <h2 class="text-xl italic text-primary">
   <div class="btn btn-xs badge badge-ghost" onclick="navigator.clipboard.writeText('@{{node['citekey']}}')">
     @{{node['citekey']}}
@@ -64,6 +65,6 @@
       </table>
   </div>
 </div>
- 
+ </div>
  
 {% endblock %}

@@ -7,7 +7,7 @@ from pathlib import Path
 import logging
 import argparse
 from fastapi import FastAPI, Request, Form, Depends, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -105,7 +105,8 @@ def search(request: Request,
                ):
 
     error = ""
-
+    NMAX = 30  # Maximum items to retrieve
+    
     # Default search
     if q is None or len(q.strip())==0:
         q = 'so:created ki:Document'
@@ -145,11 +146,9 @@ def search(request: Request,
         ORDER = orders[order]
 
         if len(q.strip())==0:
-            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=50)
-            # nodes = G.fetch("(n)", ORDER=ORDER)
+            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=NMAX)
         else:
-            nodes = G.fetch("(n)", n_fts=q, ORDER=ORDER, LIMIT=50)
-            # nodes = G.fetch("(n)", n_fts=query, ORDER=ORDER)
+            nodes = G.fetch("(n)", n_fts=q, ORDER=ORDER, LIMIT=NMAX)
     except Exception as x:
         logger.error(x)
         error = str(x)
@@ -158,12 +157,13 @@ def search(request: Request,
     if len(rating)>0:
         nodes = [n for n in nodes if str(n.get('rating',0)) in rating]
     # limit in python so rating filter works (rating not always present)
-    nodes = nodes[:50]
+    # nodes = nodes[:50]
     # TODO also remove Space and User kinds
 
     for n in nodes:
         util.enhanceItem(n)
-    
+        n['_icon'] = ook.getIcon(n)
+
     query = f'{sortq} {ratingq} {q} '
     
     return templates.TemplateResponse("search.html",
@@ -211,7 +211,108 @@ def node(request: Request,
                             })
     
 
+@app.get("/view/{uid}", response_class=HTMLResponse)
+def file_view(request: Request,
+              G: ookgraph_dependency,
+              uid: str,
+              username: str = Depends(security.current_user),
+               ):
+    
+    item = G.getuid(uid)
 
+    # TODO this seems fragile
+    if item['kind'] == "Document":
+        # Get or create annotation?
+        dnode = item
+        # Main PDF or annotated if it exists
+        fnode = ook.getAnnotatedOrMain(dnode)
+
+    elif item['kind'] == "File":
+        # Does this have an annotated version?
+        fnode = ook.getAnnotatedOrSelf(item)
+        dnode = ook.getDocumentParent(item)
+    else:
+        raise Exception("UID %s is not annotatable "%uid)
+
+    if 'annotate' in dnode:
+        # Update from shared and potentially annotated version
+        files.pullAnnotated(dnode, remove=False)
+
+    user = G.fetch('(n:User)', WHERE='n.data.email = :email',
+                    email=username).one
+
+    if 'djvu' in fnode.get('mime_type',''):
+        name = dnode.get('citekey', 'Document')+".djvu"
+
+        theme = user.get('theme','dark')
+        if theme in ["dark","dracula","dim","forest","luxury","sunset"]:
+            djvutheme = "dark"
+        else:
+            djvutheme = "light"
+
+        context = {
+            "request": request,
+            "fileName": name,
+            "citekey": dnode.get('citekey','???'),
+            "duid": dnode['uid'],
+            "dnode": dnode,
+            "fuid": fnode['uid'],
+            "dbname": G.dbname,
+            "theme": theme,
+            "djvutheme": djvutheme,
+        }
+        return templates.TemplateResponse("djvu.html", context)
+
+    else:
+        name = dnode.get('citekey', 'Document')+".pdf"
+
+        # APIKey = settings.ADOBE_APIKEYS.get(request.url.hostname,"")
+
+        context = {
+            "request": request,
+            "fileName": name,
+            "citekey": dnode.get('citekey','???'),
+            "duid": dnode['uid'],
+            "dnode": dnode,
+            "fuid": fnode['uid'],
+            # "APIKey": APIKey,
+            "dbname": G.dbname,
+            "theme": user.get('theme','dark'),
+        }
+        
+        return templates.TemplateResponse("pdf.html", context)
+
+
+@app.get("/file/{uid}", response_class=StreamingResponse)
+def get_file(request: Request,
+              G: ookgraph_dependency,
+              uid: str,
+              username: str = Depends(security.current_user),
+               ):
+
+    # Sometimes the parameter will have a file ending eg djvu
+    # TODO is this still true? When
+    uid = uid.split('.')[0]
+
+    item = G.getuid(uid)
+
+    if item['kind'] == 'Document':
+        fnode = item.outN('n.kind=="File"', ORDER='e.data.order').one
+        name = item.get('citekey', 'Document')+".pdf"
+    else:
+        fnode = item
+        name = 'Document.pdf'
+
+    full_path = G.filepath(fnode)
+
+    def iterfile(): 
+        with open(full_path, mode="rb") as file_like:
+            yield from file_like
+
+    return StreamingResponse(iterfile(),
+                             media_type=fnode['mime_type'])
+    
+    
 @app.get("/login", response_class=HTMLResponse)
 async def login_get(request: Request,
                     next: str = "",
