@@ -1,70 +1,33 @@
-{% extends "base.html" %}
-{% block page_title %}Ook-Node{% endblock %}
+{% extends "node_base.html" %}
 {% block titlebar %}Document{% endblock %}
-{% block body %}
-<div class="p-6">
-  <h2 class="text-xl italic text-primary">
-    <div class="btn btn-xs badge badge-ghost" onclick="navigator.clipboard.writeText('@{{node['citekey']}}')">
-      @{{node['citekey']}}
-    </div>  {{ node.get('title','?') }}
-  </h2>
+{% block node_title %}
+<div class="btn btn-xs badge badge-ghost" onclick="navigator.clipboard.writeText('@{{node['citekey']}}')">
+  @{{node['citekey']}}
+</div>  {{ node.get('title','?') }}
+{% endblock %}
 
-
-  <div class="tabs tabs-lift mt-6 flex-1">
+{% block node_tabs %}
     <input type="radio" name="my_tabs_3" class="tab" aria-label="Overview" checked="checked"/>
-    <div class="tab-content bg-base-100 border-base-300 p-6">
-      <div class="mt-2">
-	<!-- Subtitle -->
-	<span>
+    <div class="flex flex-col tab-content bg-base-100 border-base-300 p-6">
+      <div>
 	  {% for author in node['_authors'] %}
-	  <span>{{ author['full'] }}</span>{{ ", " if not loop.last else ", " }}
+	  <a href="/node/{{ author['uid'] }}">{{ author['full'] }}</a>{{ ", " if not loop.last else ", " }}
 	  {% endfor %}
+      <div>
+      </div>
 	  {% if '_ref' in node %}
 	  {{ node['_ref']['name'] }} {{node['_ref']['ref'] | safe }}
 	  {% else %}
 	  Unknown reference
 	  {% endif %}
-	</span>
       </div>
-      <div class="text-sm bg-base-200 p-6">
+      <div class="text-sm bg-base-200 p-4 mt-4">
 	{{ node.get('abstract','') }}
       </div>
-    </div>
-
-    <input type="radio" name="my_tabs_3" class="tab" aria-label="Neighbourhood"/>
-    <div class="tab-content bg-base-100 border-base-300 p-6">
-    Graph showing neighbourhood
     </div>
 
     <input type="radio" name="my_tabs_3" class="tab" aria-label="Files"/>
     <div class="tab-content bg-base-100 border-base-300 p-6">
     Files attached inc annotated
     </div>
-
-    <input type="radio" name="my_tabs_3" class="tab" aria-label="Edit" />
-    <div class="tab-content bg-base-100 border-base-300 p-6">
-      <div class="overflow-x-auto">
-	<table class="table table-xs">
-	  <thead>
-	    <tr>
-              <th></th>
-              <th>Key</th>
-              <th>Value</th>
-	    </tr>
-	  </thead>
-	  <tbody>
-	    {% for k,v in node.items() %}
-	    <tr>
-	      <td></td>
-	      <td>{{ k }}</td>
-	      <td>{{ v }}</td>
-	    </tr>
-	    {% endfor %}
-	  </tbody>
-	</table>
-      </div>
-    </div>
-  </div>
-</div>
- 
 {% endblock %}
