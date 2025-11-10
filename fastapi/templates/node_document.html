@@ -8,13 +8,14 @@
 
 {% block node_tabs %}
     <input type="radio" name="my_tabs_3" class="tab" aria-label="Overview" checked="checked"/>
-    <div class="flex flex-col tab-content bg-base-100 border-base-300 p-6">
+    <div class="tab-content bg-base-100 border-base-300 p-6">
+      <div class="flex flex-col gap-2">
       <div>
 	  {% for author in node['_authors'] %}
 	  <a href="/node/{{ author['uid'] }}">{{ author['full'] }}</a>{{ ", " if not loop.last else ", " }}
 	  {% endfor %}
-      <div>
       </div>
+      <div>
 	  {% if '_ref' in node %}
 	  {{ node['_ref']['name'] }} {{node['_ref']['ref'] | safe }}
 	  {% else %}
@@ -24,8 +25,8 @@
       <div class="text-sm bg-base-200 p-4 mt-4">
 	{{ node.get('abstract','') }}
       </div>
+      </div>
     </div>
-
     <input type="radio" name="my_tabs_3" class="tab" aria-label="Files"/>
     <div class="tab-content bg-base-100 border-base-300 p-6">
     Files attached inc annotated
