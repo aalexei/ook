@@ -13,7 +13,7 @@ def cleanTitle(text):
 
 def defaultItemLabel(n):
     '''
-    Set the node labels
+    Set the node labels in graph
     '''
     if n['kind']=='Document':
         year = n.get('date',[0])[0]
@@ -67,7 +67,7 @@ def enhanceItem(item):
             neighbourhood.append(Link(e, e.end, 1))
     item['_neighbourhood'] = neighbourhood
 
-    # spcialised info
+    # specialised info
     if kind == 'Document':
         item['_authors'] = ook.getAuthorList(item)
         item['_ref'] = ook.formatReference(item)
