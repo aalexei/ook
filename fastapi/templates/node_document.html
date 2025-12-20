@@ -29,6 +29,10 @@
     </div>
     <input type="radio" name="my_tabs_3" class="tab" aria-label="Files"/>
     <div class="tab-content bg-base-100 border-base-300 p-6">
-    Files attached inc annotated
+      <div class="flex flex-row">
+	{% for f in node['_files'] %}
+	<div><a href="/view/{{ f['uid'] }}">{{ f['uid'] }}</a></div>
+	{% endfor %}
+      </div>
     </div>
 {% endblock %}

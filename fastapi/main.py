@@ -198,6 +198,24 @@ def node(request: Request,
         node = G.getuid(uid)
         kind = node['kind']
         util.enhanceItem(node)
+
+        if kind == "Document":
+            Fs = node.outN('n.kind = "File"', ORDER='e.data.order')
+            node['_files'] = Fs
+            # files = []
+            # for F in Fs:
+            #     files.append(F)
+            # node['_files'] = files
+                # af = Fs.outN('e.kind = "Annotated"').one
+        # anode = fnode.outN('e.kind = "Annotated"').one
+        # if anode is not None:
+        #     return anode
+        # else:
+        #     return fnode
+
+
+
+        
         tamplatename = f"node_{kind}.html".lower()
         template = templates.get_template(tamplatename)
     except Exception as x:
@@ -227,6 +245,7 @@ def file_view(request: Request,
         # Main PDF or annotated if it exists
         fnode = ook.getAnnotatedOrMain(dnode)
 
+        
     elif item['kind'] == "File":
         # Does this have an annotated version?
         fnode = ook.getAnnotatedOrSelf(item)
