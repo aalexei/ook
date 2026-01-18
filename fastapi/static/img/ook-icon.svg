@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<!-- Ook icon -->
+<svg
+   width="7.8275023mm"
+   height="7.8275023mm"
+   viewBox="0 0 7.8275023 7.8275023"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     transform="translate(-6.4670536,-4.1602091)">
+    <circle
+	fill="currentcolor"
+	stroke="none"
+	stroke-width="0.15"
+       id="path1"
+       cx="12.559401"
+       cy="10.256747"
+       r="0.90738684" />
+    <circle
+	fill="currentcolor"
+	stroke="none"
+	stroke-width="0.15"
+       id="path1-0"
+       cy="8.2638998"
+       cx="8.8588305"
+       r="1.7307066" />
+    <circle
+	fill="currentcolor"
+	stroke="none"
+	stroke-width="0.15"
+       cx="11.661077"
+       cy="6.2993364"
+       r="1.1357762" />
+    <path
+       stroke="currentcolor"
+       stroke-width="0.6" fill="none"
+       d="M 10.275954,7.2704006 10.731089,6.9513203"
+       />
+    <path
+       stroke-width="0.4" fill="none"
+       stroke="currentcolor"
+       d="m 10.38357,9.0827127 2.207637,1.1855413"
+       />
+  </g>
+</svg>
