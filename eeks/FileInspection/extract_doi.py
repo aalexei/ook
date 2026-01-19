@@ -36,7 +36,7 @@ def extractDOI(fulltext):
 
     # cleanups
     DOI = DOI.lower().replace('&#338;','-').strip()
-    DOI = re.sub('\W+$','', DOI)
+    DOI = re.sub(r'\W+$','', DOI)
     # if re.search("\W",DOI[-1]):
     #     DOI = DOI[:-1]
 

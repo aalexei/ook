@@ -12,7 +12,7 @@ class extractPdfPagenumberEek(Eek):
         if sourcepath.suffix=='.pdf':
             env = {'PATH': '/run/current-system/sw/bin:/opt/homebrew/bin'}
             out = subprocess.run(["pdfinfo", sourcepath.as_posix()], check=True, capture_output=True, text=True, env=env).stdout
-            so=re.search('^\s*Pages:\s*(\d+)\s*$', out, re.MULTILINE)
+            so=re.search(r'^\s*Pages:\s*(\d+)\s*$', out, re.MULTILINE)
             if so:
                 return {'pages':int(so.group(1))}
         
@@ -27,7 +27,7 @@ class extractDjvuPagenumberEek(Eek):
         if sourcepath.suffix=='.djvu':
             env = {'PATH': '/run/current-system/sw/bin:/opt/homebrew/bin'}
             out = subprocess.run(["djvused", "-e", "n", sourcepath.as_posix()], check=True, capture_output=True, text=True, env=env).stdout
-            so=re.search('^\s*(\d+)\s*$', out, re.MULTILINE)
+            so=re.search(r'^\s*(\d+)\s*$', out, re.MULTILINE)
             if so:
                 return {'pages':int(so.group(1))}
 
