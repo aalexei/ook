@@ -1921,8 +1921,8 @@ async def login(request):
             key='ook_token',
             value=sessionid,
             httponly=True,
-            max_age=1800,
-            expires=1800,
+            max_age=3*24*60*60,
+            expires=3*24*60*60,
         )
         request.app.state.allowed[sessionid] = AUTOLOGINUSER
         # TODO need to make sure database has this user or raise exception
