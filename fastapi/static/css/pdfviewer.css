@@ -1,0 +1,22 @@
+:root {
+  /* --main-color: --color-primary-content; */
+  /* --toolbar-icon-bg-color: --color-neutral;  */
+  /* --field-color: var(--color-neutral); */
+  /* --separator-color: #5755FE; */
+  /* --toolbar-border-color:  --base-200; */
+  /* --field-border-color: #5755FE; */
+  /* --toolbar-bg-color: #ff0000; */
+  --body-bg-color: --color-neutral;
+  /* --button-hover-color: rgba(139, 147, 255, .1); */
+  /* --toolbar-icon-hover-bg-color: #0200a8; */
+  /* --toggled-btn-color: #0200a8; */
+  /* --toggled-btn-bg-color: rgba(139, 147, 255, .1); */
+  /* --toggled-hover-active-btn-color: #5755FE; */
+  /* --doorhanger-hover-bg-color: rgba(139, 147, 255, .1); */
+  /* --doorhanger-hover-color: #0200a8; */
+  /* --dropdown-btn-bg-color: rgba(139, 147, 255, .1); */
+  --toolbar-height: 42px;
+  --toolbar-horizontal-padding: 2px;
+  --toolbar-vertical-padding: 2px;
+  --icon-size: 24px;
+}
