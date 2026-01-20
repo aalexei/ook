@@ -1,13 +1,57 @@
 {% extends "base.html" %}
 {% block page_title %}Ook-{{ citekey }}.pdf{% endblock %}
 {% block titlebar %}<a href="/node/{{ duid }}">{{ citekey }}</a>{% endblock %}
-
+{% block head_end %}
+<script type="module" src="https://cdn.skypack.dev/pdfjs-viewer-element"></script>
+{% endblock %}
 {% block body %}
-<iframe
-    id="pdf-js-viewer"
-    src="/static/pdfjs/web/viewer.html?file=/file/{{fuid}}"
-    style="width: 100%; height: 100%;">
-</iframe>
+<pdfjs-viewer-element
+  style="width: 100%; height: 100%;"
+  src="/file/{{fuid}}"
+  viewer-css-theme="AUTOMATIC"
+  viewer-extra-styles-urls="['/static/css/pdfviewer.css']"
+  viewer-path="/static/pdfjs">
+</pdfjs-viewer-element>
+
+<script type="module">
+  const viewer = document.querySelector('pdfjs-viewer-element');
+  // Wait for the viewer initialization, receive PDFViewerApplication
+  const PDFViewerApplication = await viewer.initialize();
+  // Open PDF file data using Uint8Array instead of URL
+
+  PDFViewerApplication._contentDispositionFilename = "{{ citekey }}.pdf";
+
+  PDFViewerApplication.save = async () => {
+      if (PDFViewerApplication._saveInProgress) {
+        return;
+      }
+      PDFViewerApplication._saveInProgress = true;
+      await PDFViewerApplication.pdfScriptingManager.dispatchWillSave();
+      const url = PDFViewerApplication._downloadUrl;
+      const filename = PDFViewerApplication._docFilename;
+      try {
+        // PDFViewerApplication._ensureDownloadComplete();
+        const data = await PDFViewerApplication.pdfDocument.saveDocument();
+        const blob = new Blob([data], {
+          type: "application/pdf",
+        });
+        console.log(blob, data, url, filename);
+        // await PDFViewerApplication.downloadManager.download(
+        //   blob,
+        //   url,
+        //   filename,
+        //   options
+        // );
+      } catch (reason) {
+        console.error(`Error when saving the document: ${reason.message}`);
+        await PDFViewerApplication.download(options);
+      } finally {
+        await PDFViewerApplication.pdfScriptingManager.dispatchDidSave();
+        PDFViewerApplication._saveInProgress = false;
+      }
+    };
+  
+</script>
 {% endblock %}
 
 
