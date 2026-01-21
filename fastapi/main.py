@@ -6,7 +6,7 @@ from urllib.parse import urlparse, quote
 from pathlib import Path
 import logging
 import argparse
-from fastapi import FastAPI, Request, Form, Depends, HTTPException
+from fastapi import FastAPI, Request, Form, Depends, HTTPException, File, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -330,8 +330,28 @@ def get_file(request: Request,
 
     return StreamingResponse(iterfile(),
                              media_type=fnode['mime_type'])
+
+@app.post("/upload")
+def upload_annotated_pdf(request: Request,
+           G: ookgraph_dependency,
+           fuid: str = Form(...),
+           uploadfile: UploadFile = File(...),
+           username: str = Depends(security.current_user),
+           ):
     
-    
+    logger.debug(f"upload request by {username} file uid:{fuid} filename:{uploadfile.filename}")
+    try:
+        contents = uploadfile.file.read()
+        with open("/tmp/uploadedfile.pdf", 'wb') as f:
+            f.write(contents)
+    except Exception:
+        raise HTTPException(status_code=500, detail='Something went wrong')
+    finally:
+        uploadfile.file.close()
+
+    return {"message": f"Successfully uploaded {uploadfile.filename}"}
+
+
 @app.get("/login", response_class=HTMLResponse)
 async def login_get(request: Request,
                     next: str = "",

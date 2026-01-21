@@ -17,7 +17,6 @@
   const viewer = document.querySelector('pdfjs-viewer-element');
   // Wait for the viewer initialization, receive PDFViewerApplication
   const PDFViewerApplication = await viewer.initialize();
-  // Open PDF file data using Uint8Array instead of URL
 
   PDFViewerApplication._contentDispositionFilename = "{{ citekey }}.pdf";
 
@@ -27,21 +26,24 @@
       }
       PDFViewerApplication._saveInProgress = true;
       await PDFViewerApplication.pdfScriptingManager.dispatchWillSave();
-      const url = PDFViewerApplication._downloadUrl;
+      // const url = PDFViewerApplication._downloadUrl;
       const filename = PDFViewerApplication._docFilename;
       try {
-        // PDFViewerApplication._ensureDownloadComplete();
-        const data = await PDFViewerApplication.pdfDocument.saveDocument();
-        const blob = new Blob([data], {
-          type: "application/pdf",
-        });
-        console.log(blob, data, url, filename);
-        // await PDFViewerApplication.downloadManager.download(
-        //   blob,
-        //   url,
-        //   filename,
-        //   options
-        // );
+          // PDFViewerApplication._ensureDownloadComplete();
+          const data = await PDFViewerApplication.pdfDocument.saveDocument();
+          const blob = new Blob([data], {type: "application/pdf"});
+
+	  let filedata = new FormData()
+	  filedata.append('uploadfile', blob, filename)
+	  filedata.append('fuid', '{{fuid}}')
+
+	  // Send the Blob using Fetch API
+	  const response = await fetch("/upload/", {
+	      method: "POST",
+	      body: filedata
+	  });
+          console.log(response);
+	  
       } catch (reason) {
         console.error(`Error when saving the document: ${reason.message}`);
         await PDFViewerApplication.download(options);
