@@ -339,17 +339,65 @@ def upload_annotated_pdf(request: Request,
            username: str = Depends(security.current_user),
            ):
     
-    logger.debug(f"upload request by {username} file uid:{fuid} filename:{uploadfile.filename}")
-    try:
-        contents = uploadfile.file.read()
-        with open("/tmp/uploadedfile.pdf", 'wb') as f:
-            f.write(contents)
-    except Exception:
-        raise HTTPException(status_code=500, detail='Something went wrong')
-    finally:
-        uploadfile.file.close()
+    logger.debug(f"Annotated upload by {username} fuid:{fuid} filename:{uploadfile.filename}")
 
-    return {"message": f"Successfully uploaded {uploadfile.filename}"}
+    fnode = G.getuid(fuid)
+
+    if fnode is None:
+        logging.error(f"UID of annotated file {fnode} not in DB!")
+        return Response()
+    elif fnode['kind'] != 'File':
+        logging.error(f"Node {fnode} is not a File!")
+        return Response()
+
+    # Check node is an annotated file
+    ine = fnode.inE('e.kind = "Annotated"')
+    if len(ine)==0:
+        # this is not an annotated file
+        outN = fnode.outN('e.kind = "Annotated"').one
+        if outN is not None:
+            # go to annotated file
+            logging.debug("Adjusting to child annotated file")
+            fnode = outN
+        else:
+            # create new annotated file
+            logging.info("Creating new child annotated file")
+
+            fpath = G.filepath(fnode)
+            # first copy filenode under new uid
+            out = ook.addFile(G, fpath, allow_duplicates=True)
+            if out['status'] == 'error':
+                logging.warning("Unable to add annotation copy, error %s", out['error'])
+                return Response()
+
+            anode = out['node']
+            G.Edge(fnode,'Annotated',anode).save()
+
+            # now treat new file as the target
+            fnode = anode
+    else:
+        logging.info(f'Saving annotations into node {fnode}')
+
+    fpath = G.filepath(fnode)
+
+    fp = fpath.open('wb')
+    content = uploadfile.file.read()
+    fp.write(content)
+    fp.close()
+
+    ook.addFileStats(fnode, fpath)
+
+    fnode.save()
+
+    ook.updatePostEdit(fnode)
+
+    dnode = ook.getDocumentFromNode(fnode)
+    if 'annotate' in dnode:
+        # Update from shared annottated version
+        files.pushAnnotated(dnode)
+
+    return Response()
+
 
 
 @app.get("/login", response_class=HTMLResponse)
