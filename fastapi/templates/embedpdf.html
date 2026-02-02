@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block page_title %}Ook-{{ citekey }}.pdf{% endblock %}
+
+{% block titlebar %}
+<a href="/node/{{ duid }}">{{ citekey }}</a>
+{% endblock %}
+
+{% block titlebar_end %}
+<button id="saveButton" class="btn btn-ghost btn-square">Save</button>
+{% endblock %}
+
+{% block head_end %}
+<script type="module" src="https://cdn.skypack.dev/pdfjs-viewer-element"></script>
+{% endblock %}
+
+{% block body %}
+<div id="pdf-viewer" style="height: 100vh"></div>
+
+<script type="module">
+  import EmbedPDF from 'https://cdn.jsdelivr.net/npm/@embedpdf/snippet@2/dist/embedpdf.js';
+  
+  const viewer = EmbedPDF.init({
+      type: 'container',
+      target: document.getElementById('pdf-viewer'),
+      src: '/file/{{fuid}}.pdf',
+      theme: { preference: 'system' },
+      disabledCategories: ['redaction','document-open','document-close'],
+      permissions: {
+	  // Ignore PDF flags entirely
+	  enforceDocumentPermissions: false,
+      },
+      export: {
+	  defaultFileName: '{{ citekey }}.pdf',
+      },
+      // annotation: {
+      // 	  annotationAuthor: 'Alexei',
+      // 	  // selectAfterCreate: true // Select annotation after creating it
+      // },
+  });
+  
+  const handleSave = async () => {
+      const registry = await viewer.registry;
+      const exportPlugin = registry.getPlugin('export').provides();
+      
+      // 1. Get the PDF data as an ArrayBuffer
+      const arrayBuffer = await exportPlugin.saveAsCopy().toPromise();
+      
+      // 2. Convert ArrayBuffer to a Blob/File
+      const blob = new Blob([arrayBuffer], {type: 'application/pdf'});
+      const file = new File([blob], 'updated-doc.pdf');
+      
+      // 3. Upload to your server
+      const formData = new FormData();
+      formData.append('uploadfile', file);
+      formData.append('fuid', '{{fuid}}');
+      
+      const response = await fetch('/upload/', {
+	  method: 'POST',
+	  body: formData
+      });
+      
+      console.log(response);
+  };
+  
+  document.getElementById('saveButton').addEventListener('click', handleSave);
+</script>
+{% endblock %}
+
+

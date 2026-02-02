@@ -299,7 +299,7 @@ def file_view(request: Request,
             "theme": user.get('theme','dark'),
         }
         
-        return templates.TemplateResponse("pdf.html", context)
+        return templates.TemplateResponse("embedpdf.html", context)
 
 
 @app.get("/file/{uid}", response_class=StreamingResponse)
@@ -332,7 +332,7 @@ def get_file(request: Request,
                              media_type=fnode['mime_type'])
 
 @app.post("/upload")
-def upload_annotated_pdf(request: Request,
+async def upload_annotated_pdf(request: Request,
            G: ookgraph_dependency,
            fuid: str = Form(...),
            uploadfile: UploadFile = File(...),
@@ -396,7 +396,7 @@ def upload_annotated_pdf(request: Request,
         # Update from shared annottated version
         files.pushAnnotated(dnode)
 
-    return Response()
+    return Response(status_code=201)
 
 
 
