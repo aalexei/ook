@@ -299,7 +299,7 @@ def file_view(request: Request,
             "theme": user.get('theme','dark'),
         }
         
-        return templates.TemplateResponse("embedpdf.html", context)
+        return templates.TemplateResponse("pdf.html", context)
 
 
 @app.get("/file/{uid}", response_class=StreamingResponse)
