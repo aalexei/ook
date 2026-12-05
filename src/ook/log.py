@@ -26,14 +26,14 @@ class InterceptHandler(logging.Handler):
             level, record.getMessage()
         )
 
-def set_logger():
+def setup_logging():
     # Adapted from
     # https://medium.com/@muh.bazm/how-i-unified-logging-in-fastapi-with-uvicorn-and-loguru-6813058c48fc
     # Remove existing logging handlers
     for handler in logging.root.handlers[:]:
         logging.root.removeHandler(handler)
         
-    logging.basicConfig(handlers=[InterceptHandler()])
+    logging.basicConfig(handlers=[InterceptHandler()], level=settings.loglevel)
 
     # Remove default logger
     logger.remove()
@@ -41,7 +41,7 @@ def set_logger():
     log_format = "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>"
     logger.add(
         sys.stderr,
-        level=settings.LOGLEVEL,
+        level=settings.loglevel,
         backtrace=True,
         diagnose=True,
         colorize=True,
@@ -49,10 +49,10 @@ def set_logger():
         format=log_format,
     )
     logger.add(
-        settings.LOGDIR/"application.log",
+        settings.logfile,
         rotation="500 MB",
         compression="zip",
-        level=settings.LOGLEVEL,
+        level=settings.loglevel,
         backtrace=True,
         colorize=False,
         diagnose=True,

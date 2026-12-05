@@ -12,6 +12,8 @@
 
     <link rel="shortcut icon" href="/static/img/ook-icon.svg">
     <!-- htmx -->
+    <!-- Also swap 4xx/5xx responses so error fragments are shown in the target -->
+    <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
     <script src="/static/js/htmx.min.js"></script>
     <!-- DaisyUI -->
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />

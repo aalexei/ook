@@ -14,7 +14,7 @@ import getpass
 
 import logging
 
-ANNOTATEBASEPATH = settings.ANNOTATE_BASE.expanduser()
+ANNOTATEBASEPATH = settings.annotate_base.expanduser()
 
 
 def createdb(path):

@@ -104,7 +104,7 @@ def pullAnnotated(dnode, remove=True):
     # TODO implement ... (or is it more efficient to do it periodically?)
     # May break node deletion code if node is removed here
 
-async def syncAnnotations(G):
+def syncAnnotations(G):
     '''
     Scan annotations dir and import or export changed files.
     '''
@@ -144,7 +144,7 @@ async def syncAnnotations(G):
                 fnode.save()
 
 
-async def scanInbox(G):
+def scanInbox(G):
     '''
     Scan INBOX for files and import if found, then move to Trash.
     '''
@@ -178,7 +178,7 @@ async def scanInbox(G):
             moveToTrash(G, fpath)
 
 
-async def generate_bibfile(G, bibpath):
+def generate_bibfile(G, bibpath):
     '''
     Generate bibfile from Ook graph
     Keep only valid citekeys and ensure they are unique

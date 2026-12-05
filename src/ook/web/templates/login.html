@@ -32,6 +32,9 @@
 	</label>
       </div>
 
+      {% if error %}
+      <div role="alert" class="alert alert-error alert-soft mt-4">{{ error }}</div>
+      {% endif %}
       <button type="submit" class="btn btn-neutral mt-4">Login</button>
       <input type="hidden" name="next" value="{{next}}" required>
     </fieldset>
