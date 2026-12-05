@@ -75,7 +75,7 @@ def file_view(request: Request, G: Graph, uid: str, username: CurrentUser):
 
         # TODO try out various viewers
         viewer = "pdfjs.html"
-        #viewer = "adobepdf.html"
+        #viewer = "embedpdf.html"
         return templates.TemplateResponse(request=request, name=viewer, context=context)
 
 

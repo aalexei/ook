@@ -2,7 +2,8 @@
 {% block page_title %}Ook-{{ citekey }}.pdf{% endblock %}
 {% block titlebar %}<a href="/node/{{ duid }}">{{ citekey }}</a>{% endblock %}
 {% block head_end %}
-<script type="module" src="https://cdn.skypack.dev/pdfjs-viewer-element"></script>
+<!-- pdfjs-viewer-element v2 (v3+ changed the API and bundles its own pdf.js); uses the pdf.js build in /static/pdfjs -->
+<script type="module" src="/static/js/pdfjs-viewer-element-2.7.4.js"></script>
 {% endblock %}
 {% block body %}
 <pdfjs-viewer-element
@@ -38,15 +39,19 @@
 	  filedata.append('fuid', '{{fuid}}')
 
 	  // Send the Blob using Fetch API
-	  const response = await fetch("/upload/", {
+	  const response = await fetch("/upload", {
 	      method: "POST",
 	      body: filedata
 	  });
-          console.log(response);
-	  
+	  // Only 201 means saved: an expired session is redirected to the login page (200)
+	  if (response.status !== 201) {
+	      throw new Error(`upload failed (${response.status} ${response.url})`);
+	  }
+
       } catch (reason) {
         console.error(`Error when saving the document: ${reason.message}`);
-        await PDFViewerApplication.download(options);
+        alert(`Saving to Ook failed: ${reason.message}\nThe PDF will be downloaded instead.`);
+        await PDFViewerApplication.download();
       } finally {
         await PDFViewerApplication.pdfScriptingManager.dispatchDidSave();
         PDFViewerApplication._saveInProgress = false;
