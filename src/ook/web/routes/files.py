@@ -73,7 +73,10 @@ def file_view(request: Request, G: Graph, uid: str, username: CurrentUser):
             "theme": user.get('theme','dark'),
         }
 
-        return templates.TemplateResponse(request=request, name="pdf.html", context=context)
+        # TODO try out various viewers
+        viewer = "pdfjs.html"
+        #viewer = "adobepdf.html"
+        return templates.TemplateResponse(request=request, name=viewer, context=context)
 
 
 @router.get("/file/{uid}", response_class=StreamingResponse)
