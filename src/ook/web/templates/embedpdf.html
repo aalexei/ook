@@ -14,11 +14,12 @@
 {% endblock %}
 
 {% block body %}
-<div id="pdf-viewer" style="height: 100vh"></div>
+<div id="pdf-viewer" style="height: 100%"></div>
 
 <script type="module">
-  import EmbedPDF from 'https://cdn.jsdelivr.net/npm/@embedpdf/snippet@2/dist/embedpdf.js';
-  
+  // Pinned: the API (init options, registry, export plugin) can change between releases
+  import EmbedPDF from 'https://cdn.jsdelivr.net/npm/@embedpdf/snippet@2.15.1/dist/embedpdf.js';
+
   const viewer = EmbedPDF.init({
       type: 'container',
       target: document.getElementById('pdf-viewer'),
@@ -32,39 +33,54 @@
       export: {
 	  defaultFileName: '{{ citekey }}.pdf',
       },
-      // defaultConfig: { 
-      // 	  annotation: {
-      // 	      annotationAuthor: 'Alexei',
-      // 	  },
-      // },
+      annotations: {
+	  // Logged-in user's name (tojson quotes and escapes it for JavaScript)
+	  annotationAuthor: {{ author|tojson }},
+      },
   });
-  
+
+  const saveButton = document.getElementById('saveButton');
+
   const handleSave = async () => {
-      const registry = await viewer.registry;
-      const exportPlugin = registry.getPlugin('export').provides();
-      
-      // 1. Get the PDF data as an ArrayBuffer
-      const arrayBuffer = await exportPlugin.saveAsCopy().toPromise();
-      
-      // 2. Convert ArrayBuffer to a Blob/File
-      const blob = new Blob([arrayBuffer], {type: 'application/pdf'});
-      const file = new File([blob], 'updated-doc.pdf');
-      
-      // 3. Upload to your server
-      const formData = new FormData();
-      formData.append('uploadfile', file);
-      formData.append('fuid', '{{fuid}}');
-      
-      const response = await fetch('/upload/', {
-	  method: 'POST',
-	  body: formData
-      });
-      
-      console.log(response);
+      if (saveButton.disabled) {
+	  return;
+      }
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving…';
+      try {
+	  const registry = await viewer.registry;
+	  const exportPlugin = registry.getPlugin('export').provides();
+
+	  // 1. Get the PDF data (including committed annotations) as an ArrayBuffer
+	  const arrayBuffer = await exportPlugin.saveAsCopy().toPromise();
+
+	  // 2. Convert ArrayBuffer to a File
+	  const file = new File([arrayBuffer], '{{ citekey }}.pdf', {type: 'application/pdf'});
+
+	  // 3. Upload to the server
+	  const formData = new FormData();
+	  formData.append('uploadfile', file);
+	  formData.append('fuid', '{{fuid}}');
+
+	  const response = await fetch('/upload', {
+	      method: 'POST',
+	      body: formData
+	  });
+	  // Only 201 means saved: an expired session is redirected to the login page (200)
+	  if (response.status !== 201) {
+	      throw new Error(`upload failed (${response.status} ${response.url})`);
+	  }
+	  saveButton.textContent = 'Saved';
+	  setTimeout(() => { saveButton.textContent = 'Save'; }, 2000);
+      } catch (reason) {
+	  console.error(`Error when saving the document: ${reason.message ?? reason}`);
+	  alert(`Saving to Ook failed: ${reason.message ?? reason}`);
+	  saveButton.textContent = 'Save';
+      } finally {
+	  saveButton.disabled = false;
+      }
   };
-  
-  document.getElementById('saveButton').addEventListener('click', handleSave);
+
+  saveButton.addEventListener('click', handleSave);
 </script>
 {% endblock %}
-
-

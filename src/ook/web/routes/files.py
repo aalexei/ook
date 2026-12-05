@@ -71,11 +71,13 @@ def file_view(request: Request, G: Graph, uid: str, username: CurrentUser):
             "fuid": fnode['uid'],
             "dbname": G.dbname,
             "theme": user.get('theme','dark'),
+            # Author recorded on annotations: the user's name, else their login
+            "author": user.get('name') or username,
         }
 
         # TODO try out various viewers
-        viewer = "pdfjs.html"
-        #viewer = "embedpdf.html"
+        # viewer = "pdfjs.html"
+        viewer = "embedpdf.html"
         return templates.TemplateResponse(request=request, name=viewer, context=context)
 
 
