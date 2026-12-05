@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, sys, shutil
+import os, sys, shutil, time
 from pathlib import Path
 import argparse, pprint
 from .core.ook import OokGraph, addDocumentNodeFromFile, \
@@ -8,7 +8,9 @@ from .core.ook import OokGraph, addDocumentNodeFromFile, \
     matchPerson, matchSource, updatePostEdit
 from .eeks import collectEeks
 from .storage.graphydb import NSet, ESet
-from .core.auth import get_password_hash
+from .core import auth
+from .core.exceptions import BaseAppException
+from .core.sessions import load_sessions
 from .config import settings
 import getpass
 
@@ -40,13 +42,84 @@ def createdb(path):
     # Add user
     name=input("Name: ")
     email=input("Email: ")
-    passwd=getpass.getpass()
-    user = G.Node('User',
-            email=email,
-            name=name,
-            hashedpass = get_password_hash(passwd),
-            disabled = False)
-    user.save()
+    auth.add_user(G, email, name, ask_new_password())
+
+
+#
+# User administration
+#
+def open_library(path):
+    '''
+    Open an existing library (OokGraph would silently create a new one)
+    '''
+    gpath = Path(path).expanduser()/"graph.db"
+    if not gpath.exists():
+        raise SystemExit(f"No Ook library at {path}")
+    return OokGraph(gpath.as_posix())
+
+def ask_new_password():
+    '''
+    Prompt for a new password twice
+    '''
+    while True:
+        passwd = getpass.getpass("New password: ")
+        if not passwd:
+            print("Password must not be empty")
+        elif passwd != getpass.getpass("Repeat password: "):
+            print("Passwords don't match")
+        else:
+            return passwd
+
+def listusers(path):
+    G = open_library(path)
+    sessions = load_sessions(G)
+    now = time.time()
+    users = auth.list_users(G)
+    print(f"{'Email':35} {'Name':25} {'Sessions':>8}  Disabled")
+    for user in users:
+        n = sum(1 for s in sessions.values() if s['user'] == user['email'] and s['expires'] > now)
+        print(f"{user['email']:35} {user.get('name',''):25} {n:>8}  {'yes' if user.get('disabled') else ''}")
+    print(f"{len(users)} user(s)")
+
+def adduser(path, email=None):
+    G = open_library(path)
+    if email is None:
+        email = input("Email: ")
+    # check before prompting (add_user checks again)
+    if G.getUser(email.strip()) is not None:
+        raise SystemExit(f"User '{email.strip()}' already exists")
+    name = input("Name: ")
+    auth.add_user(G, email, name, ask_new_password())
+    print(f"Added user '{email.strip()}'")
+
+def setpassword(path, email):
+    G = open_library(path)
+    if G.getUser(email) is None:
+        raise SystemExit(f"No user '{email}'")
+    ended = auth.set_password(G, email, ask_new_password())
+    print(f"Password changed for '{email}', {ended} session(s) logged out")
+
+def deleteuser(path, email, yes=False):
+    G = open_library(path)
+    if G.getUser(email) is None:
+        raise SystemExit(f"No user '{email}'")
+    if not yes and input(f"Delete user '{email}'? [y/N] ").strip().lower() != 'y':
+        print("Cancelled")
+        return
+    result = auth.delete_user(G, email)
+    print(f"Deleted user '{email}', {result['sessions']} session(s) logged out")
+    if result['spaces']:
+        print(f"{result['spaces']} space(s) belonging to the user were kept but are no longer linked to a user")
+
+def disableuser(path, email):
+    G = open_library(path)
+    ended = auth.set_disabled(G, email, True)
+    print(f"Disabled user '{email}', {ended} session(s) logged out")
+
+def enableuser(path, email):
+    G = open_library(path)
+    auth.set_disabled(G, email, False)
+    print(f"Enabled user '{email}'")
 
 
 def info(path):
@@ -535,41 +608,131 @@ def mergeNewer(g1,g2):
         updatePostEdit(n)
 
 
+#
+# Command line interface
+#
+# (name, summary) by group: used for the grouped command list and each command's help
+COMMANDS = [
+    ("Library", [
+        ("createdb", "Create an empty library and its first user"),
+        ("info", "Print statistics about a library"),
+        ("add", "Import files as new documents"),
+        ("attach", "Attach a supplementary file to an existing document"),
+        ("annotate", "Sync files in the annotation folder with the library"),
+        ("merge", "Merge a second library into the first (newer items win)"),
+        ("watch", "Watch a directory and import new files (not implemented)"),
+    ]),
+    ("Users", [
+        ("listusers", "List users, their active sessions and whether they are disabled"),
+        ("adduser", "Add a user (prompts for name and password)"),
+        ("setpassword", "Set a user's password and log out their sessions"),
+        ("disableuser", "Stop a user logging in and log out their sessions"),
+        ("enableuser", "Allow a disabled user to log in again"),
+        ("deleteuser", "Delete a user and log out their sessions"),
+    ]),
+    ("Other", [
+        ("help", "Show help for ook or for a command"),
+    ]),
+]
+
+EPILOG = """\
+examples:
+  ook createdb ~/papers.ook
+  ook adduser ~/papers.ook alice@example.com
+  ook add ~/papers.ook paper.pdf -g Physics -g Reading
+  ook help adduser
+
+Library paths are .ook directories. Settings (e.g. the annotation folder)
+come from OOK_* environment variables or a .env file in the current directory;
+see .env.example. Start the web app with ook-web."""
+
+def build_parser():
+    summaries = {name: summary for _, cmds in COMMANDS for name, summary in cmds}
+    width = max(len(name) for name in summaries)
+    listing = "\n\n".join(
+        f"{group}:\n" + "\n".join(f"  {name:{width}}  {summary}" for name, summary in cmds)
+        for group, cmds in COMMANDS)
+
+    parser = argparse.ArgumentParser(
+        prog="ook",
+        usage="ook [-h] <command> [<args>]",
+        description=f"Ook reference manager: library and user administration.\n\n{listing}",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    # the grouped listing above replaces argparse's own command list
+    sub = parser.add_subparsers(dest="cmd", metavar="<command>", help=argparse.SUPPRESS)
+
+    def command(name):
+        return sub.add_parser(name, help=summaries[name], description=summaries[name])
+
+    def library_arg(p, help='path to the ook library (.ook directory)'):
+        p.add_argument('dbpath', metavar='library', help=help, type=Path)
+
+    # Library
+    p = command('createdb')
+    library_arg(p, 'path for the new library, must end in .ook and not exist')
+
+    p = command('info')
+    library_arg(p)
+
+    p = command('add')
+    library_arg(p)
+    p.add_argument('filepaths', metavar='file', nargs='+', help='files to import', type=Path)
+    p.add_argument('-g', metavar='group', action='append', default=[], help='add documents to group (repeat for several groups)')
+
+    p = command('attach')
+    library_arg(p)
+    p.add_argument('itemid', metavar='uid', help='uid of the document')
+    p.add_argument('filepath', metavar='file', help='file to attach', type=Path)
+
+    p = command('annotate')
+    library_arg(p)
+
+    p = command('merge')
+    p.add_argument('dbpath1', metavar='library', help='library to merge into', type=Path)
+    p.add_argument('dbpath2', metavar='other', help='library to merge from (trusted)', type=Path)
+
+    p = command('watch')
+    p.add_argument('dirpath', metavar='directory', help='directory to watch', type=Path)
+
+    # Users
+    p = command('listusers')
+    library_arg(p)
+
+    p = command('adduser')
+    library_arg(p)
+    p.add_argument('email', nargs='?', help='email used to log in (prompted for if omitted)')
+
+    for name in ['setpassword', 'disableuser', 'enableuser']:
+        p = command(name)
+        library_arg(p)
+        p.add_argument('email', help='email of the user')
+
+    p = command('deleteuser')
+    library_arg(p)
+    p.add_argument('email', help='email of the user')
+    p.add_argument('-y', '--yes', action='store_true', help="don't ask for confirmation")
+
+    # Other
+    p = command('help')
+    p.add_argument('topic', metavar='command', nargs='?', choices=list(sub.choices), help='command to show help for')
+
+    return parser, sub
+
 def main():
     logging.basicConfig(level=logging.DEBUG)
 
-    parser = argparse.ArgumentParser()
-    sub = parser.add_subparsers(help='sub-command help', dest="cmd")
+    parser, sub = build_parser()
+    args = parser.parse_args()
 
-    parser_create = sub.add_parser('createdb', help='Create empty ook database')
-    parser_create.add_argument('dbpath', nargs='?', help='path for ook database', type=Path)
+    try:
+        run_command(args, parser, sub)
+    except BaseAppException as x:
+        # Expected errors e.g. duplicate user: message only, no traceback
+        raise SystemExit(f"Error: {x.message}")
 
-    parser_info = sub.add_parser('info', help='Print info about Ook database')
-    parser_info.add_argument('dbpath', nargs='?', help='path to ook database', type=Path)
-
-    parser_add = sub.add_parser('add', help='Add file to Ook database')
-    parser_add.add_argument('dbpath', nargs='?', help='path to ook database',type=Path)
-    parser_add.add_argument('filepaths', nargs='+', help='files to add Ook', type=Path)
-    parser_add.add_argument('-g', nargs='?', action='append', default=[], help='Add group (repeat to add several groups)')
-
-    parser_attach = sub.add_parser('attach', help='Attach suplementary file to Ook database Document')
-    parser_attach.add_argument('dbpath', nargs='?', help='path to ook database',type=Path)
-    parser_attach.add_argument('itemid', nargs='?', help='Document uid')
-    parser_attach.add_argument('filepath', nargs='?', help='file to attach', type=Path)
-
-    parser_annotate = sub.add_parser('annotate', help='Sync files to annotate')
-    parser_annotate.add_argument('dbpath', nargs='?', help='path to ook database', type=Path)
-
-    parser_watch = sub.add_parser('watch', help='Watch directory for changes')
-    parser_watch.add_argument('dirpath', nargs='?', help='path of dir to watch', type=Path)
-  
-    parser_merge = sub.add_parser('merge', help='Merger two databases')
-    parser_merge.add_argument('dbpath1', nargs='?', help='database 1', type=Path)
-    parser_merge.add_argument('dbpath2', nargs='?', help='database 2', type=Path)
-
-    args=parser.parse_args()
-
-
+def run_command(args, parser, sub):
     if args.cmd=='createdb':
         createdb(args.dbpath)
     elif args.cmd == 'info':
@@ -584,6 +747,23 @@ def main():
         watch(args.dirpath)
     elif args.cmd == 'merge':
         merge(args.dbpath1, args.dbpath2)
+    elif args.cmd == 'listusers':
+        listusers(args.dbpath)
+    elif args.cmd == 'adduser':
+        adduser(args.dbpath, args.email)
+    elif args.cmd == 'setpassword':
+        setpassword(args.dbpath, args.email)
+    elif args.cmd == 'disableuser':
+        disableuser(args.dbpath, args.email)
+    elif args.cmd == 'enableuser':
+        enableuser(args.dbpath, args.email)
+    elif args.cmd == 'deleteuser':
+        deleteuser(args.dbpath, args.email, args.yes)
+    elif args.cmd == 'help' and args.topic is not None:
+        sub.choices[args.topic].print_help()
+    else:
+        # 'help' or no command
+        parser.print_help()
 
 
 if __name__ == "__main__":
