@@ -2,22 +2,34 @@
 {% block page_title %}Ook-{{ citekey }}.pdf{% endblock %}
 {% block titlebar %}<a href="/node/{{ duid }}">{{ citekey }}</a>{% endblock %}
 {% block head_end %}
-<!-- pdfjs-viewer-element v2 (v3+ changed the API and bundles its own pdf.js); uses the pdf.js build in /static/pdfjs -->
-<script type="module" src="/static/js/pdfjs-viewer-element-2.7.4.js"></script>
+<!-- pdfjs-viewer-element 4.2.0 bundles PDF.js 6.4.299: keep pdfjs_dist below at the same PDF.js version -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/pdfjs-viewer-element@4.2.0/dist/pdfjs-viewer-element.js"></script>
 {% endblock %}
 {% block body %}
+{# Resource folders not shipped with the element, from the matching pdfjs-dist release #}
+{% set pdfjs_dist = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.4.299" %}
 <pdfjs-viewer-element
   style="width: 100%; height: 100%;"
   src="/file/{{fuid}}"
+  iframe-title="{{ citekey }}"
   viewer-css-theme="AUTOMATIC"
-  viewer-extra-styles-urls="['/static/css/pdfviewer.css']"
-  viewer-path="/static/pdfjs">
+  c-map-url="{{ pdfjs_dist }}/cmaps/"
+  standard-font-data-url="{{ pdfjs_dist }}/standard_fonts/"
+  icc-url="{{ pdfjs_dist }}/iccs/"
+  wasm-url="{{ pdfjs_dist }}/wasm/"
+  image-resources-path="https://cdn.jsdelivr.net/npm/pdfjs-viewer-element@4.2.0/dist/images/">
 </pdfjs-viewer-element>
 
 <script type="module">
   const viewer = document.querySelector('pdfjs-viewer-element');
+
+  // Ook's tweaks to the viewer styles
+  fetch('/static/css/pdfviewer.css')
+      .then((response) => response.text())
+      .then((css) => viewer.injectViewerStyles(css));
+
   // Wait for the viewer initialization, receive PDFViewerApplication
-  const PDFViewerApplication = await viewer.initialize();
+  const { viewerApp: PDFViewerApplication } = await viewer.initPromise;
 
   PDFViewerApplication._contentDispositionFilename = "{{ citekey }}.pdf";
 
@@ -27,10 +39,8 @@
       }
       PDFViewerApplication._saveInProgress = true;
       await PDFViewerApplication.pdfScriptingManager.dispatchWillSave();
-      // const url = PDFViewerApplication._downloadUrl;
       const filename = PDFViewerApplication._docFilename;
       try {
-          // PDFViewerApplication._ensureDownloadComplete();
           const data = await PDFViewerApplication.pdfDocument.saveDocument();
           const blob = new Blob([data], {type: "application/pdf"});
 
@@ -57,8 +67,6 @@
         PDFViewerApplication._saveInProgress = false;
       }
     };
-  
+
 </script>
 {% endblock %}
-
-
