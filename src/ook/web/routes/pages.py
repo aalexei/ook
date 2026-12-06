@@ -13,10 +13,6 @@ router = APIRouter()
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, G: Graph, username: CurrentUser):
     stats = G.stats
-    logger.info("Here is an info")
-    logger.warning("Here is a warning")
-    logger.error("Here is an error")
-    logger.debug("Here is a debug message")
     return templates.TemplateResponse(request=request, name="home.html",
                                       context={"username": username,
                                                "graphname": G.dbname,

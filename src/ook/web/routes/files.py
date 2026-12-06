@@ -64,6 +64,8 @@ def file_view(request: Request, G: Graph, uid: str, username: CurrentUser):
         name = dnode.get('citekey', 'Document')+".pdf"
 
         context = {
+            "username": username,
+            "graphname": G.dbname,
             "fileName": name,
             "citekey": dnode.get('citekey','???'),
             "duid": dnode['uid'],
