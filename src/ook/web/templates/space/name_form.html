@@ -1,0 +1,18 @@
+{% from "space/label.html" import space_label %}
+<form hx-post="/x/space/{{ space['uid'] }}/name" hx-target="#spacecontrol" class="flex flex-col gap-2 w-full">
+  <div class="text-sm">
+    {% if mode == 'copy' %}Copy of {{ space_label(space) }}
+    {% elif mode == 'rename' and space.get('scratch') %}Move the contents of {{ space_label(space) }} to a new space ({{ space['name'] }} will be emptied)
+    {% elif mode == 'rename' %}Rename {{ space_label(space) }}
+    {% else %}New space{% endif %}
+  </div>
+  <input type="text" name="name" placeholder="Space name" required autofocus class="input w-full"
+         value="{{ name if name is defined else (space['name'] if mode == 'rename' and not space.get('scratch') else '') }}" />
+  <input type="hidden" name="mode" value="{{ mode }}" />
+  {% if error %}<div role="alert" class="alert alert-error alert-soft text-sm">{{ error }}</div>{% endif %}
+  <div class="card-actions justify-end">
+    <button class="btn btn-sm">Save</button>
+    <button type="button" class="btn btn-ghost btn-sm"
+            hx-get="/x/space/{{ space['uid'] }}/control" hx-target="#spacecontrol">Cancel</button>
+  </div>
+</form>

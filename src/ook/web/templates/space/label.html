@@ -1,0 +1,2 @@
+{# Display name of a space: the scratch space in italics #}
+{% macro space_label(s) %}{% if s.get('scratch') %}<span class="italic">{{ s['name'] }}</span>{% else %}{{ s['name'] }}{% endif %}{% endmacro %}

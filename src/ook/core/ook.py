@@ -5,6 +5,7 @@ import importlib.util
 import re, ast, inspect, mimetypes
 import hashlib, base64
 from . import parsing
+from .exceptions import ValidationException
 from ..storage import graphydb
 from .. import eeks as eek
 from ..tasks import files
@@ -449,37 +450,6 @@ def getDocumentFromNode(node):
 
     return None
 
-
-def getSpaces(user_node):
-    '''
-    Get User's spaces. If scratch space is missing, create it.
-    '''
-    spaces = user_node.outN('n.kind = "Space"')
-    scratch = None
-    ordered_spaces = []
-    for space in spaces:
-        if space['name'] == '':
-            if scratch is None:
-                scratch = space
-            else:
-                raise Exception(f'Multiple Scratch spaces for user {user_node["uid"]}')
-        else:
-            ordered_spaces.append(space)
-
-    if scratch is None:
-        # Create scratch space
-        scratch = user_node.graph.Node('Space', name='', nodes={}, edges={}, boxes={})
-        scratch.save()
-        user_node.graph.Edge(user_node, 'Has', scratch).save()
-
-    ordered_spaces.insert(0, scratch)
-    return ordered_spaces
-
-def getScratchSpace(user_node):
-    spaces = getSpaces(user_node)
-    scratch = spaces[0]
-    assert scratch['name'] == ''
-    return scratch
 
 def getRecentDocuments(G, include_groups=True, limit=200):
     """
@@ -951,6 +921,9 @@ def deleteActions(item):
             actions.append(DeleteAction('deletenode', snode, f'Delete Space node {snode["uid"]}'))
 
     elif kind == 'Space':
+        # Every user keeps exactly one scratch space
+        if item.get('scratch', False):
+            raise ValidationException("The scratch space can't be deleted")
         actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
 
     #

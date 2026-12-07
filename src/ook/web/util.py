@@ -1,47 +1,5 @@
 #!/usr/bin/env python3
 from ..core import ook
-import string
-
-def cleanTitle(text):
-    '''
-    strip out characters like "\n" that are problemeatic in labels and filenames
-    '''
-    punc = """ !"#$%&()*+,-./:;<=>?@[\]^_`{|}~."""
-    allowed = string.ascii_letters+string.digits+punc
-    return ''.join(x for x in text if x in allowed)
-
-
-def defaultItemLabel(n):
-    '''
-    Set the node labels in graph
-    '''
-    if n['kind']=='Document':
-        year = n.get('date',[0])[0]
-        citekey = n.get('citekey','???')
-        rating = "★"*n.get('rating',0)
-        if len(rating)>0:
-            rating+="\n"
-        label = f"{rating}{citekey}\n{cleanTitle(n.get('title','???'))}"
-    elif n['kind']=='Person':
-        label = cleanTitle(n.get('family', '???'))
-    elif n['kind']=='Source':
-        label = n.get('name', '???')
-    elif n['kind']=='Group':
-        label = n.get('name', '???')
-    elif n['kind']=='File':
-        label = n.get('mime_type', '???')
-    elif n['kind']=='Missing':
-        label = n.get('citekey', '???')
-    elif n['kind']=='Author':
-        label = f"Author {n.get('order','?')}"
-    elif n['kind']=='Editor':
-        label = f"Editor {n.get('order','?')}"
-    elif n['kind']=='Attached':
-        label = f"Attached {n.get('order','?')}"
-    else:
-        label = n['kind']
-
-    return label
 
 class Link:
 

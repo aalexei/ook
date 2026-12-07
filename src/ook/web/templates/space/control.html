@@ -1,0 +1,11 @@
+{% from "space/label.html" import space_label %}
+<h2 class="card-title">{{ space_label(space) }}</h2>
+<div class="card-actions justify-end">
+  <button class="btn btn-sm" hx-get="/x/space/{{ space['uid'] }}/name?mode=new" hx-target="#spacecontrol">New</button>
+  <button class="btn btn-sm" hx-get="/x/space/{{ space['uid'] }}/name?mode=copy" hx-target="#spacecontrol">Duplicate</button>
+  <button class="btn btn-sm" hx-get="/x/space/{{ space['uid'] }}/name?mode=rename" hx-target="#spacecontrol">Rename</button>
+  {% if not space.get('scratch') %}
+  <button class="btn btn-ghost btn-sm" hx-delete="/x/space/{{ space['uid'] }}"
+          hx-confirm="Delete space '{{ space['name'] }}'?">Delete</button>
+  {% endif %}
+</div>

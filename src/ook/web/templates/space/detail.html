@@ -1,0 +1,65 @@
+{% set colors = {'Document': '#D6EED6', 'Person': '#90ABC3', 'Group': '#92B3A6', 'Source': '#A3A4C2', 'File': '#eee', 'Missing': '#ffcc99'} %}
+{% if items|length == 1 %}
+{% set item = items[0] %}
+<div class="flex flex-wrap items-center gap-2 mb-2">
+  <button class="btn btn-xs" title="Copy uid" onclick="navigator.clipboard.writeText('{{ item['uid'] }}')">{{ item['uid'] }}</button>
+  {% if item['kind']=='Document' %}
+  <button class="btn btn-xs" title="Copy citekey" onclick="navigator.clipboard.writeText('@{{ item['citekey'] }}')">@{{ item['citekey'] }}</button>
+  {% with uid=item['uid'], rating=item.get('rating',0) %}{% include "partials/rating.html" %}{% endwith %}
+  <a class="btn btn-xs" href="/view/{{ item['uid'] }}" target="_blank">View</a>
+  <a class="btn btn-xs" href="/node/{{ item['uid'] }}">Details</a>
+  {% endif %}
+</div>
+
+{% if item['kind']=='Document' %}
+<div>
+  <span class="text-xl italic text-primary">{{ item.get('title','') }}</span>
+  <span>
+    {% for author in item['_authors'] %}{{ author['full'] }}{{ ", " if not loop.last }}{% endfor %}
+    {{ item['_ref']['name'] }} {{ item['_ref']['ref']|safe }}
+  </span>
+  {% if 'doi' in item %}<a class="badge badge-ghost" href="https://doi.org/{{ item['doi'] }}">DOI</a>{% endif %}
+  {% if 'url' in item and 'doi.org' not in item['url'] %}<a class="badge badge-ghost" href="{{ item['url'] }}">URL</a>{% endif %}
+</div>
+{% elif item['kind']=='Group' %}
+<div class="text-xl italic">Group: <span class="text-primary">{{ item['name'] }}</span></div>
+<div>Papers: {{ item.get('var_doc_count',0) }}</div>
+{% elif item['kind']=='Missing' %}
+<div>Missing: <span class="text-xl italic text-primary">{{ item['citekey'] }}</span> {{ item.get('reference','') }}</div>
+<div>Cited by: {{ item.get('var_cite_count',0) }}</div>
+<ul class="list-disc list-inside">
+  {% for context in item.get('_context', []) %}<li>{{ context }}</li>{% endfor %}
+</ul>
+{% elif item['kind']=='Cite' %}
+<div><span class="text-xl italic">Citation</span> {{ item.get('context','') }}</div>
+{% elif item['kind']=='Source' %}
+<div class="text-xl italic">Source: <span class="text-primary">{{ item['name'] }}</span></div>
+<div>Papers: {{ item.get('var_doc_count',0) }}</div>
+{% elif item['kind']=='Person' %}
+<div class="text-xl italic text-primary">{{ item.get('given',[])|join(' ') }} {{ item.get('family','') }}</div>
+<div>Papers: {{ item.get('var_doc_count',0) }}</div>
+{% elif item['kind']=='File' %}
+<div class="text-xl italic">
+  File: <span class="text-primary">{{ item.get('mime_type','') }}</span>
+  ({{ item.get('size',0)|humansize }}{% if 'pages' in item %}, {{ item['pages'] }} pages{% endif %})
+</div>
+{% else %}
+<div class="text-xl italic">{{ item['kind'] }}</div>
+{% endif %}
+
+{% elif items %}
+<ul>
+  {% for item in items %}
+  {% set k = 'Edge' if 'startuid' in item else item['kind'] %}
+  <li>
+    <span class="badge badge-ghost text-black" {% if k in colors %}style="background-color: {{ colors[k] }}"{% endif %}>{{ k[0] }}</span>
+    {% if k=='Document' %}{{ item['citekey'] }}: {{ item.get('title','') }}
+    {% elif k=='Person' %}{{ item.get('var_name','') }}
+    {% elif k=='File' %}{{ item.get('mime_type','') }}
+    {% elif k=='Missing' %}{{ item['citekey'] }}: {{ item.get('reference','') }}
+    {% elif k=='Edge' %}{{ item['kind'] }}
+    {% else %}{{ item.get('name', item['kind']) }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

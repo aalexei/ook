@@ -92,14 +92,6 @@ def search(request: Request, G: Graph, username: CurrentUser,
                                                "q": query,
                                                })
 
-@router.get("/space", response_class=HTMLResponse)
-def space(request: Request, G: Graph, username: CurrentUser):
-    return templates.TemplateResponse(request=request, name="space.html",
-                                      context={"username": username,
-                                               "graphname": G.dbname,
-                                               })
-
-
 @router.get("/node/{uid}", response_class=HTMLResponse)
 def node(request: Request, G: Graph, uid: str, username: CurrentUser):
 

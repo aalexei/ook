@@ -1,0 +1,42 @@
+{% if error %}
+<div role="alert" class="alert alert-warning"><span>{{ error }}</span></div>
+{% endif %}
+<table class="table table-sm table-zebra w-full">
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <th>
+        <form hx-post="/x/space/{{ space['uid'] }}/items/toggle" hx-trigger="change" hx-swap="none">
+          <input type="hidden" name="uid" value="{{ item['uid'] }}" />
+          <input type="checkbox" name="on" class="checkbox" {% if item['_selected'] %}checked{% endif %} />
+        </form>
+      </th>
+      <td class="w-14 min-w-14"><img src="/static/img/{{ item['_icon'] }}" class="object-cover object-center w-full" /></td>
+      <td>
+        {% if item['kind']=='Document' %}
+        <span class="badge badge-ghost">@{{ item['citekey'] }}</span> {{ item.get('title','?') }}
+        {% elif item['kind']=='File' %}
+        <span class="badge badge-ghost">File</span> {{ item.get('mime_type','?') }}
+        {% elif item['kind']=='Person' %}
+        <span class="badge badge-ghost">Person</span> {{ item.get('var_name','?') }}
+        {% elif item['kind']=='Missing' %}
+        <span class="badge badge-ghost">Missing</span> {{ item.get('citekey','?') }}: {{ item.get('reference','') }}
+        {% else %}
+        <span class="badge badge-ghost">{{ item['kind'] }}</span> {{ item.get('name','?') }}
+        {% endif %}
+      </td>
+      <td>
+        <div class="flex flex-row">
+          <a href="/view/{{ item['uid'] }}" class="btn btn-ghost btn-xs" target="_blank">View</a>
+          <form action="/space/" method="post">
+            <input type="hidden" name="uids" value='{{ [{"uid": item["uid"]}]|tojson }}' />
+            <button class="btn btn-ghost btn-xs">Scratch</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td class="opacity-60">No items</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

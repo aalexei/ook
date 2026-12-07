@@ -1,0 +1,15 @@
+{% from "space/label.html" import space_label %}
+<dialog class="modal modal-open">
+  <div class="modal-box max-w-5xl h-5/6 flex flex-col">
+    <form hx-post="/x/space/{{ space['uid'] }}/items" hx-target="#space_items" class="flex flex-row gap-2 items-center">
+      <div class="text-lg">{{ space_label(space) }}</div>
+      <input type="text" name="query" placeholder="Search (leave empty for recently changed)" class="input w-full" autofocus />
+      <button class="btn">Search</button>
+      <button name="current" value="1" class="btn">Current</button>
+      <!-- Reload so the graph shows any added or removed items -->
+      <button type="button" class="btn" onclick="location.reload()">Close</button>
+    </form>
+    <div id="space_items" class="overflow-y-auto flex-1 mt-4"
+         hx-post="/x/space/{{ space['uid'] }}/items" hx-vals='{"current": "1"}' hx-trigger="load"></div>
+  </div>
+</dialog>

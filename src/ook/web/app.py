@@ -4,12 +4,12 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 from ..config import settings
-from ..core import ook
+from ..core import ook, spaces
 from ..tasks import scheduler
 from .. import eeks, log
 from .templating import WEBDIR
 from .exception_handlers import register_exception_handlers
-from .routes import auth, pages, files
+from .routes import auth, pages, files, space
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,6 +18,8 @@ async def lifespan(app: FastAPI):
     '''
     G = ook.OokGraph(settings.library.expanduser().resolve().as_posix())
     eeks.collectEeks(G.ookeekdir)
+    # Every user gets exactly one scratch space (also converts older libraries)
+    spaces.ensure_scratch_spaces(G)
     app.state.G = G
 
     task = None
@@ -46,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(pages.router)
     app.include_router(files.router)
+    app.include_router(space.router)
 
     return app
 
