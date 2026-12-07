@@ -1,0 +1,34 @@
+{#
+  Pagination controls for a pagination.Page.
+  attrs(n): macro returning the attributes that load page n, e.g. href="..." or hx-post/hx-vals.
+#}
+{% macro pagination(page, attrs) %}
+<div class="flex flex-col items-center gap-1 my-3">
+  {% if page.pages > 1 %}
+  <nav class="join" aria-label="Pages">
+    {% if page.number > 1 %}
+    <a role="button" class="join-item btn btn-sm" {{ attrs(page.number - 1) }} aria-label="Previous page">«</a>
+    {% else %}
+    <a role="button" class="join-item btn btn-sm btn-disabled" aria-disabled="true">«</a>
+    {% endif %}
+    {% for n in page.window() %}
+      {% if n is none %}
+      <span class="join-item btn btn-sm btn-disabled">…</span>
+      {% elif n == page.number %}
+      <a role="button" class="join-item btn btn-sm btn-active" aria-current="page">{{ n }}</a>
+      {% else %}
+      <a role="button" class="join-item btn btn-sm" {{ attrs(n) }}>{{ n }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page.number < page.pages %}
+    <a role="button" class="join-item btn btn-sm" {{ attrs(page.number + 1) }} aria-label="Next page">»</a>
+    {% else %}
+    <a role="button" class="join-item btn btn-sm btn-disabled" aria-disabled="true">»</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  <div class="text-xs opacity-60">
+    {% if page.total %}{{ page.first }}–{{ page.last }} of {{ page.total }}{% else %}No results{% endif %}
+  </div>
+</div>
+{% endmacro %}

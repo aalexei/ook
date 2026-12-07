@@ -9,7 +9,9 @@
       <!-- Reload so the graph shows any added or removed items -->
       <button type="button" class="btn" onclick="location.reload()">Close</button>
     </form>
-    <div id="space_items" class="overflow-y-auto flex-1 mt-4"
-         hx-post="/x/space/{{ space['uid'] }}/items" hx-vals='{"current": "1"}' hx-trigger="load"></div>
+    <div id="space_items" class="overflow-y-auto flex-1 mt-4"></div>
+    <!-- Load the current items on open. Not on #space_items itself: its hx-vals would be
+         inherited by the pagination buttons inside it -->
+    <div hx-post="/x/space/{{ space['uid'] }}/items" hx-vals='{"current": "1"}' hx-trigger="load" hx-target="#space_items"></div>
   </div>
 </dialog>

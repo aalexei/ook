@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from "partials/pagination.html" import pagination %}
+{% macro page_link(n) %}href="/search?q={{ q|urlencode }}&page={{ n }}"{% endmacro %}
 {% block page_title %}Ook-search{% endblock %}
 {% block titlebar %}Search{% endblock %}
 {% block help_body %}
@@ -25,6 +27,7 @@
     </div>
   </form>
   <div id="results" class="overflow-x-auto h-full m-2">
+    {{ pagination(page, page_link) }}
     <table class="table table-sm table-pin-rows w-full">
       {% for item in items %}
       <tr>
@@ -47,6 +50,7 @@
       </tr>
       {% endfor %}
     </table>
+    {% if page.pages > 1 %}{{ pagination(page, page_link) }}{% endif %}
   </div>
 </div>
 {% endblock %}

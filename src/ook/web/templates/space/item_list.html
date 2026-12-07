@@ -1,6 +1,9 @@
+{% from "partials/pagination.html" import pagination %}
+{% macro page_attrs(n) %}hx-post="/x/space/{{ space['uid'] }}/items" hx-target="#space_items" hx-swap="innerHTML scroll:top" hx-vals='{{ dict(params, page=n)|tojson }}'{% endmacro %}
 {% if error %}
 <div role="alert" class="alert alert-warning"><span>{{ error }}</span></div>
 {% endif %}
+{{ pagination(page, page_attrs) }}
 <table class="table table-sm table-zebra w-full">
   <tbody>
     {% for item in items %}
@@ -40,3 +43,4 @@
     {% endfor %}
   </tbody>
 </table>
+{% if page.pages > 1 %}{{ pagination(page, page_attrs) }}{% endif %}

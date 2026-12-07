@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8888
     reload: bool = True
+    # Items per page in search results and item lists
+    page_size: int = 25
     # TLS: set both to serve https (keep the files outside the repo)
     ssl_keyfile: Path | None = None
     ssl_certfile: Path | None = None

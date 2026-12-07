@@ -15,6 +15,7 @@ from ...core import ook, spaces
 from ...core.exceptions import ResourceNotFoundException, ValidationException
 from .. import util
 from ..deps import Graph, Space, UserNode
+from ..pagination import make_page
 from ..templating import templates
 
 router = APIRouter()
@@ -200,30 +201,40 @@ def manage_items(request: Request, space: Space):
 
 @router.post("/x/space/{spaceuid}/items", response_class=HTMLResponse)
 def item_list(request: Request, G: Graph, space: Space,
-              query: Annotated[str, Form()] = '', current: Annotated[str | None, Form()] = None):
+              query: Annotated[str, Form()] = '', current: Annotated[str | None, Form()] = None,
+              page: Annotated[int, Form()] = 1):
     '''
-    Items in the space (current), matching the query, or recently changed documents
+    One page of: the items in the space (current), items matching the query, or recently changed documents
     '''
     error = None
     in_space = space.get('nodes', {})
-    if current is not None:
-        items = [n for n in (G.getuid(uid) for uid in in_space) if n is not None]
-    elif query.strip() == '':
-        items, _ = ook.getRecentDocuments(G, include_groups=False)
-    else:
-        try:
-            items = G.fetch("(n)", n_fts=query, ORDER='n.data.ctime DESC', LIMIT=200)
-        except Exception as x:
-            logger.error(x)
-            error = str(x)
-            items = []
+    items = []
+    pg = make_page(1, 0)
+    # Parameters that reproduce this list, for the pagination controls
+    params = {'current': '1'} if current is not None else {'query': query}
+    try:
+        if current is not None:
+            uids = list(in_space)
+            pg = make_page(page, len(uids))
+            items = [n for n in (G.getuid(uid) for uid in uids[pg.offset:pg.offset + pg.size]) if n is not None]
+        else:
+            if query.strip() == '':
+                chain, order, fts = '(n:Document)', 'n.data.mtime DESC', {}
+            else:
+                chain, order, fts = '(n)', 'n.data.ctime DESC', {'n_fts': query}
+            pg = make_page(page, G.fetch(chain, COUNT=True, **fts))
+            if pg.total:
+                items = G.fetch(chain, ORDER=order, LIMIT=pg.size, OFFSET=pg.offset, **fts)
+    except Exception as x:
+        logger.error(x)
+        error = str(x)
 
     for item in items:
         item['_selected'] = item['uid'] in in_space
         item['_icon'] = ook.getIcon(item)
 
-    return templates.TemplateResponse(request=request, name="space/item_list.html",
-                                      context={"space": space, "items": items, "error": error})
+    return templates.TemplateResponse(request=request, name="space/item_list.html", context={
+        "space": space, "items": items, "error": error, "page": pg, "params": params})
 
 @router.post("/x/space/{spaceuid}/items/toggle", status_code=204)
 def item_toggle(G: Graph, space: Space, uid: Annotated[str, Form()],

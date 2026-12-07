@@ -6,6 +6,7 @@ from ...core import ook
 from ...core.exceptions import ResourceNotFoundException
 from .. import util
 from ..deps import Graph, CurrentUser
+from ..pagination import make_page
 from ..templating import templates
 
 router = APIRouter()
@@ -20,10 +21,9 @@ def home(request: Request, G: Graph, username: CurrentUser):
 
 @router.get("/search", response_class=HTMLResponse)
 def search(request: Request, G: Graph, username: CurrentUser,
-           q: str | None = None):
+           q: str | None = None, page: int = 1):
 
     error = ""
-    NMAX = 30  # Maximum items to retrieve
 
     # Default search
     if q is None or len(q.strip())==0:
@@ -60,29 +60,33 @@ def search(request: Request, G: Graph, username: CurrentUser,
 
     q = q.strip()
 
-    try:
-        ORDER = orders[order]
+    # Spaces and users are not search results
+    where = ["n.kind NOT IN ('Space', 'User')"]
+    if rating:
+        # ra:45 matches ratings 4 or 5; unrated counts as 0
+        where.append(f"COALESCE(n.data.rating, 0) IN ({','.join(rating)})")
+    fts = {'n_fts': q} if q else {}
 
-        if len(q.strip())==0:
-            nodes = G.fetch("(n)", ORDER=ORDER, LIMIT=NMAX)
-        else:
-            nodes = G.fetch("(n)", n_fts=q, ORDER=ORDER, LIMIT=NMAX)
+    nodes = []
+    pg = make_page(1, 0)
+    try:
+        if order not in orders:
+            raise ValueError(f"Unknown sort order 'so:{order}'")
+        # N.B. fetch appends to WHERE so give each call its own list
+        total = G.fetch("(n)", WHERE=list(where), COUNT=True, **fts)
+        pg = make_page(page, total)
+        if total:
+            nodes = G.fetch("(n)", WHERE=list(where), ORDER=orders[order],
+                            LIMIT=pg.size, OFFSET=pg.offset, **fts)
     except Exception as x:
         logger.error(x)
         error = str(x)
-        nodes = []
-
-    if len(rating)>0:
-        nodes = [n for n in nodes if str(n.get('rating',0)) in rating]
-    # limit in python so rating filter works (rating not always present)
-    # nodes = nodes[:50]
-    # TODO also remove Space and User kinds
 
     for n in nodes:
         util.enhanceItem(n)
         n['_icon'] = ook.getIcon(n)
 
-    query = f'{sortq} {ratingq} {q} '
+    query = ' '.join(part for part in (sortq, ratingq, q) if part)
 
     return templates.TemplateResponse(request=request, name="search.html",
                                       context={"username": username,
@@ -90,6 +94,7 @@ def search(request: Request, G: Graph, username: CurrentUser,
                                                "items": nodes,
                                                "error": error,
                                                "q": query,
+                                               "page": pg,
                                                })
 
 @router.get("/node/{uid}", response_class=HTMLResponse)
