@@ -24,6 +24,13 @@ class OokGraph(graphydb.Graph):
     FTSnodefields=['ty','ti','ab','gr','re','na','ci','fa','ki','an','mi','ra']
     FTSedgefields=None
 
+    # Lookups by citekey, file hash and login
+    INDEXES = graphydb.Graph.INDEXES + [
+        "CREATE INDEX IF NOT EXISTS nodes_citekey ON nodes(json_extract(data, '$.citekey'))",
+        "CREATE INDEX IF NOT EXISTS nodes_blake2b ON nodes(json_extract(data, '$.blake2b'))",
+        "CREATE INDEX IF NOT EXISTS nodes_email ON nodes(json_extract(data, '$.email'))",
+    ]
+
     def __init__(self, path=':memory:'):
 
         if path==':memory:':

@@ -39,8 +39,8 @@ def search(request: Request, G: Graph, username: CurrentUser,
         sortq = ''
 
     orders = {
-        'year':'json_extract(n.data,"$.date[0]") DESC',
-        'ryear':'json_extract(n.data,"$.date[0]") ASC',
+        'year':"json_extract(n.data,'$.date[0]') DESC",
+        'ryear':"json_extract(n.data,'$.date[0]') ASC",
         'created':'n.data.ctime DESC',
         'rcreated':'n.data.ctime ASC',
         'modified':'n.data.mtime DESC',

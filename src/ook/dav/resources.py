@@ -415,7 +415,7 @@ class DRecent(DBase):
         # Handle anotated/original division invisibly
         # Works only if there is at most 1 annotated version per file
         children = []
-        dnodes = self.G.fetch("(n:Document)", ORDER='json_extract(n.data,"$.date[0]") DESC', LIMIT=MAXRECENTFILES)
+        dnodes = self.G.fetch("(n:Document)", ORDER="json_extract(n.data,'$.date[0]') DESC", LIMIT=MAXRECENTFILES)
 
         for dnode in dnodes:
             for fnode in dnode.outN('n.kind="File"'):

@@ -180,10 +180,18 @@ def jsonextract(param):
     '''
     Helper function to wrap json extractions.
 
-        e.g. `x.data.y` becomes `json_extract(x.data, "$.y")`
+        e.g. `x.data.y` becomes `json_extract(x.data, '$.y')`
 
+    (single quotes: a standard string literal, so it matches expression indexes)
     '''
-    return re.sub(r'(\w+)\.data\.(\w+)',r'json_extract(\1.data, "$.\2")', param)
+    return re.sub(r'(\w+)\.data\.(\w+)',r"json_extract(\1.data, '$.\2')", param)
+
+def _glob_prefix(prefix):
+    '''
+    GLOB pattern matching uids starting with prefix. GLOB, unlike LIKE, is case
+    sensitive so it can use the uid index; uids only contain letters and digits.
+    '''
+    return ''.join(c for c in prefix if c.isalnum()) + '*'
 
 def ensurelist(x):
     '''
@@ -499,6 +507,14 @@ class Graph:
     FTSnodefields=None
     FTSedgefields=None
 
+    ## Created when the graph is opened; subclasses can add to the list
+    INDEXES = [
+        'CREATE INDEX IF NOT EXISTS edges_startuid ON edges(startuid, kind)',
+        'CREATE INDEX IF NOT EXISTS edges_enduid ON edges(enduid, kind)',
+        'CREATE INDEX IF NOT EXISTS edges_kind ON edges(kind)',
+        'CREATE INDEX IF NOT EXISTS nodes_kind ON nodes(kind)',
+    ]
+
     def __init__(self, path=':memory:', busy_timeout=5000):
         '''
         Instantiating it without argument creates an in-memory database,
@@ -525,6 +541,10 @@ class Graph:
             ## create new database and set up tables
             self.reset()
             self.resetfts(nodefields=self.FTSnodefields, edgefields=self.FTSedgefields)
+
+        with self.transaction():
+            for sql in self.INDEXES:
+                self.connection.execute(sql)
 
     @property
     def connection(self):
@@ -1056,7 +1076,7 @@ class Graph:
             r = aliases[l['rightlink']]
             r['join'] = '{}.{} = {}.{}'.format(r['alias'], r['leftuid'], l['alias'], l['rightuid'])
             if 'kind' in r:
-                r['join'] += ' AND {}.kind = "{}"'.format(r['alias'],r['kind'])
+                r['join'] += " AND {}.kind = '{}'".format(r['alias'],r['kind'])
             SQL.append('\nJOIN {table} {alias} ON {join}'.format(**r))
             l=r
         r = collect
@@ -1064,7 +1084,7 @@ class Graph:
             l = aliases[r['leftlink']]
             l['join'] = '{}.{} = {}.{}'.format(l['alias'], l['rightuid'], r['alias'], r['leftuid'] )
             if 'kind' in l:
-                l['join'] += ' AND {alias}.kind = "{kind}"'.format(**l)
+                l['join'] += " AND {alias}.kind = '{kind}'".format(**l)
             SQL.append('\nJOIN {table} {alias} ON {join}'.format(**l))
             r=l
 
@@ -1074,7 +1094,7 @@ class Graph:
         ## WHERE
         ##
         if 'kind' in collect:
-            WHERE.append('{alias}.kind = "{kind}"'.format(**collect))
+            WHERE.append("{alias}.kind = '{kind}'".format(**collect))
 
         if len(WHERE)>0:
             SQL.append('\nWHERE '+ ' AND '.join([jsonextract(w) for w in WHERE]))
@@ -1182,7 +1202,7 @@ class Graph:
         '''
         for L in range(min_length,len(uid)+1):
             uidm = uid[:L]
-            nodes = self.fetch('(n)', WHERE="n.uid LIKE :uid", uid=uidm+'%')
+            nodes = self.fetch('(n)', WHERE="n.uid GLOB :uid", uid=_glob_prefix(uidm))
             if len(nodes) == 1:
                 break
         return uidm
@@ -1192,7 +1212,7 @@ class Graph:
         Convenience function to find nodes with a uid prefix.
         '''
 
-        objs = self.fetch(CHAIN='(n)', WHERE='n.uid LIKE :uid', uid=prefix_uid+'%')
+        objs = self.fetch(CHAIN='(n)', WHERE='n.uid GLOB :uid', uid=_glob_prefix(prefix_uid))
 
         return objs
 
