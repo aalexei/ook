@@ -584,6 +584,54 @@ class Graph:
         if self._shared is not None:
             self._shared.close()
 
+    def backup(self, destination, overwrite=False, check=True):
+        '''
+        Copy the database to the file `destination`, using SQLite's online backup.
+
+        Safe while the graph is in use by other threads and processes: the copy is a
+        consistent snapshot, and with WAL it doesn't block writers. The result is a
+        single self-contained database file (no `-wal` file needed).
+
+        - `overwrite`: replace an existing destination, otherwise raise FileExistsError
+        - `check`: run SQLite's quick_check on the copy
+
+        The copy is written to a temporary file next to the destination and renamed
+        when complete, so an interrupted backup never leaves a partial file behind.
+        Returns a dict with the `path`, `bytes`, `pages` and `check` result.
+        '''
+        destination = os.path.abspath(os.path.expanduser(destination))
+        if os.path.exists(destination) and not overwrite:
+            raise FileExistsError(f'Backup destination exists: {destination}')
+        directory = os.path.dirname(destination)
+        os.makedirs(directory, exist_ok=True)
+
+        partial = os.path.join(directory, f'.{os.path.basename(destination)}.partial')
+        for leftover in (partial, partial + '-wal', partial + '-shm', partial + '-journal'):
+            if os.path.exists(leftover):
+                os.remove(leftover)
+
+        target = apsw.Connection(partial)
+        try:
+            with target.backup('main', self.connection, 'main') as backup:
+                ## one step copies a single consistent snapshot
+                backup.step(-1)
+                pages = backup.page_count
+            ## a standalone file: rollback journal rather than WAL
+            target.execute('PRAGMA journal_mode=DELETE').fetchall()
+            result = target.execute('PRAGMA quick_check').fetchone()[0] if check else None
+        except BaseException:
+            target.close()
+            os.remove(partial)
+            raise
+        target.close()
+
+        if check and result != 'ok':
+            os.remove(partial)
+            raise GraphyDBException(f'Backup failed quick_check: {result}')
+
+        os.replace(partial, destination)
+        return {'path': destination, 'bytes': os.path.getsize(destination), 'pages': pages, 'check': result}
+
     def reset(self):
         '''
         Drop the tables and recreate them.

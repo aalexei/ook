@@ -5,7 +5,7 @@ import argparse, pprint
 from .core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
     linkOrCreateGroups, stripNonAlnum, makeCitekey, fileInspection, copyUserKeys, \
-    matchPerson, matchSource, updatePostEdit
+    matchPerson, matchSource, updatePostEdit, humanSize
 from .eeks import collectEeks
 from .storage.graphydb import NSet, ESet
 from .core import auth
@@ -120,6 +120,28 @@ def enableuser(path, email):
     G = open_library(path)
     auth.set_disabled(G, email, False)
     print(f"Enabled user '{email}'")
+
+
+def backup(path, destination=None, overwrite=False, check=True):
+    '''
+    Back up the library database (graph.db), safe while the web app is running.
+    destination: a file, or a directory for a timestamped file; default <library>/Backups/
+    '''
+    G = open_library(path)
+    name = f"graph-{time.strftime('%Y%m%d-%H%M%S')}.db"
+    if destination is None:
+        destination = Path(path).expanduser()/"Backups"/name
+    elif destination.is_dir() or str(destination).endswith(os.sep):
+        destination = destination/name
+    try:
+        result = G.backup(destination, overwrite=overwrite, check=check)
+    except FileExistsError as x:
+        raise SystemExit(f"{x} (use --overwrite to replace it)")
+    finally:
+        G.close()
+    checked = f", quick_check {result['check']}" if check else ""
+    print(f"Backed up to {result['path']} ({humanSize(result['bytes'])}{checked})")
+    print(f"Note: only the database; back up {Path(path).expanduser()/'Files'} separately")
 
 
 def info(path):
@@ -616,6 +638,7 @@ COMMANDS = [
     ("Library", [
         ("createdb", "Create an empty library and its first user"),
         ("info", "Print statistics about a library"),
+        ("backup", "Back up the library database (safe while the app runs)"),
         ("add", "Import files as new documents"),
         ("attach", "Attach a supplementary file to an existing document"),
         ("annotate", "Sync files in the annotation folder with the library"),
@@ -640,6 +663,7 @@ examples:
   ook createdb ~/papers.ook
   ook adduser ~/papers.ook alice@example.com
   ook add ~/papers.ook paper.pdf -g Physics -g Reading
+  ook backup ~/papers.ook
   ook help adduser
 
 Library paths are .ook directories. Settings (e.g. the annotation folder)
@@ -661,7 +685,7 @@ def build_parser():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     # the grouped listing above replaces argparse's own command list
-    sub = parser.add_subparsers(dest="cmd", metavar="<command>", help=argparse.SUPPRESS)
+    sub = parser.add_subparsers(dest="cmd", metavar="<command>", help=argparse.SUPPRESS, prog="ook")
 
     def command(name):
         return sub.add_parser(name, help=summaries[name], description=summaries[name])
@@ -675,6 +699,13 @@ def build_parser():
 
     p = command('info')
     library_arg(p)
+
+    p = command('backup')
+    library_arg(p)
+    p.add_argument('destination', nargs='?', type=Path,
+                   help='backup file, or directory for a timestamped file (default: <library>/Backups/)')
+    p.add_argument('--overwrite', action='store_true', help='replace an existing backup file')
+    p.add_argument('--no-check', dest='check', action='store_false', help="don't run SQLite's quick_check on the backup")
 
     p = command('add')
     library_arg(p)
@@ -737,6 +768,8 @@ def run_command(args, parser, sub):
         createdb(args.dbpath)
     elif args.cmd == 'info':
         info(args.dbpath)
+    elif args.cmd == 'backup':
+        backup(args.dbpath, args.destination, args.overwrite, args.check)
     elif args.cmd == 'add':
         add(args.dbpath, args.filepaths, args.g)
     elif args.cmd == 'annotate':
