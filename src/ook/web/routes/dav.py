@@ -91,13 +91,11 @@ def put(G, dpath, body):
         if dpath.dotfile:
             # macOS metadata files (._name): accept so Finder is happy, but don't import
             return Response(status_code=201)
-        # Don't trust the supplied name; write under a temporary name so the
-        # import scan only sees the file once it is complete
+        # Don't trust the supplied name; written atomically so the import scan
+        # only sees the file once it is complete
         G.inboxpath.mkdir(parents=True, exist_ok=True)
         target = G.inboxpath/(graphydb.generateUUID() + Path(dpath.name).suffix)
-        partial = target.with_name(target.name + '.partial')
-        partial.write_bytes(body)
-        partial.replace(target)
+        ook.atomicWrite(target, body)
         logger.info(f"WebDAV: added {dpath.name} to the inbox as {target.name}")
         return Response(status_code=201)
 

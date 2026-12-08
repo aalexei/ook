@@ -113,6 +113,52 @@ def humanSize(nbytes):
     f = ('%.1f' % nbytes).rstrip('0').rstrip('.')
     return '%s %s' % (f, suffixes[i])
 
+def _atomic_target(target):
+    '''
+    Resolve symlinks so replacing the file keeps the link
+    '''
+    target = Path(target)
+    return target.resolve() if target.is_symlink() else target
+
+def _replace_with(partial, target):
+    '''
+    Flush partial to disk and rename it over target
+    '''
+    with open(partial, 'rb+') as f:
+        os.fsync(f.fileno())
+    os.replace(partial, target)
+
+def atomicWrite(target, data):
+    '''
+    Write bytes or text to target without ever leaving a partly written file: write a
+    temporary file in the same directory, then rename it over target. If anything fails
+    the original target is untouched.
+    '''
+    target = _atomic_target(target)
+    partial = target.with_name(f'.{target.name}.partial')
+    try:
+        if isinstance(data, str):
+            partial.write_text(data)
+        else:
+            partial.write_bytes(data)
+        _replace_with(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+
+def atomicCopy(source, target):
+    '''
+    Copy source to target without ever leaving a partly copied file (see atomicWrite)
+    '''
+    target = _atomic_target(target)
+    partial = target.with_name(f'.{target.name}.partial')
+    try:
+        shutil.copyfile(source, partial)
+        _replace_with(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+
 def hashFile(path, blocksize=1024 * 512):
     '''
     Compute BLAKE2b hash of file
@@ -799,7 +845,7 @@ def addFile(graph, source, allow_duplicates=False):
     if not targetdir.exists():
         targetdir.mkdir(parents=True)
 
-    shutil.copyfile(source, target)
+    atomicCopy(source, target)
     filenode.save()
 
     return {'status':'ok', 'node':filenode}
@@ -829,9 +875,7 @@ def saveAnnotated(fnode, content):
                 graph.Edge(fnode, 'Annotated', anode).save()
 
     apath = graph.filepath(anode)
-    partial = apath.with_name(apath.name + '.partial')
-    partial.write_bytes(content)
-    os.replace(partial, apath)
+    atomicWrite(apath, content)
 
     with graph.transaction():
         addFileStats(anode, apath)

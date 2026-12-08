@@ -5,7 +5,7 @@ import argparse, pprint
 from .core.ook import OokGraph, addDocumentNodeFromFile, \
     addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
     linkOrCreateGroups, stripNonAlnum, makeCitekey, fileInspection, copyUserKeys, \
-    matchPerson, matchSource, updatePostEdit, humanSize
+    matchPerson, matchSource, updatePostEdit, humanSize, atomicCopy
 from .eeks import collectEeks
 from .storage.graphydb import NSet, ESet
 from .core import auth
@@ -622,7 +622,8 @@ def mergeNewer(g1,g2):
         if not targetdir.exists():
             targetdir.mkdir(parents=True)
 
-        shutil.copyfile(source, target)
+        # an interrupted merge leaves each file either old or new, never truncated
+        atomicCopy(source, target)
 
     # finally, update temp variables and fts
     logging.info("Updating cached variables and FTS")
