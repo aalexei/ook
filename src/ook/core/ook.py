@@ -5,7 +5,7 @@ import importlib.util
 import re, ast, inspect, mimetypes
 import hashlib, base64
 from . import parsing
-from .exceptions import ValidationException
+from .exceptions import BaseAppException, ValidationException
 from ..storage import graphydb
 from .. import eeks as eek
 from ..tasks import files
@@ -804,6 +804,45 @@ def addFile(graph, source, allow_duplicates=False):
 
     return {'status':'ok', 'node':filenode}
 
+
+def saveAnnotated(fnode, content):
+    '''
+    Save new content (e.g. an annotated PDF) for File node fnode, return the File node written.
+
+    The original file is never changed: content goes into its annotated copy
+    (File -Annotated-> File), created on first save. If fnode is itself an annotated
+    copy it is updated. The file is replaced atomically.
+    '''
+    graph = fnode.graph
+    with graph.transaction():
+        # find or create the annotated copy in one transaction so concurrent saves agree
+        if len(fnode.inE('e.kind = "Annotated"')) > 0:
+            anode = fnode
+        else:
+            anode = fnode.outN('e.kind = "Annotated"').one
+            if anode is None:
+                logging.info("Creating annotated copy of %s", fnode['uid'])
+                out = addFile(graph, graph.filepath(fnode), allow_duplicates=True)
+                if out['status'] == 'error':
+                    raise BaseAppException(f"Unable to create annotated copy: {out['error']}")
+                anode = out['node']
+                graph.Edge(fnode, 'Annotated', anode).save()
+
+    apath = graph.filepath(anode)
+    partial = apath.with_name(apath.name + '.partial')
+    partial.write_bytes(content)
+    os.replace(partial, apath)
+
+    with graph.transaction():
+        addFileStats(anode, apath)
+        anode.save()
+    updatePostEdit(anode)
+
+    dnode = getDocumentFromNode(anode)
+    if dnode is not None and 'annotate' in dnode:
+        # Update the shared annotation folder
+        files.pushAnnotated(dnode)
+    return anode
 
 # --------------------------------------------------------------------------
 def deleteFileNodeAndFile(filenode):

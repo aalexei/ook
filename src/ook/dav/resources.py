@@ -157,19 +157,23 @@ def getFileNode(G, path):
 
 
 def lockParse(xml):
-
-    # ns = {'D': 'DAV:'}
+    '''
+    Parse a LOCK request body. An empty body is a lock refresh.
+    '''
+    lock = {'owner': '', 'type': '{DAV:}write', 'scope': '{DAV:}exclusive'}
+    if not xml:
+        return lock
     root = ET.fromstring(xml)
 
-    lock = {
-        'owner': root.find('./{DAV:}owner/{DAV:}href', ns).text,
-        'type': root.find('./{DAV:}locktype', ns)[0].tag,
-        'scope': root.find('./{DAV:}lockscope', ns)[0].tag,
-    }
-
-    # breakpoint()
-    # lockid = str(uuid.uuid1())
-
+    # owner is usually an href, but may be plain text
+    owner = root.find('./{DAV:}owner')
+    if owner is not None:
+        href = owner.find('./{DAV:}href')
+        lock['owner'] = ((href.text if href is not None else owner.text) or '').strip()
+    for key, tag in (('type', 'locktype'), ('scope', 'lockscope')):
+        element = root.find(f'./{{DAV:}}{tag}')
+        if element is not None and len(element):
+            lock[key] = element[0].tag
     return lock
 
 def cleanName(text):
@@ -493,9 +497,10 @@ class DFile(DBase):
             anode = fnode
         else:
             anode = edge.end
-        apath = G.filepath(anode)
-        stats = {}
-        ook.addFileStats(stats, apath)
+        # size, times and hash are kept on the File node, so listings don't re-read files
+        stats = {key: anode.get(key) for key in ('size', 'mtime', 'mime_type', 'blake2b')}
+        if None in stats.values():
+            ook.addFileStats(stats, G.filepath(anode))
 
 
         # TODO generalise to a list of lockentries (can have multiple responses)

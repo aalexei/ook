@@ -9,7 +9,7 @@ from ..tasks import scheduler
 from .. import eeks, log
 from .templating import WEBDIR
 from .exception_handlers import register_exception_handlers
-from .routes import auth, pages, files, space
+from .routes import auth, pages, files, space, dav
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -51,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(pages.router)
     app.include_router(files.router)
     app.include_router(space.router)
+    app.include_router(dav.router)
 
     return app
 
