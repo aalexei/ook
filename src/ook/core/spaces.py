@@ -14,6 +14,9 @@ temporary space whose contents can be replaced programmatically. It can't be del
 renaming it moves its contents to a new named space and empties it.
 '''
 import copy
+import contextlib
+import functools
+import inspect
 import random
 from .exceptions import ResourceNotFoundException, ValidationException
 from ..storage import graphydb
@@ -36,6 +39,28 @@ def _save(space, *keys):
         space[key] = space.get(key, {})
     space.save()
 
+@contextlib.contextmanager
+def _editing(space):
+    '''
+    Change a space inside a write transaction, re-reading it first so changes made
+    by other requests since it was loaded aren't overwritten
+    '''
+    with space.graph.transaction():
+        space.renew()
+        yield space
+
+def _edits(func):
+    '''
+    Decorator: run a function that changes its `space` argument inside _editing(space)
+    '''
+    signature = inspect.signature(func)
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        space = signature.bind(*args, **kwargs).arguments['space']
+        with _editing(space):
+            return func(*args, **kwargs)
+    return wrapper
+
 #
 # Scratch space
 #
@@ -55,25 +80,37 @@ def scratch_space(user):
     - creates one if missing
     - if there are several, keeps the oldest and turns the rest into named spaces (nothing is lost)
     '''
-    owned = user.outN('n.kind = "Space"')
-    for space in owned:
-        if space.get('name') == '' and not is_scratch(space):
+    def state():
+        owned = user.outN('n.kind = "Space"')
+        legacy = [s for s in owned if s.get('name') == '' and not is_scratch(s)]
+        scratches = sorted((s for s in owned if is_scratch(s)), key=lambda s: s['ctime'])
+        return legacy, scratches
+
+    # Usual case, checked without taking the write lock
+    legacy, scratches = state()
+    if not legacy and len(scratches) == 1:
+        return scratches[0]
+
+    with user.graph.transaction():
+        # check again: another request may have just fixed it
+        legacy, scratches = state()
+        for space in legacy:
             space['scratch'] = True
             space['name'] = SCRATCH_NAME
             space.save()
+        scratches = sorted(scratches + legacy, key=lambda s: s['ctime'])
 
-    scratches = sorted((s for s in owned if is_scratch(s)), key=lambda s: s['ctime'])
-    if not scratches:
-        scratch = user.graph.Node('Space', name=SCRATCH_NAME, scratch=True, nodes={}, edges={}, boxes={})
-        scratch.save()
-        user.graph.Edge(user, 'Has', scratch).save()
-        return scratch
+        if not scratches:
+            scratch = user.graph.Node('Space', name=SCRATCH_NAME, scratch=True, nodes={}, edges={}, boxes={})
+            scratch.save()
+            user.graph.Edge(user, 'Has', scratch).save()
+            return scratch
 
-    for extra in scratches[1:]:
-        del extra['scratch']
-        extra['name'] = _unused_name(user, 'Old Scratch')
-        extra.save()
-    return scratches[0]
+        for extra in scratches[1:]:
+            del extra['scratch']
+            extra['name'] = _unused_name(user, 'Old Scratch')
+            extra.save()
+        return scratches[0]
 
 def ensure_scratch_spaces(G):
     '''
@@ -145,14 +182,17 @@ def create_space(G, user, name, copy_from=None):
     '''
     Create a named space for user, optionally copying the contents of another space
     '''
-    name = _checked_name(user, name)
-    content = {key: copy.deepcopy(copy_from.get(key, {})) if copy_from is not None else {}
-               for key in CONTENT_KEYS}
-    space = G.Node('Space', name=name, **content)
-    space.save()
-    G.Edge(user, 'Has', space).save()
+    with G.transaction():
+        # check the name and create in one transaction so two requests can't both take a name
+        name = _checked_name(user, name)
+        content = {key: copy.deepcopy(copy_from.get(key, {})) if copy_from is not None else {}
+                   for key in CONTENT_KEYS}
+        space = G.Node('Space', name=name, **content)
+        space.save()
+        G.Edge(user, 'Has', space).save()
     return space
 
+@_edits
 def rename_space(G, user, space, name):
     '''
     Rename a named space. Renaming the scratch space moves its contents and view
@@ -175,6 +215,7 @@ def rename_space(G, user, space, name):
     space.save()
     return new
 
+@_edits
 def delete_space(space):
     if is_scratch(space):
         raise ValidationException("The scratch space can't be deleted")
@@ -183,6 +224,7 @@ def delete_space(space):
 #
 # Content
 #
+@_edits
 def set_items(G, space, items):
     '''
     Replace the content of space with items: [{'uid', 'x'?, 'y'?}, ...] (used to fill the scratch space)
@@ -203,12 +245,14 @@ def set_items(G, space, items):
     space['edges'] = edges
     space.save()
 
+@_edits
 def add_node(space, item):
     nodes = space.get('nodes', {})
     if item['uid'] not in nodes:
         nodes[item['uid']] = {'uid': item['uid'], 'kind': item['kind'], 'pos': _random_pos()}
         _save(space, 'nodes')
 
+@_edits
 def hide_items(space, uids):
     '''
     Remove items, and edges connected to them, from the space
@@ -223,6 +267,7 @@ def hide_items(space, uids):
             del edges[uid]
     _save(space, 'nodes', 'edges')
 
+@_edits
 def update_positions(space, positions, pan=None, zoom=None):
     '''
     positions: [{'uid', 'x', 'y'}] for nodes or boxes
@@ -239,6 +284,7 @@ def update_positions(space, positions, pan=None, zoom=None):
         space['zoom'] = zoom
     _save(space, 'nodes', 'boxes')
 
+@_edits
 def expand(space, node, scope):
     '''
     Add the node's neighbours to the space. scope: 'all', 'group' (In edges) or 'cite' (Cite edges).
@@ -265,6 +311,7 @@ def expand(space, node, scope):
 #
 # Boxes: labelled groupings of nodes
 #
+@_edits
 def save_box(space, name, bgcolor=DEFAULT_BOX_COLOR, boxuid=None):
     '''
     Edit an existing box, or add a new one if boxuid is None
@@ -280,6 +327,7 @@ def save_box(space, name, bgcolor=DEFAULT_BOX_COLOR, boxuid=None):
     _save(space, 'boxes')
     return boxuid
 
+@_edits
 def delete_box(space, boxuid):
     '''
     Delete a box, leaving its nodes in the space
@@ -291,6 +339,7 @@ def delete_box(space, boxuid):
             del node['box']
     _save(space, 'boxes', 'nodes')
 
+@_edits
 def set_node_box(space, uid, boxuid=None):
     '''
     Put a node in a box, or take it out with boxuid None
@@ -309,6 +358,7 @@ def set_node_box(space, uid, boxuid=None):
 #
 # Background image
 #
+@_edits
 def set_background(space, url, scale=1.0, opacity=1.0):
     '''
     Set the background image, or remove it if url is empty
@@ -356,13 +406,14 @@ def elements(G, space):
     edges = space.get('edges', {})
     boxes = space.get('boxes', {})
     out = []
-    changed = False
+    # uids of items no longer in the graph (and edges left dangling), to drop from the space
+    gone = {'nodes': set(), 'edges': set()}
 
     for uid, entry in list(nodes.items()):
         item = G.getuid(uid)
         if item is None:
             del nodes[uid]
-            changed = True
+            gone['nodes'].add(uid)
         else:
             out.append(_node_element(item, entry, boxes))
 
@@ -370,7 +421,7 @@ def elements(G, space):
         item = G.getuid(uid)
         if item is None or entry['startuid'] not in nodes or entry['enduid'] not in nodes:
             del edges[uid]
-            changed = True
+            gone['edges'].add(uid)
         else:
             out.append(_edge_element(item))
 
@@ -385,8 +436,13 @@ def elements(G, space):
         x, y = box.get('pos', (0.0, 0.0))
         out.append({'group': 'nodes', 'selectable': False, 'data': data, 'position': {'x': x, 'y': y}})
 
-    if changed:
-        _save(space, 'nodes', 'edges')
+    if gone['nodes'] or gone['edges']:
+        with _editing(space):
+            # space was re-read: drop only what was found missing, keeping any concurrent additions
+            for key, uids in gone.items():
+                for uid in uids:
+                    space.get(key, {}).pop(uid, None)
+            _save(space, 'nodes', 'edges')
     return out
 
 def item_label(n):

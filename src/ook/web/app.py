@@ -34,6 +34,8 @@ async def lifespan(app: FastAPI):
         with suppress(asyncio.CancelledError):
             await task
 
+    G.close()
+
 def create_app() -> FastAPI:
     '''
     Build the FastAPI app: middleware, routers and exception handlers

@@ -98,6 +98,16 @@ a directed multigraph with the possibility of loops.
 This makes it possible to have metadata associated with each edge kind. It's up to the application to
 deal with multiple edges.
 
+## Concurrency
+
+A file database is opened in WAL mode with one connection per thread (an APSW connection
+can't be used by two threads at once). Readers don't block the writer; a second writer,
+in another thread or process, waits up to `busy_timeout` ms for the lock. Use
+`Graph.transaction()` around read-modify-write sequences so they can't interleave, and
+re-read items (`item.renew()`) inside it. WAL adds `-wal` and `-shm` files next to the
+database: back up with SQLite's backup API, or while the database is closed, and don't
+put the database on a network or synced folder.
+
 ## Additional tables
 
 Two additional tables `settings` and `cache` provide simple key-value stores with the columns
@@ -116,6 +126,7 @@ Two additional tables `settings` and `cache` provide simple key-value stores wit
 '''
 
 import json, re, os, random, fnmatch, time, copy
+import threading, contextlib
 from collections.abc import MutableMapping
 import apsw
 import logging
@@ -488,7 +499,7 @@ class Graph:
     FTSnodefields=None
     FTSedgefields=None
 
-    def __init__(self, path=':memory:'):
+    def __init__(self, path=':memory:', busy_timeout=5000):
         '''
         Instantiating it without argument creates an in-memory database,
         pass in a path to create or open a database in a file
@@ -496,16 +507,82 @@ class Graph:
             memdb = Graph()
 
             filedb = Graph(path)
+
+        A file database uses WAL journaling and one connection per thread, so readers
+        don't block a writer and other threads and processes can use the database at the
+        same time. A writer waits up to `busy_timeout` milliseconds for another writer to
+        finish. Group related reads and writes with `transaction()`.
         '''
         self.path = path
-        if os.path.exists(path):
-            ## connect to existing database
-            self.connection = apsw.Connection(self.path)
-        else:
+        self.busy_timeout = busy_timeout
+        self._local = threading.local()
+        self._connections = []
+        self._connections_lock = threading.Lock()
+        ## an in-memory database only exists inside its connection, so all threads share one
+        self._shared = apsw.Connection(path) if path == ':memory:' else None
+
+        if not os.path.exists(path):
             ## create new database and set up tables
-            self.connection = apsw.Connection(self.path)
             self.reset()
             self.resetfts(nodefields=self.FTSnodefields, edgefields=self.FTSedgefields)
+
+    @property
+    def connection(self):
+        '''
+        The APSW connection for the current thread, opened on first use.
+        '''
+        if self._shared is not None:
+            return self._shared
+        conn = getattr(self._local, 'connection', None)
+        if conn is None:
+            conn = apsw.Connection(self.path)
+            conn.setbusytimeout(self.busy_timeout)
+            ## WAL persists in the database file; NORMAL sync is safe with WAL
+            conn.execute('PRAGMA journal_mode=WAL').fetchall()
+            conn.execute('PRAGMA synchronous=NORMAL').fetchall()
+            self._local.connection = conn
+            with self._connections_lock:
+                self._connections.append(conn)
+        return conn
+
+    @contextlib.contextmanager
+    def transaction(self):
+        '''
+        Run reads and writes as one atomic transaction on this thread's connection.
+
+            with g.transaction():
+                node.renew()      # re-read inside the transaction
+                node['n'] += 1
+                node.save()
+
+        The write lock is taken at the start (BEGIN IMMEDIATE), waiting up to `busy_timeout`,
+        so a read-modify-write can't interleave with another writer. Exceptions roll back.
+        Nested transactions become savepoints.
+        '''
+        conn = self.connection
+        if conn.in_transaction:
+            with conn:
+                yield conn
+            return
+        conn.execute('BEGIN IMMEDIATE')
+        try:
+            yield conn
+        except BaseException:
+            conn.execute('ROLLBACK')
+            raise
+        conn.execute('COMMIT')
+
+    def close(self):
+        '''
+        Close all connections opened by this graph (the last close checkpoints the WAL).
+        '''
+        with self._connections_lock:
+            connections, self._connections = self._connections, []
+        for conn in connections:
+            conn.close()
+        self._local = threading.local()
+        if self._shared is not None:
+            self._shared.close()
 
     def reset(self):
         '''

@@ -111,7 +111,7 @@ def get_file(request: Request, G: Graph, uid: str, username: CurrentUser):
                              media_type=fnode['mime_type'])
 
 @router.post("/upload")
-async def upload_annotated_pdf(request: Request,
+def upload_annotated_pdf(request: Request,
            G: Graph,
            username: CurrentUser,
            fuid: str = Form(...),

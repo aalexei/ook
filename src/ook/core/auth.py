@@ -55,15 +55,18 @@ def add_user(G, email: str, name: str, password: str):
         raise ValidationException("Email must not be empty")
     if not password:
         raise ValidationException("Password must not be empty")
-    if G.getUser(email) is not None:
-        raise ValidationException(f"User '{email}' already exists")
+    # bcrypt is deliberately slow: hash before taking the write lock
+    hashedpass = get_password_hash(password)
 
-    user = G.Node('User',
-                  email=email,
-                  name=name.strip(),
-                  hashedpass=get_password_hash(password),
-                  disabled=False)
-    user.save()
+    with G.transaction():
+        if G.getUser(email) is not None:
+            raise ValidationException(f"User '{email}' already exists")
+        user = G.Node('User',
+                      email=email,
+                      name=name.strip(),
+                      hashedpass=hashedpass,
+                      disabled=False)
+        user.save()
     return user
 
 def set_password(G, email: str, password: str) -> int:
@@ -73,26 +76,28 @@ def set_password(G, email: str, password: str) -> int:
     '''
     if not password:
         raise ValidationException("Password must not be empty")
-    user = G.getUser(email)
-    if user is None:
-        raise ResourceNotFoundException(f"No user '{email}'")
+    hashedpass = get_password_hash(password)
 
-    user['hashedpass'] = get_password_hash(password)
-    user.save()
-    return delete_user_sessions(G, email)
+    with G.transaction():
+        user = G.getUser(email)
+        if user is None:
+            raise ResourceNotFoundException(f"No user '{email}'")
+        user['hashedpass'] = hashedpass
+        user.save()
+        return delete_user_sessions(G, email)
 
 def delete_user(G, email: str) -> dict:
     '''
     Delete a user and end their sessions. The user's Spaces are kept but
     unlinked from the user. Return counts of sessions ended and spaces unlinked.
     '''
-    user = G.getUser(email)
-    if user is None:
-        raise ResourceNotFoundException(f"No user '{email}'")
-
-    spaces = user.outN('n.kind = "Space"')
-    user.delete(disconnect=True)
-    sessions = delete_user_sessions(G, email)
+    with G.transaction():
+        user = G.getUser(email)
+        if user is None:
+            raise ResourceNotFoundException(f"No user '{email}'")
+        spaces = user.outN('n.kind = "Space"')
+        user.delete(disconnect=True)
+        sessions = delete_user_sessions(G, email)
     return {'sessions': sessions, 'spaces': len(spaces)}
 
 def set_disabled(G, email: str, disabled: bool) -> int:
@@ -100,10 +105,10 @@ def set_disabled(G, email: str, disabled: bool) -> int:
     Disable or re-enable a user. Disabling also logs out their sessions.
     Return the number of sessions ended.
     '''
-    user = G.getUser(email)
-    if user is None:
-        raise ResourceNotFoundException(f"No user '{email}'")
-
-    user['disabled'] = disabled
-    user.save()
-    return delete_user_sessions(G, email) if disabled else 0
+    with G.transaction():
+        user = G.getUser(email)
+        if user is None:
+            raise ResourceNotFoundException(f"No user '{email}'")
+        user['disabled'] = disabled
+        user.save()
+        return delete_user_sessions(G, email) if disabled else 0

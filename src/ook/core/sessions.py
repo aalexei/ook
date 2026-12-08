@@ -1,6 +1,5 @@
 import hashlib
 import secrets
-import threading
 import time
 import logging
 from ..config import settings
@@ -15,9 +14,6 @@ from .exceptions import UnauthorizedException
 # Only the hash is stored so a copy of the database can't be used to log in.
 #
 SESSIONS_KEY = "sessions"
-
-# Serialise read-modify-write of the sessions setting between threads
-_lock = threading.Lock()
 
 def _hash(session_id: str) -> str:
     return hashlib.sha256(session_id.encode("utf-8")).hexdigest()
@@ -34,7 +30,7 @@ def create_session(G, username: str) -> str:
     '''
     session_id = secrets.token_urlsafe(32)
     now = time.time()
-    with _lock, G.connection:
+    with G.transaction():
         sessions = {k:v for k,v in load_sessions(G).items() if v['expires'] > now}
         sessions[_hash(session_id)] = {
             'user': username,
@@ -50,7 +46,7 @@ def delete_session(G, session_id: str | None):
     '''
     if not session_id:
         return
-    with _lock, G.connection:
+    with G.transaction():
         sessions = load_sessions(G)
         if sessions.pop(_hash(session_id), None) is not None:
             G.savesetting(SESSIONS_KEY, sessions)
@@ -59,7 +55,7 @@ def delete_user_sessions(G, username: str) -> int:
     '''
     Remove all sessions for username (password change, user deleted). Return number removed.
     '''
-    with _lock, G.connection:
+    with G.transaction():
         sessions = load_sessions(G)
         keep = {k:v for k,v in sessions.items() if v['user'] != username}
         removed = len(sessions) - len(keep)

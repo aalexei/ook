@@ -271,10 +271,11 @@ def set_rating(request: Request, G: Graph, user: UserNode,
                uid: Annotated[str, Form()], rating: Annotated[int, Form()]):
     if not 0 <= rating <= 5:
         raise ValidationException("Rating must be between 0 and 5")
-    doc = G.getuid(uid)
-    if doc is None:
-        raise ResourceNotFoundException(f"No item with uid {uid}")
-    doc['rating'] = rating
-    doc.save()
+    with G.transaction():
+        doc = G.getuid(uid)
+        if doc is None:
+            raise ResourceNotFoundException(f"No item with uid {uid}")
+        doc['rating'] = rating
+        doc.save()
     return templates.TemplateResponse(request=request, name="partials/rating.html",
                                       context={"uid": uid, "rating": rating})
