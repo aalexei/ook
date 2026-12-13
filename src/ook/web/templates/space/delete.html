@@ -1,0 +1,9 @@
+{% from "space/label.html" import space_label %}
+<div class="flex flex-col gap-4">
+  <h3 class="text-lg font-bold">Delete {{ space_label(space) }}</h3>
+  <p>The space and its layout are deleted. The items in it stay in the library.</p>
+  <div class="modal-action">
+    <button class="btn btn-error" hx-delete="/x/space/{{ space['uid'] }}">Delete</button>
+    <button type="button" class="btn" onclick="closeSpaceModal()">Cancel</button>
+  </div>
+</div>

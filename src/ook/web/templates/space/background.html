@@ -1,0 +1,22 @@
+{% from "space/label.html" import space_label %}
+<form hx-post="/x/space/{{ space['uid'] }}/background" class="flex flex-col gap-4">
+  <h3 class="text-lg font-bold">Background of {{ space_label(space) }}</h3>
+  <label class="flex flex-col gap-1">
+    <span>Image URL <span class="opacity-60">(empty to remove the background)</span></span>
+    <input type="text" name="url" placeholder="https://…" value="{{ space.get('bgurl','') }}" class="input w-full" autofocus />
+  </label>
+  <div class="flex flex-row items-center gap-4">
+    <label class="flex flex-row items-center gap-2">
+      <span>Scale</span>
+      <input type="number" name="scale" value="{{ space.get('bgscale', 1.0) }}" min="0.1" max="10" step="0.1" class="input w-24" />
+    </label>
+    <label class="flex flex-row items-center gap-2 grow">
+      <span>Opacity</span>
+      <input type="range" name="opacity" min="0" max="1" step="0.05" value="{{ space.get('bgopacity', 1) }}" class="range range-sm" />
+    </label>
+  </div>
+  <div class="modal-action">
+    <button class="btn btn-primary">Save</button>
+    <button type="button" class="btn" onclick="closeSpaceModal()">Cancel</button>
+  </div>
+</form>

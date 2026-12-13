@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
+from fastapi.staticfiles import StaticFiles as BaseStaticFiles
 import uvicorn
 from ..config import settings
 from ..core import ook, spaces
@@ -10,6 +10,17 @@ from .. import eeks, log
 from .templating import WEBDIR
 from .exception_handlers import register_exception_handlers
 from .routes import auth, pages, files, space, dav
+
+class StaticFiles(BaseStaticFiles):
+    '''
+    Static files that the browser checks with the server before reuse. Without a
+    Cache-Control header browsers guess how long files stay fresh, and kept running
+    an old space.js after an update. An unchanged file costs only a 304 (ETag).
+    '''
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

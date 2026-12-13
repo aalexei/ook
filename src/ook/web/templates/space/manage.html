@@ -1,4 +1,6 @@
 {% from "space/label.html" import space_label %}
+{# Fixed height (the modal's 80vh less its padding): long lists scroll inside, the page doesn't grow #}
+<div class="flex flex-col h-[calc(80vh-3rem)]">
     <form hx-post="/x/space/{{ space['uid'] }}/items" hx-target="#space_items" class="flex flex-row gap-2 items-center">
       <div class="text-lg">{{ space_label(space) }}</div>
       <input type="text" name="query" placeholder="Search (leave empty for recently changed)" class="input w-full" autofocus />
@@ -7,8 +9,8 @@
       <!-- Reload so the graph shows any added or removed items -->
       <button type="button" class="btn" onclick="(()=>{location.reload();main_modal.close()})()">Close</button>
     </form>
-    <div id="space_items" class="overflow-y-auto flex-1 mt-4"></div>
+    <div id="space_items" class="overflow-y-auto flex-1 min-h-0 mt-4"></div>
     <!-- Load the current items on open. Not on #space_items itself: its hx-vals would be
          inherited by the pagination buttons inside it -->
     <div hx-post="/x/space/{{ space['uid'] }}/items" hx-vals='{"current": "1"}' hx-trigger="load" hx-target="#space_items"></div>
-
+</div>

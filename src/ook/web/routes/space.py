@@ -78,12 +78,8 @@ def render_space(request, G, user, space, run_layout=False):
     })
 
 #
-# Managing spaces (side panel)
+# Managing spaces (dialogs opened from the page menu)
 #
-@router.get("/x/space/{spaceuid}/control", response_class=HTMLResponse)
-def space_control(request: Request, space: Space):
-    return templates.TemplateResponse(request=request, name="space/control.html",
-                                      context={"space": space})
 
 NameMode = Literal['new', 'copy', 'rename']
 
@@ -109,10 +105,20 @@ def space_name(request: Request, G: Graph, user: UserNode, space: Space,
                                           context={"space": space, "mode": mode, "name": name, "error": x.message})
     return hx_redirect(space_url(target))
 
+@router.get("/x/space/{spaceuid}/delete", response_class=HTMLResponse)
+def space_delete_form(request: Request, space: Space):
+    if spaces.is_scratch(space):
+        raise ValidationException("The scratch space can't be deleted")
+    return templates.TemplateResponse(request=request, name="space/delete.html", context={"space": space})
+
 @router.delete("/x/space/{spaceuid}")
 def space_delete(space: Space):
     spaces.delete_space(space)
     return hx_redirect('/space/')
+
+@router.get("/x/space/{spaceuid}/background", response_class=HTMLResponse)
+def space_background_form(request: Request, space: Space):
+    return templates.TemplateResponse(request=request, name="space/background.html", context={"space": space})
 
 @router.post("/x/space/{spaceuid}/background")
 def space_background(space: Space, url: Annotated[str, Form()] = '',
