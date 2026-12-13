@@ -34,6 +34,11 @@
       .navbar .btn-ghost:hover, .navbar .btn-ghost:focus-visible {
         --btn-bg: color-mix(in oklab, var(--color-neutral-content) 10%, transparent);
       }
+      /* DaisyUI's CDN reset gives inputs a 1px border, which its rating component doesn't
+         remove: the clear-rating input (rating-hidden) showed as an outlined box and the
+         stars had specks at their points. Unlayered like that reset, so a border-0 utility
+         (layered) wouldn't win. */
+      .rating input { border-width: 0; }
     </style>
     {% block head_end %}{% endblock %}
   </head>
