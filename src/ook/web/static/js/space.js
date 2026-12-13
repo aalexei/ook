@@ -49,10 +49,55 @@ Split(['#split0', '#split1'], {
 //
 // Graph
 //
-const graphStylesheet = [
+
+// Theme colours for the parts of the graph drawn on the page background (edges).
+// Cytoscape can't follow CSS or parse DaisyUI's oklch colours, so read the theme's
+// variables and convert them to rgb through a canvas.
+const colourCanvas = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+function themeRGB(variable) {
+    colourCanvas.clearRect(0, 0, 1, 1);
+    colourCanvas.fillStyle = '#000';
+    colourCanvas.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+    colourCanvas.fillRect(0, 0, 1, 1);
+    return [...colourCanvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+}
+// WCAG contrast ratio between two rgb colours
+function contrast(a, b) {
+    const lum = c => c.map(v => { v /= 255; return v <= 0.03928 ? v/12.92 : ((v+0.055)/1.055) ** 2.4; })
+                      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+function themeColours() {
+    const content = themeRGB('--color-base-content');
+    const background = themeRGB('--color-base-300');   // behind the graph canvas
+    const mix = (t) => content.map((v, i) => Math.round(v*t + background[i]*(1-t)));
+    const css = c => `rgb(${c.join(',')})`;
+    // Lines quieter than labels: the lightest blend that still has 3:1 contrast in this theme
+    let t = 0.6;
+    while (t < 1 && contrast(mix(t), background) < 3) t += 0.05;
+    const line = mix(Math.min(t, 1));
+    // Selection: the first theme accent colour that stands out from the background
+    const selected = ['--color-primary', '--color-secondary', '--color-accent'].map(themeRGB)
+        .find(c => contrast(c, background) >= 3) ?? content;
+    // Labels sit in the edge: outlined in the edge colour, text in the background colour
+    // (a cut-out look), or black/white if that doesn't stand out enough from the edge
+    const labelOn = (edge) => contrast(background, edge) >= 4.5 ? background
+        : (contrast([0, 0, 0], edge) >= contrast([255, 255, 255], edge) ? [0, 0, 0] : [255, 255, 255]);
+    return {
+        line: css(line),
+        label: css(labelOn(line)),
+        selected: css(selected),
+        selectedLabel: css(labelOn(selected)),
+    };
+}
+
+const graphStylesheet = (theme) => [
     {selector: 'edge',
      style: {'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'text-rotation': 'autorotate',
-             'label': 'data(label)', 'text-wrap': 'wrap', 'color': 'white', 'width': 5, 'font-size': 4}},
+             'label': 'data(label)', 'text-wrap': 'wrap', 'width': 5, 'font-size': 4,
+             'line-color': theme.line, 'target-arrow-color': theme.line,
+             'color': theme.label, 'text-outline-color': theme.line, 'text-outline-width': 1}},
     {selector: 'node[kind != "box"]',
      style: {'content': 'data(label)', 'font-size': 4, 'width': '70px', 'text-wrap': 'wrap',
              'text-max-width': '60px', 'text-outline-width': 1, 'text-halign': 'center', 'text-valign': 'center'}},
@@ -72,7 +117,8 @@ const graphStylesheet = [
     {selector: 'node:selected',
      style: {'background-color': '#f0eaaf', 'text-outline-color': '#f0eaaf'}},
     {selector: 'edge:selected',
-     style: {'line-color': '#f0eaaf', 'target-arrow-color': '#f0eaaf'}},
+     style: {'line-color': theme.selected, 'target-arrow-color': theme.selected,
+             'color': theme.selectedLabel, 'text-outline-color': theme.selected}},
     // Boxes: a 'box' label node, and a 'boxparent' compound node holding the label and the boxed items
     {selector: 'node[kind="boxparent"]',
      style: {'shape': 'round-rectangle', 'background-color': 'data(bgcolor)', 'border-color': 'data(bgcolor)',
@@ -89,12 +135,16 @@ const graphStylesheet = [
 const cy = cytoscape({
     container: document.getElementById('cy'),
     elements: config.elements,
-    style: graphStylesheet,
+    style: graphStylesheet(themeColours()),
     minZoom: 0.01,
     maxZoom: 6,
     userZoomingEnabled: false,  // handled by the wheel listener below
     layout: {name: 'preset', fit: false, zoom: config.zoom, pan: config.pan},
 });
+
+// The theme menu changes data-theme on <html>: restyle the graph to match
+new MutationObserver(() => cy.style(graphStylesheet(themeColours())))
+    .observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
 // Wheel pans; ctrl-wheel (and trackpad pinch) zooms about the pointer
 document.getElementById('cy').addEventListener('wheel', (e) => {
