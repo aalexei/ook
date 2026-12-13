@@ -2,16 +2,24 @@
 
 {% block page_title %}Ook-{{ citekey }}.pdf{% endblock %}
 
+
+
 {% block titlebar %}
 <a href="/node/{{ duid }}">{{ citekey }}</a>
 {% endblock %}
+
+
 
 {% block titlebar_end %}
 <button id="saveButton" class="btn btn-ghost btn-square">Save</button>
 {% endblock %}
 
+
+
 {% block head_end %}
 {% endblock %}
+
+
 
 {% block body %}
 <div id="pdf-viewer" style="height: 100%"></div>

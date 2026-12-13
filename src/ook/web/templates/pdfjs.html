@@ -1,10 +1,18 @@
 {% extends "base.html" %}
+
 {% block page_title %}Ook-{{ citekey }}.pdf{% endblock %}
+
 {% block titlebar %}<a href="/node/{{ duid }}">{{ citekey }}</a>{% endblock %}
+
+
+
 {% block head_end %}
 <!-- pdfjs-viewer-element 4.2.0 bundles PDF.js 6.4.299: keep pdfjs_dist below at the same PDF.js version -->
 <script type="module" src="https://cdn.jsdelivr.net/npm/pdfjs-viewer-element@4.2.0/dist/pdfjs-viewer-element.js"></script>
 {% endblock %}
+
+
+
 {% block body %}
 {# Resource folders not shipped with the element, from the matching pdfjs-dist release #}
 {% set pdfjs_dist = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.4.299" %}

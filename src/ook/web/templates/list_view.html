@@ -1,6 +1,10 @@
 {% extends "uibase.html" %}
 
+
+
 {% block page_title %}List ({{ dbname }}){% endblock %}
+
+
 
 {% block head_end %}
 <script>
@@ -23,12 +27,21 @@ document.addEventListener("keydown", handleShortcut);
 </script>
 {% endblock %}
 
+
+
+
 {% block titlebar %}
 {% endblock %}
+
+
+
 
 {% block detailbutton %}
 &nbsp;&nbsp;&nbsp;&nbsp;
 {% endblock %}
+
+
+
 
 {% block content %}
 {% if error is not none %}

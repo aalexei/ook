@@ -1,8 +1,19 @@
 {% extends "base.html" %}
+
 {% from "partials/pagination.html" import pagination %}
+
 {% macro page_link(n) %}href="/search?q={{ q|urlencode }}&page={{ n }}"{% endmacro %}
+
+
+
 {% block page_title %}Ook-search{% endblock %}
+
+
+
 {% block titlebar %}Search{% endblock %}
+
+
+
 {% block help_modal %}
 <!-- <div class="p-2 m-2 text-sm"> -->
       <b>so</b>rt <b>ki</b>nd
@@ -18,6 +29,9 @@
       <b>ci</b>tekey <b>re</b>ference
     <!-- </div> -->
 {% endblock %}
+
+
+      
 {% block body %}
 <div class="flex-col">
   <form action="/search" method="get">

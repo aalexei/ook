@@ -45,11 +45,33 @@
 
 
 {% block main_modal %}
-    <div id="space_modal"></div>
+<div id="space_modal"></div>
 {% endblock %}
 
 
-    
+
+{% block menu %}
+<li class="divider"></li>
+<li>New space</li>
+<li>Duplicate space</li>
+{% if not space.get('scratch') %}
+<li>Rename space</li>
+<li>Delete space</li>
+{% endif %}
+<li>
+<details>
+  <summary>Spaces</summary>
+  <ul>
+    {% for s in spaces if s['uid'] != space['uid'] %}
+    <li><a href="/space/{% if not s.get('scratch') %}{{ s['name']|urlencode }}{% endif %}">{{ space_label(s) }}</a></li>
+    {% endfor %}
+  </ul>
+</details>
+</li>
+{% endblock %}
+
+
+
 {% block body %}
 <div class="drawer drawer-end h-full">
   <input id="space_drawer" type="checkbox" class="drawer-toggle" />
@@ -72,12 +94,6 @@
              hx-get="/x/space/{{ space['uid'] }}/control" hx-trigger="load"></div>
       </div>
 
-      <div class="divider">Switch Space</div>
-      <ul class="menu menu-sm w-full rounded-box shadow-md">
-        {% for s in spaces if s['uid'] != space['uid'] %}
-        <li><a href="/space/{% if not s.get('scratch') %}{{ s['name']|urlencode }}{% endif %}">{{ space_label(s) }}</a></li>
-        {% endfor %}
-      </ul>
 
       <div class="divider">Background</div>
       <form hx-post="/x/space/{{ space['uid'] }}/background" class="flex flex-col gap-1">
@@ -93,17 +109,6 @@
         </div>
       </form>
 
-      <div class="divider">Library</div>
-      <div class="stats shadow-md">
-        <div class="stat">
-          <div class="stat-title">Nodes</div>
-          <div class="stat-value text-sm">{{ stats['Total nodes'] }}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-title">Edges</div>
-          <div class="stat-value text-sm">{{ stats['Total edges'] }}</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>

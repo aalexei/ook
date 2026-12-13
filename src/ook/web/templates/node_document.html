@@ -1,10 +1,18 @@
 {% extends "node_base.html" %}
+
+
+
 {% block titlebar %}Document{% endblock %}
+
+
+
 {% block node_title %}
 <div class="btn btn-xs badge badge-ghost" onclick="navigator.clipboard.writeText('@{{node['citekey']}}')">
   @{{node['citekey']}}
 </div>  {{ node.get('title','?') }}
 {% endblock %}
+
+
 
 {% block node_tabs %}
     <input type="radio" name="my_tabs_3" class="tab" aria-label="Overview" checked="checked"/>
