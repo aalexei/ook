@@ -47,6 +47,7 @@
 {% block menu %}
 {% set x = '/x/space/' ~ space['uid'] %}
 <li></li>{# empty li: DaisyUI menu separator #}
+<li><a onclick="openSpaceModal('{{ x }}/switch')">Switch space</a></li>
 <li><a onclick="openSpaceModal('{{ x }}/name?mode=new')">New space</a></li>
 <li><a onclick="openSpaceModal('{{ x }}/name?mode=copy')">Duplicate space</a></li>
 {% if not space.get('scratch') %}
@@ -54,16 +55,6 @@
 <li><a onclick="openSpaceModal('{{ x }}/delete')">Delete space</a></li>
 {% endif %}
 <li><a onclick="openSpaceModal('{{ x }}/background')">Background</a></li>
-<li>
-<details>
-  <summary>Spaces</summary>
-  <ul>
-    {% for s in spaces if s['uid'] != space['uid'] %}
-    <li><a href="/space/{% if not s.get('scratch') %}{{ s['name']|urlencode }}{% endif %}">{{ space_label(s) }}</a></li>
-    {% endfor %}
-  </ul>
-</details>
-</li>
 {% endblock %}
 
 

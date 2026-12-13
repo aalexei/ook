@@ -35,6 +35,24 @@ function closeSpaceModal() {
     document.getElementById('space_modal').innerHTML = '';
 }
 
+// Switch space dialog: show spaces whose name contains every word typed, in any order
+function filterSpaces(input) {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const li of document.querySelectorAll('#space_list li[data-name]')) {
+        const match = words.every(w => li.dataset.name.includes(w));
+        li.classList.toggle('hidden', !match);
+        shown += match;
+    }
+    document.getElementById('space_list_empty').classList.toggle('hidden', shown > 0);
+}
+
+// Enter in the filter: go to the first matching space (not the current one)
+function openFirstSpace() {
+    const first = document.querySelector('#space_list li[data-name]:not(.hidden) a');
+    if (first) window.location.href = first.href;
+}
+
 //
 // Layout of the page: graph above, detail below, resizable
 //

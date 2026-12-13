@@ -1,0 +1,28 @@
+{% from "space/label.html" import space_label %}
+{# Switch to another space. Filtered in the browser by filterSpaces() in space.js #}
+{# Grows with the list up to the modal's 80vh (less its padding); beyond that only the list scrolls #}
+<div class="flex flex-col gap-4 max-h-[calc(80vh-3rem)]">
+  <h3 class="text-lg font-bold">Switch space</h3>
+  <input type="search" placeholder="Filter spaces" autofocus class="input w-full" autocomplete="off"
+         oninput="filterSpaces(this)" onkeydown="if (event.key === 'Enter') openFirstSpace()" />
+  <ul id="space_list" class="menu w-full min-h-0 overflow-y-auto flex-nowrap">
+    {% for s in spaces %}
+    {% set n = s.get('nodes', {})|length %}
+    <li data-name="{{ s['name']|lower }}">
+      {% if s['uid'] == space['uid'] %}
+      <span class="menu-active pointer-events-none flex justify-between">
+        <span>{{ space_label(s) }}</span><span class="opacity-70 text-xs">current · {{ n }} item{{ '' if n == 1 else 's' }}</span>
+      </span>
+      {% else %}
+      <a href="/space/{% if not s.get('scratch') %}{{ s['name']|urlencode }}{% endif %}" class="flex justify-between">
+        <span>{{ space_label(s) }}</span><span class="opacity-70 text-xs">{{ n }} item{{ '' if n == 1 else 's' }}</span>
+      </a>
+      {% endif %}
+    </li>
+    {% endfor %}
+    <li id="space_list_empty" class="hidden"><span class="pointer-events-none opacity-70">No matching spaces</span></li>
+  </ul>
+  <div class="modal-action mt-0">
+    <button type="button" class="btn" onclick="closeSpaceModal()">Cancel</button>
+  </div>
+</div>

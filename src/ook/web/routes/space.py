@@ -72,7 +72,6 @@ def render_space(request, G, user, space, run_layout=False):
         "username": user['email'],
         "graphname": G.dbname,
         "space": space,
-        "spaces": spaces.user_spaces(user),
         "stats": G.stats,
         "config": config,
     })
@@ -115,6 +114,14 @@ def space_delete_form(request: Request, space: Space):
 def space_delete(space: Space):
     spaces.delete_space(space)
     return hx_redirect('/space/')
+
+@router.get("/x/space/{spaceuid}/switch", response_class=HTMLResponse)
+def space_switch(request: Request, user: UserNode, space: Space):
+    '''
+    Dialog listing the user's spaces (scratch first, then by name), filtered in the browser
+    '''
+    return templates.TemplateResponse(request=request, name="space/switch.html", context={
+        "space": space, "spaces": spaces.user_spaces(user)})
 
 @router.get("/x/space/{spaceuid}/background", response_class=HTMLResponse)
 def space_background_form(request: Request, space: Space):
