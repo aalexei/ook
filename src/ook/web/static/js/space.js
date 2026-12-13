@@ -136,7 +136,7 @@ const cy = cytoscape({
     container: document.getElementById('cy'),
     elements: config.elements,
     style: graphStylesheet(themeColours()),
-    minZoom: 0.01,
+    minZoom: 0.1,
     maxZoom: 6,
     userZoomingEnabled: false,  // handled by the wheel listener below
     layout: {name: 'preset', fit: false, zoom: config.zoom, pan: config.pan},
