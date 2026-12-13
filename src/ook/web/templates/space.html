@@ -4,6 +4,8 @@
 
 {% block page_title %}Ook-{{ space['name'] }}{% endblock %}
 
+
+
 {% block head_end %}
 <script src="/static/js/split.min.js"></script>
 <script src="/static/js/cytoscape.min.js"></script>
@@ -18,11 +20,17 @@
 </style>
 {% endblock %}
 
+
+
 {% block titlebar %}{{ space_label(space) }} <span class="opacity-60">Space</span>{% endblock %}
+
+
+
 
 {% block titlebar_end %}
 <button class="btn btn-ghost btn-square" title="Add or remove items"
-        hx-get="/x/space/{{ space['uid'] }}/manage" hx-target="#space_modal">
+        hx-get="/x/space/{{ space['uid'] }}/manage" hx-target="#space_modal"
+	onclick="main_modal.showModal()">
   <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6 stroke-current" xmlns="http://www.w3.org/2000/svg">
     <path d="M14.95 14.95L21 21M17 10C17 13.87 13.87 17 10 17C6.13 17 3 13.87 3 10C3 6.13 6.13 3 10 3C13.87 3 17 6.13 17 10Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
@@ -34,11 +42,19 @@
 </label>
 {% endblock %}
 
+
+
+{% block main_modal %}
+    <div id="space_modal"></div>
+{% endblock %}
+
+
+    
 {% block body %}
 <div class="drawer drawer-end h-full">
   <input id="space_drawer" type="checkbox" class="drawer-toggle" />
   <div class="drawer-content h-full flex flex-col">
-    <div id="space_modal"></div>
+    <div id="space_modal_old"></div>
     <div id="split0" class="p-2">
       <!-- isolate: keeps the z-index -1 background canvas in front of the page background -->
       <div id="cy" class="w-full h-full isolate"></div>
@@ -92,6 +108,9 @@
   </div>
 </div>
 {% endblock %}
+
+
+
 
 {% block body_end %}
 <script id="space-config" type="application/json">{{ config|tojson }}</script>
