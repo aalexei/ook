@@ -1,0 +1,12 @@
+{% from "images/upload.html" import upload_zone %}
+{# My images: upload, rename, delete. Shown in main_modal (openModal('/x/images')) #}
+<div class="flex flex-col gap-4 max-h-[calc(80vh-3rem)]">
+  <h3 class="text-lg font-bold">My images</h3>
+  {{ upload_zone('#image_list', 'manage') }}
+  <div id="image_list" class="flex flex-col gap-2 overflow-y-auto min-h-0">
+    {% include "images/list.html" %}
+  </div>
+  <div class="modal-action mt-0">
+    <button type="button" class="btn" onclick="closeModal()">Close</button>
+  </div>
+</div>

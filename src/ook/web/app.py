@@ -10,7 +10,7 @@ from ..tasks import scheduler
 from .. import eeks, log
 from .templating import WEBDIR
 from .exception_handlers import register_exception_handlers
-from .routes import auth, pages, files, space, dav, add
+from .routes import auth, pages, files, space, dav, add, images
 
 class StaticFiles(BaseStaticFiles):
     '''
@@ -70,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(space.router)
     app.include_router(dav.router)
     app.include_router(add.router)
+    app.include_router(images.router)
 
     return app
 

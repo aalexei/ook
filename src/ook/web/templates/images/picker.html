@@ -1,0 +1,18 @@
+{# Background picker grid: the user's images as radio choices (name="choice", value "image:<uid>") #}
+{% for error in errors %}<div role="alert" class="alert alert-error alert-soft text-sm">{{ error }}</div>{% endfor %}
+{% if images %}
+<div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
+  {% for image in images %}
+  <label class="flex flex-col gap-1 p-2 rounded-box bg-base-200 cursor-pointer border-2 border-transparent has-[:checked]:border-primary">
+    <img src="/x/images/{{ image['uid'] }}" alt="" class="w-full h-20 object-contain rounded bg-base-100" loading="lazy" />
+    <span class="flex flex-row items-center gap-1 text-xs min-w-0">
+      <input type="radio" name="choice" value="image:{{ image['uid'] }}" class="radio radio-xs"
+             {% if selected == 'image:' ~ image['uid'] %}checked{% endif %} />
+      <span class="truncate">{{ image['name'] }}</span>
+    </span>
+  </label>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-sm opacity-70">No images yet: drop one above to upload it.</div>
+{% endif %}

@@ -1,0 +1,21 @@
+{% for error in errors %}<div role="alert" class="alert alert-error alert-soft text-sm">{{ error }}</div>{% endfor %}
+{% for item in items %}
+{% set image = item.image %}
+<div class="flex flex-row items-center gap-3 p-2 rounded-box bg-base-200">
+  <img src="/x/images/{{ image['uid'] }}" alt="" class="w-24 h-16 object-contain rounded bg-base-100 flex-none" loading="lazy" />
+  <div class="flex flex-col gap-1 min-w-0 grow">
+    <form class="flex flex-row gap-2" hx-post="/x/images/{{ image['uid'] }}/name" hx-target="#image_list">
+      <input type="text" name="name" value="{{ image['name'] }}" class="input input-sm grow" required />
+      <button class="btn btn-sm">Rename</button>
+    </form>
+    <div class="text-xs opacity-70">
+      {{ image['ext'][1:]|upper }} · {{ image['size']|humansize }}{% if image.get('width') %} · {{ image['width'] }}×{{ image['height'] }}{% endif %}
+      · {% if item.spaces %}background of {{ item.spaces|map(attribute='name')|join(', ') }}{% else %}not used{% endif %}
+    </div>
+  </div>
+  <button class="btn btn-sm btn-error btn-outline flex-none" hx-delete="/x/images/{{ image['uid'] }}" hx-target="#image_list"
+          hx-confirm="Delete '{{ image['name'] }}'?{% if item.spaces %} It is the background of {{ item.spaces|length }} space{{ 's' if item.spaces|length > 1 }}, which will have no background.{% endif %}">Delete</button>
+</div>
+{% else %}
+<div class="text-sm opacity-70 p-2">No images yet.</div>
+{% endfor %}

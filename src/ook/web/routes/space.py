@@ -11,7 +11,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from loguru import logger
-from ...core import ook, spaces
+from ...core import images, ook, spaces
 from ...core.exceptions import ResourceNotFoundException, ValidationException
 from .. import util
 from ..deps import Graph, Space, UserNode
@@ -65,8 +65,7 @@ def render_space(request, G, user, space, run_layout=False):
         'pan': space.get('pan', {'x': 0.0, 'y': 0.0}),
         'zoom': space.get('zoom', 1.0),
         'runLayout': run_layout,
-        'background': {'url': space['bgurl'], 'scale': space.get('bgscale', 1.0),
-                       'opacity': space.get('bgopacity', 1.0)} if 'bgurl' in space else None,
+        'background': background_config(G, user, space),
     }
     return templates.TemplateResponse(request=request, name="space.html", context={
         "username": user['email'],
@@ -75,6 +74,23 @@ def render_space(request, G, user, space, run_layout=False):
         "stats": G.stats,
         "config": config,
     })
+
+def background_config(G, user, space):
+    '''
+    The space's background for the page script: an uploaded image (served with its
+    stored size, which SVGs may not report) or an image URL; None if there isn't one
+    '''
+    background = {'scale': space.get('bgscale', 1.0), 'opacity': space.get('bgopacity', 1.0)}
+    if 'bgimage' in space:
+        try:
+            image = images.owned_image(G, user, space['bgimage'])
+        except ResourceNotFoundException:
+            return None
+        return background | {'url': f"/x/images/{image['uid']}",
+                             'width': image.get('width'), 'height': image.get('height')}
+    if 'bgurl' in space:
+        return background | {'url': space['bgurl']}
+    return None
 
 #
 # Managing spaces (dialogs opened from the page menu)
@@ -124,13 +140,30 @@ def space_switch(request: Request, user: UserNode, space: Space):
         "space": space, "spaces": spaces.user_spaces(user)})
 
 @router.get("/x/space/{spaceuid}/background", response_class=HTMLResponse)
-def space_background_form(request: Request, space: Space):
-    return templates.TemplateResponse(request=request, name="space/background.html", context={"space": space})
+def space_background_form(request: Request, user: UserNode, space: Space):
+    if 'bgimage' in space:
+        selected = f"image:{space['bgimage']}"
+    else:
+        selected = 'url' if 'bgurl' in space else 'none'
+    return templates.TemplateResponse(request=request, name="space/background.html", context={
+        "space": space, "images": images.user_images(user), "selected": selected, "errors": ()})
 
 @router.post("/x/space/{spaceuid}/background")
-def space_background(space: Space, url: Annotated[str, Form()] = '',
+def space_background(G: Graph, user: UserNode, space: Space,
+                     choice: Annotated[str, Form()] = 'none', url: Annotated[str, Form()] = '',
                      scale: Annotated[float, Form()] = 1.0, opacity: Annotated[float, Form()] = 1.0):
-    spaces.set_background(space, url.strip(), scale, opacity)
+    '''
+    choice: 'none', 'url' (the url field) or 'image:<uid>' (one of the user's images)
+    '''
+    scale = min(max(scale, 0.01), 100.0)
+    opacity = min(max(opacity, 0.0), 1.0)
+    if choice.startswith('image:'):
+        image = images.owned_image(G, user, choice.removeprefix('image:'))
+        spaces.set_background(space, image=image['uid'], scale=scale, opacity=opacity)
+    elif choice == 'url':
+        spaces.set_background(space, url=url.strip(), scale=scale, opacity=opacity)
+    else:
+        spaces.set_background(space)
     return hx_refresh()
 
 #

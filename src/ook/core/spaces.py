@@ -6,7 +6,7 @@ A Space node holds
 - nodes: {uid: {'uid', 'kind', 'pos': [x, y], 'box'?: box uid}}
 - edges: {uid: {'uid', 'kind', 'startuid', 'enduid'}}
 - boxes: {uid: {'uid', 'name', 'bgcolor', 'pos': [x, y]}}
-- optional: pan {'x', 'y'}, zoom, bgurl/bgscale/bgopacity (background image)
+- optional: pan {'x', 'y'}, zoom, background: bgimage (uploaded Image uid) or bgurl, with bgscale/bgopacity
 - scratch: True on the user's scratch space
 
 Spaces are linked User -Has-> Space. Every user has exactly one scratch space: a quick
@@ -67,7 +67,7 @@ def _edits(func):
 SCRATCH_NAME = 'Scratch'
 # Keys holding a space's contents and view, moved when the scratch space is renamed
 CONTENT_KEYS = ('nodes', 'edges', 'boxes')
-VIEW_KEYS = ('pan', 'zoom', 'bgurl', 'bgscale', 'bgopacity')
+VIEW_KEYS = ('pan', 'zoom', 'bgurl', 'bgimage', 'bgscale', 'bgopacity')
 
 def is_scratch(space):
     return bool(space.get('scratch', False))
@@ -359,16 +359,19 @@ def set_node_box(space, uid, boxuid=None):
 # Background image
 #
 @_edits
-def set_background(space, url, scale=1.0, opacity=1.0):
+def set_background(space, url='', scale=1.0, opacity=1.0, image=None):
     '''
-    Set the background image, or remove it if url is empty
+    Set the background to an uploaded image (its uid) or an image URL, or remove it
+    if neither is given. A space has one or the other, never both.
     '''
-    if url == '':
-        for key in ['bgurl', 'bgscale', 'bgopacity']:
-            if key in space:
-                del space[key]
-    else:
-        space['bgurl'] = url
+    for key in ['bgurl', 'bgimage', 'bgscale', 'bgopacity']:
+        if key in space:
+            del space[key]
+    if image or url:
+        if image:
+            space['bgimage'] = image
+        else:
+            space['bgurl'] = url
         space['bgscale'] = scale
         space['bgopacity'] = opacity
     space.save()

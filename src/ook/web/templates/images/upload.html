@@ -1,0 +1,17 @@
+{# Drop zone that uploads images straight away; the response replaces target (view: manage or picker) #}
+{% macro upload_zone(target, view) %}
+<form hx-post="/x/images" hx-encoding="multipart/form-data" hx-trigger="change"
+      hx-target="{{ target }}" hx-swap="innerHTML" hx-on::after-request="this.reset()">
+  <input type="hidden" name="view" value="{{ view }}" />
+  <label class="flex flex-row items-center justify-center gap-3 p-4 text-center cursor-pointer rounded-box border-2 border-dashed border-base-content/30 hover:border-primary"
+         ondragover="event.preventDefault(); this.classList.add('border-primary')"
+         ondragleave="this.classList.remove('border-primary')"
+         ondrop="event.preventDefault(); this.classList.remove('border-primary');
+                 const input = this.querySelector('input[type=file]'); input.files = event.dataTransfer.files;
+                 input.dispatchEvent(new Event('change', {bubbles: true}))">
+    <span>Drop images here (PNG, JPEG, GIF, WebP, SVG)</span>
+    <span class="btn btn-sm">Choose images</span>
+    <input type="file" name="files" multiple class="hidden" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" />
+  </label>
+</form>
+{% endmacro %}

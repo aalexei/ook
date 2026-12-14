@@ -61,7 +61,7 @@ def search(request: Request, G: Graph, username: CurrentUser,
     q = q.strip()
 
     # Spaces and users are not search results
-    where = ["n.kind NOT IN ('Space', 'User')"]
+    where = ["n.kind NOT IN ('Space', 'User', 'Image')"]
     if rating:
         # ra:45 matches ratings 4 or 5; unrated counts as 0
         where.append(f"COALESCE(n.data.rating, 0) IN ({','.join(rating)})")

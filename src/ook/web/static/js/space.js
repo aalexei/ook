@@ -174,8 +174,9 @@ if (config.background) {
     const drawBackground = () => {
         layer.clear(ctx);
         layer.setTransform(ctx);
-        const width = background.width * config.background.scale;
-        const height = background.height * config.background.scale;
+        // stored size for uploaded images (an SVG may have no intrinsic size)
+        const width = (config.background.width || background.naturalWidth) * config.background.scale;
+        const height = (config.background.height || background.naturalHeight) * config.background.scale;
         ctx.globalAlpha = config.background.opacity;
         ctx.drawImage(background, -width/2, -height/2, width, height);
     };
