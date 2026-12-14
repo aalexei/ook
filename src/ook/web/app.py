@@ -5,11 +5,12 @@ from fastapi.staticfiles import StaticFiles as BaseStaticFiles
 import uvicorn
 from ..config import settings
 from ..core import ook, spaces
+from ..core.importer import ImportQueue
 from ..tasks import scheduler
 from .. import eeks, log
 from .templating import WEBDIR
 from .exception_handlers import register_exception_handlers
-from .routes import auth, pages, files, space, dav
+from .routes import auth, pages, files, space, dav, add
 
 class StaticFiles(BaseStaticFiles):
     '''
@@ -32,11 +33,15 @@ async def lifespan(app: FastAPI):
     # Every user gets exactly one scratch space (also converts older libraries)
     spaces.ensure_scratch_spaces(G)
     app.state.G = G
+    # Imports (Add dialog, WebDAV Inbox/, INBOX folder) run one at a time in a worker thread
+    importer = ImportQueue(G)
+    importer.start()
+    app.state.importer = importer
 
     task = None
     if settings.background_seconds > 0:
         # keep a reference so the task isn't garbage collected
-        task = asyncio.create_task(scheduler.run_periodically(G))
+        task = asyncio.create_task(scheduler.run_periodically(G, importer))
 
     yield
 
@@ -45,6 +50,7 @@ async def lifespan(app: FastAPI):
         with suppress(asyncio.CancelledError):
             await task
 
+    await asyncio.to_thread(importer.stop)
     G.close()
 
 def create_app() -> FastAPI:
@@ -63,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(files.router)
     app.include_router(space.router)
     app.include_router(dav.router)
+    app.include_router(add.router)
 
     return app
 

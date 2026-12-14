@@ -21,20 +21,6 @@ async function postJSON(url, data) {
     return response;
 }
 
-// Dialogs: content from url is loaded into #space_modal inside the page's main_modal.
-// Shown once htmx has settled the content: the htmx.ajax promise resolves before the
-// new form is wired up, and a quick click would then submit it as a plain form.
-function openSpaceModal(url) {
-    const target = document.getElementById('space_modal');
-    target.addEventListener('htmx:afterSettle', () => main_modal.showModal(), {once: true});
-    return htmx.ajax('GET', url, target);
-}
-
-function closeSpaceModal() {
-    main_modal.close();
-    document.getElementById('space_modal').innerHTML = '';
-}
-
 // Switch space dialog: show spaces whose name contains every word typed, in any order
 function filterSpaces(input) {
     const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -337,7 +323,7 @@ cy.cxtmenu({
 cy.cxtmenu({
     selector: 'node[kind="box"]',
     commands: [
-        {content: 'Edit', select: ele => openSpaceModal(`${spaceUrl}/box/${ele.id()}`)},
+        {content: 'Edit', select: ele => openModal(`${spaceUrl}/box/${ele.id()}`)},
         {content: 'Delete', fillColor: 'rgba(200, 50, 50, 0.75)',
          select: ele => {
              if (confirm(`Delete box '${ele.data('label')}'? Its items stay in the space.`)) {
@@ -367,7 +353,7 @@ cy.cxtmenu({
             content: '+' + scope[0].toUpperCase() + scope.slice(1),
             select: () => expand(scope, cy.nodes(':selected')),
         })),
-        {content: '+Box', select: () => openSpaceModal(`${spaceUrl}/box`)},
+        {content: '+Box', select: () => openModal(`${spaceUrl}/box`)},
     ],
 });
 

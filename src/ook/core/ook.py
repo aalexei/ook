@@ -92,6 +92,10 @@ class OokGraph(graphydb.Graph):
     def inboxpath(self):
         return self.dbdirpath/"INBOX"
     @property
+    def failedpath(self):
+        # files that couldn't be imported, with an .error.txt note each
+        return self.dbdirpath/"FAILED"
+    @property
     def annotatepath(self):
         return self.dbdirpath/"ANNOTATE"
 

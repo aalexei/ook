@@ -1,0 +1,35 @@
+{# Import job rows. Polls every second (replacing itself) until every job has finished #}
+{% macro job_row(job) %}
+<div class="flex flex-row items-center gap-3 p-2 rounded-box bg-base-200">
+  {% if job.status == 'queued' %}<span class="badge badge-ghost badge-sm">queued</span>
+  {% elif job.status == 'importing' %}<span class="badge badge-ghost badge-sm"><span class="loading loading-spinner loading-xs"></span>importing</span>
+  {% elif job.status == 'new' %}<span class="badge badge-success badge-sm">added</span>
+  {% elif job.status == 'exists' %}<span class="badge badge-info badge-sm">already in library</span>
+  {% else %}<span class="badge badge-error badge-sm">failed</span>{% endif %}
+  <div class="flex flex-col min-w-0">
+    <span class="truncate">{{ job.name }}</span>
+    {% if job.document %}
+    <a class="link text-sm truncate" href="/node/{{ job.document.uid }}">
+      {% if job.document.citekey %}@{{ job.document.citekey }} {% endif %}{{ job.document.title or job.document.uid }}
+    </a>
+    {% elif job.error %}<span class="text-sm text-error">{{ job.error }}</span>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% if not poll_only %}
+{% for name in rejected %}
+<div class="flex flex-row items-center gap-3 p-2 rounded-box bg-base-200">
+  <span class="badge badge-warning badge-sm">skipped</span>
+  <div class="flex flex-col min-w-0"><span class="truncate">{{ name }}</span><span class="text-sm">Not a PDF or DjVu file</span></div>
+</div>
+{% endfor %}
+{% endif %}
+{% if jobs %}
+<div class="flex flex-col gap-1"
+     {% if not (jobs|selectattr('done')|list|length == jobs|length) %}
+     hx-get="/x/add/jobs?ids={{ jobs|map(attribute='id')|join(',') }}" hx-trigger="every 1s" hx-swap="outerHTML"
+     {% endif %}>
+  {% for job in jobs %}{{ job_row(job) }}{% endfor %}
+</div>
+{% endif %}

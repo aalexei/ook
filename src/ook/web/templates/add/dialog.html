@@ -1,0 +1,27 @@
+{# Add documents: upload PDF/DjVu files to the import queue. Shown in main_modal (openModal('/x/add')) #}
+<div class="flex flex-col gap-4 max-h-[calc(80vh-3rem)]">
+  <h3 class="text-lg font-bold">Add documents</h3>
+  {# Choosing or dropping files uploads them straight away #}
+  <form hx-post="/x/add" hx-encoding="multipart/form-data" hx-trigger="change"
+        hx-target="#add_jobs" hx-swap="afterbegin"
+        hx-on::before-request="const p = document.getElementById('add_progress'); p.value = 0; p.classList.remove('hidden')"
+        hx-on::xhr:progress="if (event.detail.total) document.getElementById('add_progress').value = 100 * event.detail.loaded / event.detail.total"
+        hx-on::after-request="document.getElementById('add_progress').classList.add('hidden'); this.reset()">
+    <label class="flex flex-col items-center justify-center gap-2 p-8 text-center cursor-pointer rounded-box border-2 border-dashed border-base-content/30 hover:border-primary"
+           ondragover="event.preventDefault(); this.classList.add('border-primary')"
+           ondragleave="this.classList.remove('border-primary')"
+           ondrop="event.preventDefault(); this.classList.remove('border-primary');
+                   const input = this.querySelector('input'); input.files = event.dataTransfer.files;
+                   input.dispatchEvent(new Event('change', {bubbles: true}))">
+      <span>Drop PDF or DjVu files here</span>
+      <span class="btn btn-sm">Choose files</span>
+      <input type="file" name="files" multiple class="hidden"
+             accept=".pdf,.djvu,.djv,application/pdf,image/vnd.djvu" />
+    </label>
+    <progress id="add_progress" class="progress progress-primary w-full mt-2 hidden" value="0" max="100"></progress>
+  </form>
+  <div id="add_jobs" class="flex flex-col gap-1 overflow-y-auto min-h-0"></div>
+  <div class="modal-action mt-0">
+    <button type="button" class="btn" onclick="closeModal()">Close</button>
+  </div>
+</div>

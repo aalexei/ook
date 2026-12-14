@@ -31,9 +31,10 @@ XML = 'application/xml; charset="utf-8"'
 async def webdav(request: Request, path: str = ''):
     body = await request.body() if request.method in ('PROPFIND', 'PUT', 'LOCK') else b''
     # authentication (bcrypt), database and file work happen off the event loop
-    return await run_in_threadpool(handle, request.app.state.G, request.method, request.headers, path, body)
+    return await run_in_threadpool(handle, request.app.state.G, request.method, request.headers, path, body,
+                                   request.app.state.importer)
 
-def handle(G, method, headers, path, body):
+def handle(G, method, headers, path, body, importer=None):
     username = security.basic_auth_user(G, headers.get('authorization'))
     if username is None:
         return Response(status_code=401, headers={'WWW-Authenticate': 'Basic realm="Ook WebDAV"'})
@@ -52,7 +53,7 @@ def handle(G, method, headers, path, body):
         elif method in ('GET', 'HEAD'):
             return get_file(G, dpath)
         elif method == 'PUT':
-            return put(G, dpath, body)
+            return put(G, dpath, body, importer, username)
         elif method == 'LOCK':
             return lock(body)
         elif method == 'UNLOCK':
@@ -83,7 +84,7 @@ def get_file(G, dpath):
         fnode = annotated.end
     return FileResponse(path=G.filepath(fnode), media_type=fnode.get('mime_type'), filename=dpath.name)
 
-def put(G, dpath, body):
+def put(G, dpath, body, importer=None, username=None):
     if len(dpath) == 0:
         raise dav.DavForbidden()
 
@@ -97,6 +98,9 @@ def put(G, dpath, body):
         target = G.inboxpath/(graphydb.generateUUID() + Path(dpath.name).suffix)
         ook.atomicWrite(target, body)
         logger.info(f"WebDAV: added {dpath.name} to the inbox as {target.name}")
+        if importer is not None:
+            # import now rather than at the next inbox scan
+            importer.submit(target, name=dpath.name, owner=username)
         return Response(status_code=201)
 
     # Saving a file: the content goes into its annotated copy

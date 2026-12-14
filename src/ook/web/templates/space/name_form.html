@@ -1,6 +1,6 @@
 {% from "space/label.html" import space_label %}
 {# Name a new space, a copy of this space, or this space (rename). Shown in the page's modal #}
-<form hx-post="/x/space/{{ space['uid'] }}/name" hx-target="#space_modal" class="flex flex-col gap-4">
+<form hx-post="/x/space/{{ space['uid'] }}/name" hx-target="#modal_content" class="flex flex-col gap-4">
   <h3 class="text-lg font-bold">
     {% if mode == 'copy' %}Duplicate {{ space_label(space) }}
     {% elif mode == 'rename' %}Rename {{ space_label(space) }}
@@ -15,6 +15,6 @@
   {% if error %}<div role="alert" class="alert alert-error alert-soft text-sm">{{ error }}</div>{% endif %}
   <div class="modal-action">
     <button class="btn btn-primary">Save</button>
-    <button type="button" class="btn" onclick="closeSpaceModal()">Cancel</button>
+    <button type="button" class="btn" onclick="closeModal()">Cancel</button>
   </div>
 </form>

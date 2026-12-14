@@ -144,40 +144,6 @@ def syncAnnotations(G):
                 fnode.save()
 
 
-def scanInbox(G):
-    '''
-    Scan INBOX for files and import if found, then move to Trash.
-    '''
-
-    inboxpath = G.inboxpath
-
-    for fpath in inboxpath.glob('*'):
-        # for the moment only import specific file types
-        if fpath.suffix.lower() in ['.pdf','.djvu','.djv']:
-            result = ook.addDocumentNodeFromFile(G, fpath)
-
-            if result['status'] != 'error':
-                dnode = result['document']
-            else:
-                logging.warning('Error occured, skipping %s (%s)',fpath, result['error'] )
-                continue
-
-            try:
-                ook.linkOrCreatePeople(dnode)
-            except Exception as x:
-                logging.warning('Error occured while linking people', x)
-
-            try:
-                ook.linkOrCreateSource(dnode)
-            except Exception as x:
-                logging.warning('Error occured while linking source', x)
-
-            # ook.linkOrCreateGroups(dnode, groups)
-            ook.updatePostEdit(dnode)
-
-            moveToTrash(G, fpath)
-
-
 def generate_bibfile(G, bibpath):
     '''
     Generate bibfile from Ook graph
@@ -236,23 +202,3 @@ def generate_bibfile(G, bibpath):
     ook.atomicWrite(bibpath, bib)
 
     logging.info(f'Generated {bibpath}: tot docs: {len(docs)}, invalid/duplicate citekeys: {c}, generated {len(docs2)} entries.')
-
-
-def moveToTrash(G, path):
-    '''
-    Move file to trash
-    '''
-
-    # TODO check other platforms handling of trash
-
-    trashpath = G.trashpath
-
-    for i in range(100):
-        name = f"{path.stem}_{time.time_ns()}{path.suffix}"
-        tpath = trashpath/name
-        if not tpath.exists():
-            break
-    else:
-        raise Exception(f'Unable to move {path} to trash!')
-
-    shutil.move(path.as_posix(), tpath.as_posix())
