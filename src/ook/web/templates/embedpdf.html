@@ -17,6 +17,10 @@
 
 
 {% block head_end %}
+<style>
+  /* The page as a whole never scrolls or bounces under the pen: only the document does */
+  html, body { overscroll-behavior: none; }
+</style>
 {% endblock %}
 
 
@@ -46,6 +50,205 @@
 	  annotationAuthor: {{ author|tojson }},
       },
   });
+
+  //
+  // Pencil draws, fingers pan
+  //
+  // EmbedPDF's annotation tools take every pointer, pen or finger, as drawing input,
+  // so on an iPad panning with a finger drew stray lines. Once a pen has been used, a
+  // finger on the page while a tool is active is kept from the tool and pans the view
+  // instead. A resting palm can't draw either. Two-finger pinch zoom is EmbedPDF's own
+  // (touch events, untouched here). Until a pen is seen fingers still draw, for
+  // devices without one.
+  //
+  // While a tool is active the browser doesn't scroll for a finger (the tool sets
+  // touch-action: none on the page), so the panning is done here, with momentum after
+  // the finger lifts as in native scrolling. The page as a whole never scrolls (see the
+  // style above): on iPad that moved the page from under the pen.
+  //
+  // The scroll position is set from where the finger and page started, not by adding
+  // up each move: on iPad adding up moves scrolled twice as far as the finger.
+  //
+  const viewerElement = document.getElementById('pdf-viewer');
+  let penSeen = false;
+  let annotations = null;
+  viewer.registry.then(registry => { annotations = registry.getPlugin('annotation')?.provides(); });
+  const fingers = new Map();   // pointerId -> {x, y, scroller, start, samples, pinched}
+  let lastPan = null;          // {scroller, dx, dy, left, top}: the last one-finger pan, for ?debug
+
+  // Pan from here: the finger's position and the scroll position it moves from
+  function anchor(finger) {
+      finger.start = {x: finger.x, y: finger.y, left: finger.scroller.scrollLeft, top: finger.scroller.scrollTop};
+  }
+
+  // The scrolling document viewport under a finger, if a tool is listening there for raw touch
+  function documentUnderFinger(event) {
+      if (event.pointerType !== 'touch' || !penSeen || !annotations?.getActiveTool()) {
+          return null;
+      }
+      let toolLayer = false;
+      for (const element of event.composedPath()) {
+          if (element === viewerElement || !(element instanceof Element)) {
+              break;
+          }
+          const style = getComputedStyle(element);
+          toolLayer ||= style.touchAction === 'none';
+          if (toolLayer && /auto|scroll/.test(style.overflowX + style.overflowY)) {
+              return element;
+          }
+      }
+      return null;
+  }
+
+  // Momentum: the finger's speed when it lifts decays like iOS scrolling
+  const GLIDE_DECAY_MS = 325;      // speed falls by 1/e every 325 ms
+  const VELOCITY_WINDOW_MS = 100;  // speed measured over the last 100 ms of the pan
+  let glide = null;                // requestAnimationFrame id while gliding
+
+  function stopGlide() {
+      if (glide !== null) {
+          cancelAnimationFrame(glide);
+          glide = null;
+      }
+  }
+
+  function startGlide(scroller, vx, vy) {   // finger velocity in px/ms
+      let last = performance.now();
+      // positions are set, not added up (see above)
+      let left = scroller.scrollLeft;
+      let top = scroller.scrollTop;
+      const step = now => {
+          const dt = now - last;
+          last = now;
+          const decay = Math.exp(-dt / GLIDE_DECAY_MS);
+          vx *= decay;
+          vy *= decay;
+          if (Math.hypot(vx, vy) < 0.02) {
+              glide = null;
+              return;
+          }
+          left -= vx * dt;
+          top -= vy * dt;
+          scroller.scrollTo({left, top, behavior: 'instant'});
+          glide = requestAnimationFrame(step);
+      };
+      glide = requestAnimationFrame(step);
+  }
+
+  // Capturing on window runs before any of EmbedPDF's handlers (inside its shadow DOM)
+  window.addEventListener('pointerdown', event => {
+      // any new touch or the pen stops a glide
+      stopGlide();
+      if (event.pointerType === 'pen') {
+          penSeen = true;
+          return;
+      }
+      const scroller = documentUnderFinger(event);
+      if (scroller) {
+          const finger = {x: event.clientX, y: event.clientY, scroller, pinched: false,
+                          samples: [{t: event.timeStamp, x: event.clientX, y: event.clientY}]};
+          anchor(finger);
+          fingers.set(event.pointerId, finger);
+          if (fingers.size > 1) {
+              // two fingers: EmbedPDF's pinch zoom is in charge, and there's no glide after
+              fingers.forEach(finger => { finger.pinched = true; });
+          }
+          event.stopPropagation();
+      }
+  }, {capture: true});
+
+  window.addEventListener('pointermove', event => {
+      const finger = fingers.get(event.pointerId);
+      if (!finger) {
+          return;
+      }
+      event.stopPropagation();
+      finger.x = event.clientX;
+      finger.y = event.clientY;
+      if (fingers.size === 1) {
+          const {start} = finger;
+          finger.scroller.scrollTo({left: start.left + start.x - finger.x, top: start.top + start.y - finger.y,
+                                    behavior: 'instant'});
+      }
+      finger.samples.push({t: event.timeStamp, x: event.clientX, y: event.clientY});
+      while (event.timeStamp - finger.samples[0].t > VELOCITY_WINDOW_MS) {
+          finger.samples.shift();
+      }
+  }, {capture: true});
+
+  window.addEventListener('pointerup', event => {
+      const finger = fingers.get(event.pointerId);
+      if (!finger) {
+          return;
+      }
+      fingers.delete(event.pointerId);
+      event.stopPropagation();
+      // the finger left after a pinch pans from where it is now
+      fingers.forEach(anchor);
+      if (!finger.pinched) {
+          lastPan = {scroller: finger.scroller, dx: finger.x - finger.start.x, dy: finger.y - finger.start.y,
+                     left: finger.start.left, top: finger.start.top};
+      }
+      const first = finger.samples[0];
+      const last = finger.samples.at(-1);
+      // no glide after a pinch, or if the finger stopped before lifting
+      if (finger.pinched || event.timeStamp - last.t > 50 || last.t - first.t < 10) {
+          return;
+      }
+      const vx = (last.x - first.x) / (last.t - first.t);
+      const vy = (last.y - first.y) / (last.t - first.t);
+      if (Math.hypot(vx, vy) > 0.3) {
+          startGlide(finger.scroller, vx, vy);
+      }
+  }, {capture: true});
+
+  window.addEventListener('pointercancel', event => {
+      if (fingers.delete(event.pointerId)) {
+          event.stopPropagation();
+          fingers.forEach(anchor);
+      }
+  }, {capture: true});
+
+  // ?debug: a red dot where the page thinks the pen is, and the scroll/viewport numbers
+  if (new URLSearchParams(location.search).has('debug')) {
+      const dot = Object.assign(document.createElement('div'), {style: 'position:fixed; width:10px; height:10px; '
+          + 'margin:-5px 0 0 -5px; border-radius:50%; background:red; pointer-events:none; z-index:9999'});
+      const info = Object.assign(document.createElement('pre'), {style: 'position:fixed; left:4px; bottom:4px; '
+          + 'background:#000c; color:#fff; font-size:11px; padding:4px; pointer-events:none; z-index:9999'});
+      document.body.append(dot, info);
+      window.addEventListener('pointerdown', event => {
+          dot.style.left = `${event.clientX}px`;
+          dot.style.top = `${event.clientY}px`;
+          const page = event.composedPath().find(e => e instanceof Element && e.style?.position === 'relative');
+          const rect = page?.getBoundingClientRect();
+          const scrollers = event.composedPath().filter(e => e instanceof Element && e.scrollHeight > e.clientHeight
+                                                        && /auto|scroll/.test(getComputedStyle(e).overflowY));
+          const vv = window.visualViewport;
+          info.textContent = [
+              `${event.pointerType} at ${event.clientX.toFixed(0)}, ${event.clientY.toFixed(0)}`,
+              `page rect top ${rect?.top.toFixed(0)} left ${rect?.left.toFixed(0)}`,
+              `scrollTops ${scrollers.map(e => e.scrollTop.toFixed(0)).join(', ')}`,
+              `window scrollY ${scrollY} innerHeight ${innerHeight}`,
+              `visualViewport offsetTop ${vv.offsetTop.toFixed(0)} pageTop ${vv.pageTop.toFixed(0)} `
+                  + `height ${vv.height.toFixed(0)} scale ${vv.scale.toFixed(2)}`,
+          ].join('\n');
+      }, {capture: true});
+      // after a one-finger pan: how far the finger moved and how far the page moved
+      window.addEventListener('pointerup', event => {
+          if (event.pointerType !== 'touch' || !lastPan) {
+              return;
+          }
+          const pan = lastPan;
+          lastPan = null;
+          const moved = () => `${(pan.scroller.scrollLeft - pan.left).toFixed(0)}, ${(pan.scroller.scrollTop - pan.top).toFixed(0)}`;
+          const lifted = moved();
+          setTimeout(() => {
+              // a finger moving up (negative) scrolls the page down (positive) by the same amount
+              info.textContent = `pan: finger moved ${pan.dx.toFixed(0)}, ${pan.dy.toFixed(0)}\n`
+                  + `page scrolled ${lifted} at lift, ${moved()} after glide`;
+          }, 1500);
+      }, {capture: true});
+  }
 
   const saveButton = document.getElementById('saveButton');
 
