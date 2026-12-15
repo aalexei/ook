@@ -27,3 +27,20 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ook"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib: test files in different folders may share a name (core/test_auth.py, web/test_auth.py)
+addopts = "--import-mode=importlib -m 'not network'"
+markers = [
+    "network: needs internet access (deselected by default; run with -m network)",
+]
+filterwarnings = [
+    # core/parsing.py still uses Pydantic v1-style class Config
+    "ignore::pydantic.warnings.PydanticDeprecatedSince20",
+]

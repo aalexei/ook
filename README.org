@@ -47,6 +47,21 @@ pip htmx new requirements:
 - python-multipart
 - bcrypt
 
+* Tests
+
+Run the test suite with ~uv run pytest~ (about two seconds).
+
+- Every test gets a fresh, empty library in a temporary directory; =tests/conftest.py=
+  points the =OOK_*= settings at a throwaway directory, so tests never open a real
+  library or write to =logs/=.
+- Tests don't use the network or the external tools the eeks call: documents are built
+  directly in the graph (the =make_document= fixture) and imports use a stand-in.
+- Web tests (=tests/web/=) run the real app in-process with FastAPI's =TestClient=;
+  =client= and =bob_client= are logged in as two different users.
+- Known bugs are recorded as =xfail(strict=True)= tests: once fixed they report as
+  unexpected passes, so remove the marker.
+- Tests marked =network= are skipped by default; run them with ~uv run pytest -m network~.
+
 * More documentation
 
 Detailed documentation is in [[docs/README.org]].
