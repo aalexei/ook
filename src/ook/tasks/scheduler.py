@@ -8,7 +8,6 @@ def run_once(G, importer):
     One pass of the periodic tasks. Blocking, so run it in a worker thread.
     '''
     tasks = [
-        ("sync annotations", lambda: files.syncAnnotations(G)),
         # files dropped into INBOX: queued for the importer's worker
         ("scan inbox", importer.scan_inbox),
     ]

@@ -8,7 +8,6 @@ from . import parsing
 from .exceptions import BaseAppException, ValidationException
 from ..storage import graphydb
 from .. import eeks as eek
-from ..tasks import files
 from pprint import pprint
 
 import logging
@@ -95,9 +94,6 @@ class OokGraph(graphydb.Graph):
     def failedpath(self):
         # files that couldn't be imported, with an .error.txt note each
         return self.dbdirpath/"FAILED"
-    @property
-    def annotatepath(self):
-        return self.dbdirpath/"ANNOTATE"
 
     def getUser(self, username):
         '''
@@ -885,11 +881,6 @@ def saveAnnotated(fnode, content):
         addFileStats(anode, apath)
         anode.save()
     updatePostEdit(anode)
-
-    dnode = getDocumentFromNode(anode)
-    if dnode is not None and 'annotate' in dnode:
-        # Update the shared annotation folder
-        files.pushAnnotated(dnode)
     return anode
 
 # --------------------------------------------------------------------------
@@ -941,10 +932,6 @@ def deleteActions(item):
     # NODES
     #
     if kind == 'Document':
-        # Remove from annotation dir if in use
-        if 'annotate' in item:
-            actions.append(DeleteAction('deannotate', item, 'Remove file from annotation dir'))
-
         # Now delete actual Document node
         actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
 
@@ -986,11 +973,6 @@ def deleteActions(item):
         actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
 
     elif kind == 'File':
-        # Delete annotated version
-        dnode = getDocumentParent(item)
-        if 'annotate' in dnode:
-            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
-
         actions.append(DeleteAction('deletenode', item, f'Delete current {item["kind"]} node'))
         # TODO fix others to append
 
@@ -1053,8 +1035,6 @@ def deleteActions(item):
     elif kind == 'Attached':
         # Document -Attached-> File
         dnode = item.start
-        if 'annotate' in dnode:
-            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
 
         n = item.end
         actions.append(DeleteAction('deletefile', n, f'Delete attached File {n["uid"]}'))
@@ -1076,8 +1056,6 @@ def deleteActions(item):
     elif kind == 'Annotated':
         # File -Annotated-> File
         dnode = getDocumentParent(item.start)
-        if 'annotate' in dnode:
-            actions.append(DeleteAction('deannotate', dnode, 'Remove file from annotation dir'))
 
         n = item.end
         actions.append(DeleteAction('deletefile', n, f'Delete attached File {n["uid"]}'))
@@ -1110,9 +1088,6 @@ def doDeleteActions(actions):
 
         elif action.cmd == 'deletefile':
             deleteFileNodeAndFile(action.item)
-
-        elif action.cmd == 'deannotate':
-            files.pullAnnotated(action.item, remove=True)
 
         elif action.cmd == 'relinkpeople':
             linkOrCreatePeople(action.item)

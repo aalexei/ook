@@ -4,7 +4,6 @@ from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from loguru import logger
 from ...core import ook
 from ...core.exceptions import ResourceNotFoundException, ValidationException
-from ...tasks import files
 from ..deps import Graph, CurrentUser
 from ..templating import templates
 
@@ -31,10 +30,6 @@ def file_view(request: Request, G: Graph, uid: str, username: CurrentUser):
         dnode = ook.getDocumentParent(item)
     else:
         raise ValidationException(f"Item {uid} is not viewable")
-
-    if 'annotate' in dnode:
-        # Update from shared and potentially annotated version
-        files.pullAnnotated(dnode, remove=False)
 
     user = G.fetch('(n:User)', WHERE='n.data.email = :email',
                     email=username).one

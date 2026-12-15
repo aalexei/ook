@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-import os, sys, shutil, time
+import os, sys, time
 from pathlib import Path
 import argparse, pprint
 from .core.ook import OokGraph, addDocumentNodeFromFile, \
-    addFile, addFileStats, hashFile, linkOrCreatePeople, linkOrCreateSource, \
+    addFile, linkOrCreatePeople, linkOrCreateSource, \
     linkOrCreateGroups, stripNonAlnum, makeCitekey, fileInspection, copyUserKeys, \
     matchPerson, matchSource, updatePostEdit, humanSize, atomicCopy
 from .eeks import collectEeks
@@ -11,12 +11,9 @@ from .storage.graphydb import NSet, ESet
 from .core import auth
 from .core.exceptions import BaseAppException
 from .core.sessions import load_sessions
-from .config import settings
 import getpass
 
 import logging
-
-ANNOTATEBASEPATH = settings.annotate_base.expanduser()
 
 
 def createdb(path):
@@ -34,7 +31,6 @@ def createdb(path):
     path.mkdir()
     (path/"Files").mkdir()
     (path/"INBOX").mkdir()
-    (path/"ANNOTATE").mkdir()
     (path/"TRASH").mkdir()
     dbpath = Path(path)/"graph.db"
     G = OokGraph(dbpath.as_posix())
@@ -234,101 +230,6 @@ def attach(dbpath, itemid, filepath):
 
     logging.info("Attached file")
        
-def sync_annotate(path):
-    '''
-    Synchronise files for annotation
-    path points to the database
-    '''
-
-    gpath = path/"graph.db"
-
-    if not gpath.exists():
-        raise Exception('db does not exit')
-
-    g = OokGraph(gpath.as_posix())
-
-    # make sure annotation dir for DB exists
-    ANNOTATEPATH = ANNOTATEBASEPATH/path.stem
-    if not ANNOTATEPATH.exists():
-        ANNOTATEPATH.mkdir(parents=True)
-
-    # find all pdf files to depth 1
-    # filename must have the uid at the end (space separated)
-    annotfiles = {}
-    for af in ANNOTATEPATH.glob('*/*.pdf'):
-        uid = af.stem.split()[-1]
-        if uid in annotfiles:
-            logging.error(f'UID {uid} appears multiple times in {ANNOTATEPATH}')
-        annotfiles[uid] = {'annot-path': af}
-
-    # grab list of nodes marked for annotation
-    nodes = g.fetch('(n:Document)', WHERE='n.data.annotate IS NOT NULL')
-    for node in nodes:
-        for fnode in node.outN('e.kind = "Attached"'):
-            # Is there already a copy to hold annotations?
-            afnode = fnode.outN('e.kind = "Annotated"').one
-            if afnode is None:
-                # create a copy of the file to be annotated
-                # and set afnode to that copy node
-                logging.debug("Creating a copy of the file to annonate")
-                fpath = g.filepath(fnode)
-                # copy filenode under new uid
-                out = addFile(g, fpath, allow_duplicates=True)
-                if out['status'] == 'error':
-                    logging.warning("Unable to add annotation copy, error %s", out['error'])
-                    continue
-
-                afnode = out['node']
-                g.Edge(fnode,'Annotated',afnode).save()
-                updatePostEdit(fnode)
-
-            afpath = g.filepath(afnode)
-
-            if afnode['uid'] not in annotfiles:
-                # In DB but not in annot-dir: copy to annot-dir
-                title = node.get('title','Unknown Title').title()
-                title = ''.join([x for x in title if (x.isalnum() or x==' ')])
-                year = node.get('date', ["0000"])[0]
-                citekey = node.get('citekey', makeCitekey(node))
-                name = "{} {} {}{}".format(year, title, afnode['uid'], afpath.suffix)
-
-                folder = node['annotate'].strip()
-                if len(folder) == 0:
-                    folder = 'default'
-                (ANNOTATEPATH/folder).mkdir(exist_ok=True)
-                shutil.copyfile(afpath, ANNOTATEPATH/folder/name)
-                logging.info("Exporting: %s/%s", folder,name)
-                # TODO if folder changes then move it
-            else:
-                # In DB and in annot-dir: copy to DB overwriting if changed
-                # (annot-dir version may have annotations)
-                annotpath = annotfiles[afnode['uid']]['annot-path']
-                if hashFile(afpath) != hashFile(annotpath):
-                    shutil.copyfile(annotpath, afpath)
-                    addFileStats(afnode, afpath)
-                    afnode.save()
-                    logging.info("Importing: %s", annotpath.name )
-                else:
-                    pass
-                    #logging.info("Unchanged: %s", annotpath.name)
-
-                # if subdir empty then remove it
-            updatePostEdit(node)
-            # File dealt with (Exported/Imported/Unchanged)
-            annotfiles[afnode['uid']] = {'sync':True}
-
-    for annotuid,annotdata in annotfiles.items():
-        if 'sync' not in annotdata:
-            # Not in DB but in  annot-dir: delete annot-dir file (it's been removed from annotation group)
-            logging.info(" Deleting: %s", annotdata['annot-path'].name)
-            annotdata['annot-path'].unlink()
-            try:
-                Path(annotdata['annot-path']).parent.rmdir()
-            except:
-                pass
-            # TODO check to see if there are changes and warn? --force keyword?
-
-
 def watch(path):
     '''
     Watch directory for files, import them when they arrive
@@ -642,7 +543,6 @@ COMMANDS = [
         ("backup", "Back up the library database (safe while the app runs)"),
         ("add", "Import files as new documents"),
         ("attach", "Attach a supplementary file to an existing document"),
-        ("annotate", "Sync files in the annotation folder with the library"),
         ("merge", "Merge a second library into the first (newer items win)"),
         ("watch", "Watch a directory and import new files (not implemented)"),
     ]),
@@ -667,7 +567,7 @@ examples:
   ook backup ~/papers.ook
   ook help adduser
 
-Library paths are .ook directories. Settings (e.g. the annotation folder)
+Library paths are .ook directories. Settings (e.g. the bibfile path)
 come from OOK_* environment variables or a .env file in the current directory;
 see .env.example. Start the web app with ook-web."""
 
@@ -717,9 +617,6 @@ def build_parser():
     library_arg(p)
     p.add_argument('itemid', metavar='uid', help='uid of the document')
     p.add_argument('filepath', metavar='file', help='file to attach', type=Path)
-
-    p = command('annotate')
-    library_arg(p)
 
     p = command('merge')
     p.add_argument('dbpath1', metavar='library', help='library to merge into', type=Path)
@@ -773,8 +670,6 @@ def run_command(args, parser, sub):
         backup(args.dbpath, args.destination, args.overwrite, args.check)
     elif args.cmd == 'add':
         add(args.dbpath, args.filepaths, args.g)
-    elif args.cmd == 'annotate':
-        sync_annotate(args.dbpath)
     elif args.cmd == 'attach':
         attach(args.dbpath, args.itemid,args.filepath)
     elif args.cmd == 'watch':
