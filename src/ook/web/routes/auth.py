@@ -26,7 +26,8 @@ def login_post(request: Request,
                G: Graph,
                username: Annotated[str, Form()],
                password: Annotated[str, Form()],
-               next: Annotated[str, Form()]):
+               # empty when the login page was opened directly (e.g. after logout)
+               next: Annotated[str, Form()] = ""):
     '''
     Check login credentials
     '''

@@ -1100,6 +1100,8 @@ def doDeleteActions(actions):
                 updateVarPerson(action.item)
             elif action.item['kind'] == 'Source':
                 updateVarSource(action.item)
+            elif action.item['kind'] == 'Group':
+                updateVarGroup(action.item)
             elif action.item['kind'] == 'Missing':
                 updateVarMissing(action.item)
             elif action.item['kind'] == 'File':

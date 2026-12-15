@@ -141,6 +141,8 @@ def bib2dict(bib):
                 key.append(b)
                 
         elif STATE=="prevalue":
+            # depth of {...} groups inside the value, e.g. title = {A {T}itle}
+            depth = 0
             if b == "{":
                 STATE = "value"
                 DELIM = "}"
@@ -153,6 +155,18 @@ def bib2dict(bib):
                 DELIM = ""
                 
         elif STATE=="value":
+            # braces nested in the value are part of it, not its end
+            if b == '{':
+                depth += 1
+                value.append(b)
+                continue
+            if b == '}' and depth > 0:
+                depth -= 1
+                value.append(b)
+                continue
+            if depth > 0:
+                value.append(b)
+                continue
             # match end of value sequence:
             so1 = re.search(r'^(%s\s*,[ \t]*\n)'%DELIM,bib[j:])
             # final ',' can be skipped:
